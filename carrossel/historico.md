@@ -3,9 +3,10 @@
 ## Controle de rotação
 - proximo_tema_psicanalise: 14  (ver temas-psicanalise.md; os nº 4 a 13 já foram feitos)
 - pular_na_rotacao: (nenhum; 4, 5, 6 e 7 já foram feitos)
-- proximo_tema_fe: 6            (ver temas-fe.md)
+- proximo_tema_fe: 7            (ver temas-fe.md)
 
 ## Já publicados
+- 2026-11-29 (domingo, fé, sem reel): "Medo e coragem" (temas-fe.md nº 6). Pacote (ZIP) entregue na noite de 28/11 para postagem manual. Versículo: Josué 1:9 (NVI), trecho 'Seja forte e corajoso! Não se apavore nem desanime, pois o Senhor, o seu Deus, estará com você por onde você andar.' (conferido em bible.com via busca; omitido o início 'Não fui eu que lhe ordenei?'). Usuário deve conferir na própria NVI.
 - 2026-11-28 (sábado, comum, com reel): "Superego" (temas-psicanalise.md nº 13; ângulo: regras herdadas e o "goze!" de Lacan, para não repetir a voz crítica de 23/11). Pacote (ZIP) entregue na noite de 27/11 para postagem manual.
 - 2026-11-27 (sexta, comum, sem reel): "Sonhos e desejo" (temas-psicanalise.md nº 12). Pacote (ZIP) entregue na noite de 26/11 para postagem manual.
 - 2026-11-26 (quinta, comum, com reel): "Transferência" (temas-psicanalise.md nº 11). Pacote (ZIP) entregue na noite de 25/11 para postagem manual.
