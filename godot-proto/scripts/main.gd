@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v75"
+const VERSAO := "v76"
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
 const MURO_R := 52.0             # raio da muralha (aumentada para caber armazéns, horta, currais e oficinas)
@@ -76,6 +76,12 @@ const LOJA := {
 }
 var sexo_inicial := ""           # "m"/"f": aldeão ou aldeã escolhido na abertura (antes de ter classe)
 const MACHADO_ALDEAO := ["Machado_Lenhador.glb", "hand_r", Heroi.MAO_D, Vector3(90, 0, 0), 0.75, 0.3]
+var ovo: MissaoOvo               # missão do Ovo de Ouro (scripts/ovo.gd)
+var pet_obtido := false          # o pet só nasce do Ovo de Ouro (o Rei abre)
+var pet_nivel := 1               # 1 (filhote) a 100 (lendário)
+var pet_xp := 0
+var _pet_passos := 0.0
+var _pet_ultima := Vector3.ZERO
 var nivel_jog := 1               # nível do personagem (sobe com experiência: inimigos e missões do Rei)
 var xp := 0
 var diamantes := 0               # dinheiro do jogo (missões do Rei, chefões, venda de recursos)
@@ -183,10 +189,10 @@ const REI_QUESTS := [
 	{"t": "Entregue 50 de madeira para a guarnição", "tipo": "entrega", "k": "madeira", "n": 50, "r": {"pedra": 60, "comida": 20}},
 	{"t": "Derrote 12 orcs: o Rei quer a estrada limpa", "tipo": "kills", "n": 12, "r": {"madeira": 60, "pedra": 60}},
 	{"t": "Entregue 60 de pedra para reforçar o castelo", "tipo": "entrega", "k": "pedra", "n": 60, "r": {"madeira": 80, "comida": 40}},
-	{"t": "Derrote o Minotauro Dark mais uma vez", "tipo": "chefe", "n": 1, "r": {"madeira": 120, "pedra": 120, "comida": 120}},
+	{"t": "Derrote um chefão de vila inimiga", "tipo": "chefe", "n": 1, "r": {"madeira": 120, "pedra": 120, "comida": 120}},
 	{"t": "Derrote 25 orcs: a aldeia precisa de paz", "tipo": "kills", "n": 25, "r": {"madeira": 100, "pedra": 100, "comida": 60}},
 	{"t": "Entregue 80 de comida para o banquete real", "tipo": "entrega", "k": "comida", "n": 80, "r": {"madeira": 120, "pedra": 120}},
-	{"t": "Derrote o Minotauro Dark duas vezes", "tipo": "chefe", "n": 2, "r": {"madeira": 250, "pedra": 250, "comida": 250}},
+	{"t": "Derrote dois chefões das vilas inimigas", "tipo": "chefe", "n": 2, "r": {"madeira": 250, "pedra": 250, "comida": 250}},
 ]
 
 ## Missões: texto, progresso atual, meta e recompensa.
@@ -205,7 +211,7 @@ var QUESTS := [
 	{"t": "Erga a Muralha (lote perto da saída sul)", "p": func(): return _built("muralha"), "n": 1, "r": {"pedra": 60}},
 	{"t": "Construa as 4 Torres de Vigia", "p": func(): return _built("torre"), "n": 4, "r": {"madeira": 80, "pedra": 80}},
 	{"t": "Construa a Estalagem", "p": func(): return _built("descanso"), "n": 1, "r": {"comida": 40}},
-	{"t": "Derrote o Minotauro Dark", "p": func(): return boss_derrotas, "n": 1, "r": {"madeira": 100, "pedra": 100, "comida": 100}},
+	{"t": "Derrote um chefão de vila inimiga", "p": func(): return boss_derrotas, "n": 1, "r": {"madeira": 100, "pedra": 100, "comida": 100}},
 ]
 
 @onready var player: CharacterBody3D = $Jogador
@@ -271,6 +277,10 @@ func _ready() -> void:
 	add_child(mundo)
 	mundo.montar(self)
 	_registrar_predios()
+	ovo = MissaoOvo.new()
+	ovo.name = "MissaoOvo"
+	add_child(ovo)
+	ovo.iniciar(self)
 	_scatter_forest()
 	_ceu()
 	lago.montar(ceu)
@@ -809,6 +819,7 @@ func _process(delta: float) -> void:
 	player.joy = joy.value
 	if ceu != null:
 		ceu.abrigado = _dentro != ""   # dentro de casa não chove
+	_pet_andar(delta)
 	_camera(delta)
 	enemies = enemies.filter(func(e): return is_instance_valid(e))
 	_mag_t = maxf(0.0, _mag_t - delta)
@@ -1178,6 +1189,8 @@ func _esconder_tapando(delta: float) -> void:
 func _raiz_construcao(n: Node) -> Node3D:
 	var atual: Node = n
 	while atual != null and atual != self:
+		if atual == ovo:   # áreas da missão do Ovo de Ouro: nunca some tudo de uma vez
+			return null
 		var pai := atual.get_parent()
 		if pai == null:
 			return null
@@ -1479,6 +1492,10 @@ func _camera_rei(delta: float) -> void:
 	else:
 		# corta para o Rei sentado no trono, de frente, um pouco de baixo (imponente)
 		var r := _rei_no.global_position
+		if _cena_rei_fase == "ovo":   # o Rei abre o ovo: câmera mais perto, olhando o ovo e o filhote
+			cam.global_position = r + frente * 4.0 + lado * 1.2 + Vector3(0, 1.5, 0)
+			cam.look_at(r + frente * 1.4 + Vector3(0, 0.9, 0))
+			return
 		cam.global_position = r + frente * 4.2 + lado * 0.8 + Vector3(0, 1.6, 0)
 		cam.look_at(r + Vector3(0, 2.0, 0))
 
@@ -1498,7 +1515,7 @@ func _fim_cena_rei() -> void:
 	Fit.play(player._ap, player._idle)
 
 ## Fala do Rei na parte de baixo da tela: o texto aparece letra por letra e as opções no fim.
-func _dialogo_rei(texto: String, rows: Array) -> void:
+func _dialogo_rei(texto: String, rows: Array, quem := "O Rei") -> void:
 	_fechar()
 	var pc := PanelContainer.new()
 	pc.anchor_left = 0.08
@@ -1521,7 +1538,7 @@ func _dialogo_rei(texto: String, rows: Array) -> void:
 	vb.add_theme_constant_override("separation", 8)
 	pc.add_child(vb)
 	var nome := Label.new()
-	nome.text = "O Rei"
+	nome.text = quem
 	nome.add_theme_font_size_override("font_size", 24)
 	nome.add_theme_color_override("font_color", Color(1.0, 0.82, 0.4))
 	vb.add_child(nome)
@@ -1566,6 +1583,23 @@ func _dialogo_rei(texto: String, rows: Array) -> void:
 
 func _menu_rei() -> void:
 	var rows: Array = []
+	if heroi == "" and nivel_jog >= NIVEL_CLASSE:   # nível 5: o Rei manda escolher quem você quer ser
+		rows.append({"t": "Escolher quem eu quero ser", "cb": func(): _fechar(); _menu_escolha()})
+		_dialogo_rei("Você chegou longe, %s. Chegou a hora de escolher o seu caminho: guerreiro, arqueiro, mago ou lanceiro. A escolha é para sempre." % _titulo(), rows)
+		return
+	if ovo != null and ovo.etapa == "entregar":
+		rows.append({"t": "Entregar o Ovo de Ouro", "cb": func(): _fechar(); get_tree().create_timer(0.15).timeout.connect(_abrir_ovo)})
+		_dialogo_rei("O OVO DE OURO! Você conseguiu, %s. Entregue-o a mim: vou abri-lo." % _titulo(), rows)
+		return
+	if ovo != null and ovo.etapa == "" and heroi != "" and nivel_jog >= 10:
+		var v: String = MissaoOvo.VILA_DA_CLASSE.get(classe, "orcs")
+		rows.append({"t": "Aceitar a missão do Ovo de Ouro", "cb": func(): _fechar(); ovo.aceitar()})
+		_dialogo_rei("Ouça, %s. Existe um OVO DE OURO, e dentro dele está o companheiro que será seu para sempre. O caminho começa na %s: vença todos que vivem lá e um portal vai se abrir para a Floresta Encantada." % [_titulo(), ovo.nome_vila(v)], rows)
+		return
+	if ovo != null and ovo.etapa in ["vila", "praia", "floresta", "bruxa", "vulcao", "volta"]:
+		rows.append({"t": "Partir agora", "cb": _fechar})
+		_dialogo_rei("O Ovo de Ouro espera por você, %s. Vença todos da %s e atravesse o portal." % [_titulo(), String(mundo.REGIOES[ovo.vila].vila)], rows)
+		return
 	if rei_q >= REI_QUESTS.size():
 		_dialogo_rei("Você cumpriu todas as missões do reino. A aldeia é grata, herói!", rows)
 		return
@@ -1900,8 +1934,7 @@ func _chefe() -> void:
 		_boss_bar.max_value = boss.max_hp
 		_boss_bar.value = boss.hp
 		_boss_lbl.text = "Minotauro Dark · Nv %d · %d/%d" % [boss.nivel, boss.hp, boss.max_hp]
-	elif (boss == null or not is_instance_valid(boss)) and kills >= boss_em:
-		invocar_chefe()
+	# (o Minotauro Dark não invade mais a aldeia: ele mora no vulcão da missão do Ovo de Ouro)
 
 func invocar_chefe() -> void:
 	var b := CharacterBody3D.new()
@@ -2235,7 +2268,7 @@ func _vestir_aldeao() -> void:
 
 ## Cada classe tem um pet: guerreiro = cavalo alado, lanceiro = urso, arqueiro = lobo, mago = fênix de fogo.
 func _pet_ajustar() -> void:
-	var tipo: String = PET_DA_CLASSE.get(classe, "")
+	var tipo: String = PET_DA_CLASSE.get(classe, "") if pet_obtido else ""
 	var tem: bool = pet != null and is_instance_valid(pet)
 	if tem and tipo == _pet_tipo:
 		return
@@ -2250,6 +2283,7 @@ func _pet_ajustar() -> void:
 		pet.tipo = tipo
 	pet.dono = player
 	pet.jogo = self
+	pet.nivel = pet_nivel
 	add_child(pet)
 	pet.global_position = player.global_position + Vector3(0, 3.0 if tipo == "fenix" else 0.0, 0)
 	_pet_tipo = tipo
@@ -2361,7 +2395,7 @@ func _menu_classe() -> void:
 		if nivel_jog < NIVEL_CLASSE:
 			_abrir("Ainda é cedo", "Você é %s até o nível %d.\nNível atual: %d. Ganhe experiência derrotando inimigos e cumprindo missões do Rei; no nível %d você escolhe sua classe: guerreiro, arqueiro, mago ou lanceiro." % ["aldeã" if sexo_inicial == "f" else "aldeão", NIVEL_CLASSE, nivel_jog, NIVEL_CLASSE], [])
 			return
-		_menu_escolha()
+		_abrir("Fale com o Rei", "Você chegou ao nível %d! Vá até o castelo e fale com o Rei: ele vai pedir que você escolha quem quer ser." % nivel_jog, [])
 		return
 	var c: Dictionary = CLASSES[classe]
 	var rows: Array = []
@@ -2583,6 +2617,74 @@ func consertar(n: Node3D) -> void:
 		(n.get("_b") as Node3D).rotation.z = 0.0
 		n.definir_nivel(n.nivel)
 
+# ---------- Ovo de Ouro e pet ----------
+## O Rei abre o ovo: cena com a câmera no Rei, o ovo treme, racha com um clarão e sai o filhote.
+func _abrir_ovo() -> void:
+	ovo.entregue()
+	pet_obtido = true
+	pet_nivel = 1
+	pet_xp = 0
+	_cena_rei_fase = "ovo"
+	$HUD.visible = false
+	player.set_physics_process(false)
+	var frente := (_rei_no.global_transform.basis * Vector3(0, 0, 1)).normalized()
+	var p0: Vector3 = _rei_no.global_position + frente * 1.3 + Vector3(0, 1.2, 0)
+	var o := ovo._modelo_ovo()
+	add_child(o)
+	o.global_position = p0
+	o.scale = Vector3.ONE * 3.0
+	var tw := create_tween()
+	for i in 6:   # treme cada vez mais
+		tw.tween_property(o, "rotation:z", 0.25 * (1 if i % 2 == 0 else -1) * (0.4 + i * 0.15), 0.12)
+	tw.tween_callback(func():
+		flash(o.global_position, Color(1.0, 0.85, 0.4), 2.5, 0.6)
+		Som.efeito("magia", null, 4.0)
+		o.queue_free()
+		var tipo: String = PET_DA_CLASSE.get(classe, "lobo")
+		var f = FENIX.new() if tipo == "fenix" else PET.new()
+		if tipo != "fenix":
+			f.tipo = tipo
+		f.vitrine = true
+		f.jogo = self
+		f.nivel = 1
+		add_child(f)
+		f.global_position = p0 + Vector3(0, -1.2 if tipo != "fenix" else -0.3, 0) + frente * 0.4
+		f.rotation.y = atan2(frente.x, frente.z)
+		get_tree().create_timer(4.0).timeout.connect(func():
+			f.queue_free()
+			_fim_cena_rei()
+			_pet_ajustar()
+			say("Um filhote de %s nasceu do Ovo de Ouro! Ele vai crescer junto com você." % {"fenix": "fênix", "cavalo": "cavalo alado", "urso": "urso", "lobo": "lobo"}.get(tipo, tipo), 7.0)
+			_save()))
+
+func _pet_ganhar_xp(n: int) -> void:
+	if not pet_obtido or pet_nivel >= Niveis.MAX:
+		return
+	pet_xp += n
+	var subiu := false
+	while pet_nivel < Niveis.MAX and pet_xp >= int(Niveis.xp_para(pet_nivel) * 0.5):
+		pet_xp -= int(Niveis.xp_para(pet_nivel) * 0.5)
+		pet_nivel += 1
+		subiu = true
+	if subiu and pet != null and is_instance_valid(pet):
+		pet.nivel = pet_nivel
+		pet.aplicar_nivel()
+		var marco := {10: "já consegue atacar%s" % (" e voar" if _pet_tipo in ["fenix", "cavalo"] else ""), 20: "está mais forte", 50: "está grande e forte", 100: "chegou ao nível LENDÁRIO"}
+		say("Seu pet subiu para o nível %d!%s" % [pet_nivel, (" Ele " + marco[pet_nivel] + "!") if marco.has(pet_nivel) else ""], 4.0)
+
+## O pet ganha experiência andando com você.
+func _pet_andar(delta: float) -> void:
+	if not pet_obtido or pet == null or not is_instance_valid(pet):
+		return
+	var p := player.global_position
+	var d := p.distance_to(_pet_ultima)
+	if d < 5.0:
+		_pet_passos += d
+	_pet_ultima = p
+	if _pet_passos >= 20.0:
+		_pet_passos = 0.0
+		_pet_ganhar_xp(4)
+
 # ---------- experiência e nível do personagem ----------
 func ganhar_xp(n: int) -> void:
 	if nivel_jog >= Niveis.MAX:
@@ -2600,10 +2702,10 @@ func ganhar_xp(n: int) -> void:
 		flash(player.global_position + Vector3(0, 1, 0), Color(1.0, 0.85, 0.3), 2.5, 0.6)
 		say("Você subiu para o nível %d!" % nivel_jog, 4.0)
 		if heroi == "" and nivel_jog >= NIVEL_CLASSE:
-			say("Nível %d! Agora você pode escolher sua classe." % nivel_jog, 5.0)
-			get_tree().create_timer(1.5).timeout.connect(func():
-				if _cena_rei_fase == "" and heroi == "":
-					_menu_escolha())
+			say("Nível %d! Vá ao castelo: o Rei quer falar com você." % nivel_jog, 6.0)
+		if heroi != "" and nivel_jog >= 10 and ovo != null and ovo.etapa == "":
+			say("Nível %d! O Rei tem uma missão especial para você: o Ovo de Ouro." % nivel_jog, 6.0)
+		_pet_ganhar_xp(n / 2)
 		for e in enemies:   # os inimigos acompanham o seu nível
 			if is_instance_valid(e) and e.has_method("ajustar_nivel"):
 				e.ajustar_nivel(nivel_jog)
@@ -2723,7 +2825,7 @@ func _save() -> void:
 		papeis.append(v.papel)
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"res": res, "kills": kills, "quest": quest, "lotes": niveis, "classe": classe, "heroi": heroi, "magia": magia, "arma": arma, "aldeoes": papeis, "boss_derrotas": boss_derrotas, "boss_em": boss_em, "rei_q": rei_q, "rei_ativa": rei_ativa, "rei_base": rei_base, "visual": visual, "compras": compras, "equipado": equipado, "sexo_inicial": sexo_inicial, "nivel_jog": nivel_jog, "xp": xp, "diamantes": diamantes, "predios": _niveis_predios(), "hora": ceu.hora, "dia": ceu.dia}))
+		f.store_string(JSON.stringify({"res": res, "kills": kills, "quest": quest, "lotes": niveis, "classe": classe, "heroi": heroi, "magia": magia, "arma": arma, "aldeoes": papeis, "boss_derrotas": boss_derrotas, "boss_em": boss_em, "rei_q": rei_q, "rei_ativa": rei_ativa, "rei_base": rei_base, "visual": visual, "compras": compras, "equipado": equipado, "sexo_inicial": sexo_inicial, "nivel_jog": nivel_jog, "pet_obtido": pet_obtido, "pet_nivel": pet_nivel, "pet_xp": pet_xp, "ovo_etapa": ovo.etapa if ovo != null else "", "ovo_vila": ovo.vila if ovo != null else "", "xp": xp, "diamantes": diamantes, "predios": _niveis_predios(), "hora": ceu.hora, "dia": ceu.dia}))
 
 func _load() -> bool:
 	if not FileAccess.file_exists(SAVE):
@@ -2741,6 +2843,11 @@ func _load() -> bool:
 	ceu.definir(float(d.get("hora", 9.0)), int(d.get("dia", 0)))
 	sexo_inicial = String(d.get("sexo_inicial", ""))
 	nivel_jog = clampi(int(d.get("nivel_jog", 1)), 1, Niveis.MAX)
+	pet_obtido = bool(d.get("pet_obtido", false))
+	pet_nivel = clampi(int(d.get("pet_nivel", 1)), 1, Niveis.MAX)
+	pet_xp = int(d.get("pet_xp", 0))
+	if ovo != null:
+		ovo.restaurar(String(d.get("ovo_etapa", "")), String(d.get("ovo_vila", "")))
 	xp = int(d.get("xp", 0))
 	diamantes = int(d.get("diamantes", 0))
 	var pn = d.get("predios", {})

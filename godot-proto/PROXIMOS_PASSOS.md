@@ -26,3 +26,12 @@
 - **Cena do Rei**: personagem se ajoelha e abaixa a cabeça devagar, a cena muda para o Rei sentado falando a missão; ao terminar, o jogador fica livre no castelo.
 - **Mochila**; **comida no armazém** (meia vida e vida cheia); lojas com diamantes: **casa do mago** (cajados, livros, capas, elmos...), **casa da artesã** (luvas, botas, capuz do arqueiro), **forja** (espadas, escudos, arcos, lanças, flechas).
 - **Muro de concreto** que dá para andar por cima (faixas altas).
+
+## Pets (pedido de 28/11) — feito na v76: ovo de ouro, filhote, níveis, crescer, voar/atacar no 10/20. Falta:
+- **Nível 50: montaria** — fênix e cavalo alado voam por cima das copas das árvores; urso corre e ataca montado; lobo corre com o arqueiro atirando.
+- **Nível 100: armadura do pet** (escolhas da tabela acima) e botão **FUNDIR** nas missões de monstro do Rei (dano x10 pelo tempo da missão):
+  - Mago + fênix: armadura de fogo com asas e penas douradas e penas diferentes atrás.
+  - Guerreiro + cavalo: armadura branca, capacete de cavalo, peitoral branco com asas douradas, detalhes dourados.
+  - Lanceiro + urso: armadura de prata brilhante, capacete de cabeça de urso cinza, duas patas de urso no peitoral, detalhes pretos.
+  - Arqueiro + lobo: armadura negra com detalhes cinza-claro, capacete de lobo com olhos negros brilhando.
+- **Missões de monstro do Rei** (enfrentar um monstro designado, não coletar recursos), com tempo da fusão.

@@ -516,6 +516,7 @@ func _chefe(pai: Node3D, m: Node3D, pos: Vector3, altura: float, hp: int, dano: 
 		jogo.res.madeira += 60
 		jogo.res.pedra += 60
 		jogo.diamantes += 25
+		jogo.boss_derrotas += 1
 		jogo.ganhar_xp(250)
 		jogo.say("Você derrotou %s!  +60 de comida, madeira e pedra e +25 diamantes" % nome, 6.0))
 
@@ -989,7 +990,11 @@ func ponto_orc() -> Variant:
 
 # ---------- a cada quadro ----------
 ## Terra firme: dentro do mapa, a oeste da costa ou na ilha.
+var livre := false   # jogador na Floresta Encantada ou no vulcão (fora do mapa): sem limite de terra
+
 func terra(p: Vector3) -> bool:
+	if livre:
+		return true
 	if absf(p.z) > TAMANHO * 0.5 - 5.0 or p.x < -TAMANHO * 0.5 + 5.0:
 		return false
 	if p.x < COSTA_X + 1.0:

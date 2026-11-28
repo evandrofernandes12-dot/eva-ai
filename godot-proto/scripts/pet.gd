@@ -10,6 +10,16 @@ const RECARGA := 1.6      # segundos entre ataques
 const DANO := 5           # dano por golpe
 
 var tipo := "lobo"        # cavalo, urso, lobo
+## Nível 1 (filhote pequeno) a 100 (lendário): tamanho cresce até o 50 e um pouco mais até o 100.
+var nivel := 1
+var vitrine := false      # só para mostrar (o Rei abrindo o ovo): fica parado onde foi posto
+func _escala() -> float:
+	var n := float(nivel)
+	return lerpf(0.32, 1.0, clampf((n - 1.0) / 49.0, 0.0, 1.0)) * (1.0 + 0.2 * clampf((n - 50.0) / 50.0, 0.0, 1.0))
+
+func _dano() -> int:
+	return int(DANO * (1.0 + 0.12 * nivel))
+
 var dono: Node3D
 var jogo: Node
 var estado := "segue"     # segue, ataca, volta
@@ -194,7 +204,8 @@ func _ready() -> void:
 					if orig == null:
 						continue
 					var fosco := orig.duplicate() as StandardMaterial3D
-					fosco.albedo_color = URSO_COR
+					fosco.albedo_color = Color(0.95, 0.94, 0.92)   # urso branquinho
+					fosco.albedo_texture = null
 					fosco.roughness = 1.0
 					fosco.metallic = 0.0
 					fosco.metallic_specular = 0.1
@@ -208,8 +219,15 @@ func _ready() -> void:
 				_urso()
 			_:
 				_lobo()
-	_voa = tipo == "cavalo"
 	_velocidade = {"cavalo": 8.0, "urso": 5.5, "lobo": 8.0}.get(tipo, 6.5)
+	aplicar_nivel()
+
+## Filhote: pequeno, o cavalo ainda sem asas; nível 10: ataca (cavalo ganha as asas); nível 20: o cavalo voa.
+func aplicar_nivel() -> void:
+	_corpo.scale = Vector3.ONE * _escala()
+	for a in _asas:
+		(a[0] as Node3D).visible = nivel >= 10
+	_voa = tipo == "cavalo" and nivel >= 20
 
 func _lobo() -> void:
 	var pl := pelo("lobo", Color(0.42, 0.43, 0.45), Color(0.62, 0.63, 0.64), Color(0.2, 0.2, 0.22), 1.0)
@@ -378,7 +396,7 @@ func _virar(dir: Vector3, delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(-h.x, -h.z), minf(1.0, 9.0 * delta))
 
 func _process(delta: float) -> void:
-	if dono == null or not is_instance_valid(dono):
+	if not vitrine and (dono == null or not is_instance_valid(dono)):
 		queue_free()
 		return
 	var fora: bool = jogo._dentro == ""
@@ -386,6 +404,12 @@ func _process(delta: float) -> void:
 		visible = fora
 		if fora:
 			global_position = _posto()
+	if vitrine:   # mostrado pelo Rei: fica parado, visível e respirando
+		visible = true
+		_t += delta
+		_vel = 0.0
+		_animar(delta)
+		return
 	if not fora:
 		return
 	_t += delta
@@ -404,7 +428,7 @@ func _process(delta: float) -> void:
 				_virar(to, delta)
 			else:
 				_virar(dono.global_basis.z, delta)
-			if _cd <= 0.0:
+			if _cd <= 0.0 and nivel >= 10:   # filhote ainda não ataca
 				var e := _inimigo(GUARDA)
 				if e != null:
 					atacar(e)
@@ -420,7 +444,7 @@ func _process(delta: float) -> void:
 					estado = "golpeia"
 					_golpe = ATAQUE_DURA
 				elif d2 < 1.9:
-					_alvo.hurt(DANO)
+					_alvo.hurt(_dano())
 					jogo.flash(_alvo.global_position + Vector3(0, 0.9, 0), Color(1.0, 0.9, 0.7), 0.5, 0.2)
 					_cd = RECARGA
 					estado = "volta"
@@ -433,7 +457,7 @@ func _process(delta: float) -> void:
 			_golpe -= delta
 			if antes_g > ATAQUE_DURA - ATAQUE_ACERTA and _golpe <= ATAQUE_DURA - ATAQUE_ACERTA and is_instance_valid(_alvo) and not _alvo._dead:
 				if _alvo.global_position.distance_to(global_position) < 3.4:
-					_alvo.hurt(DANO)
+					_alvo.hurt(_dano())
 					jogo.flash(_alvo.global_position + Vector3(0, 0.9, 0), Color(1.0, 0.9, 0.7), 0.5, 0.2)
 			if _golpe <= 0.0:
 				_cd = RECARGA

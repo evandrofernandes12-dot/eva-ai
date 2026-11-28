@@ -7,3 +7,8 @@ Modelos do Sketchfab, licença CC Attribution (CC BY 4.0) — é preciso dar cr�
 - escuna.glb: "Mini Schooner Pirateship Sailboat" por SavyTheCreator — https://sketchfab.com/3d-models/mini-schooner-pirateship-sailboat-9dc7cc2b94584ed8bfa89af668887c18 (CC Attribution)
 - pirata.glb: "Low Poly Pirate Ship" por symetrik_games — https://sketchfab.com/3d-models/low-poly-pirate-ship-5fb21f13faee403791ddb9ecf1fd8790 (CC Attribution)
 - plantas.glb: "Farm plants models (mobile game-ready, lowpoly)" por lolipop_1707 — https://sketchfab.com/3d-models/farm-plants-models-mobile-game-ready-lowpoly-9b59e7cf3bcd4feb80ff0cf5fb780055 (CC Attribution)
+- ovo/escorpiao.glb: "Scorpion" por anthonyvanoo — https://sketchfab.com/3d-models/scorpion-4c0fd62d33ab4d2592ee0a1d985a480d (CC Attribution)
+- ovo/aranha.glb: "Voided Spider" por RedVoid_ — https://sketchfab.com/3d-models/voided-spider-08013f2480d949a18642507cf6d96693 (CC Attribution)
+- ovo/bruxa.glb: "Small witch (downloadable)" por Diox..Andrey — https://sketchfab.com/3d-models/small-witch-downloadable-ce37b93be2124fbab0c340a07aea35b7 (CC Attribution)
+- ovo/casa_arvore.glb: "Low Poly Tree House" por Edwin3D — https://sketchfab.com/3d-models/low-poly-tree-house-9b77436b80624db19c9cd3ebc576e4ca (CC Attribution)
+- ovo/vulcao.glb: "( FREE ) Volcano Low poly" por Lambo_SC04 — https://sketchfab.com/3d-models/free-volcano-low-poly-516e0bd4e78d4f5caed3f00f056e2e3a (CC Attribution)

@@ -9,6 +9,16 @@ const RECARGA := 1.6      # segundos entre golpes
 const DANO := 5           # dano por golpe
 
 var dono: Node3D          # o mago (Jogador)
+## Nível 1 (filhote pequeno) a 100 (lendário): tamanho cresce até o 50 e um pouco mais até o 100.
+var nivel := 1
+var vitrine := false      # só para mostrar (o Rei abrindo o ovo): fica parado onde foi posto
+func _escala() -> float:
+	var n := float(nivel)
+	return lerpf(0.32, 1.0, clampf((n - 1.0) / 49.0, 0.0, 1.0)) * (1.0 + 0.2 * clampf((n - 50.0) / 50.0, 0.0, 1.0))
+
+func _dano() -> int:
+	return int(DANO * (1.0 + 0.12 * nivel))
+
 var jogo: Node            # main.gd
 var estado := "paira"     # paira, ataca, volta
 var _t := 0.0
@@ -50,6 +60,7 @@ func _ready() -> void:
 	else:
 		_montar()
 	_chamas()
+	aplicar_nivel()
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.55, 0.15)
 	luz.light_energy = 1.5
@@ -202,12 +213,31 @@ func _virar(dir: Vector3) -> void:
 	if dir.length() > 0.01 and absf(dir.normalized().dot(Vector3.UP)) < 0.98:
 		look_at(global_position + dir, Vector3.UP)
 
+## Filhote: pequena, no ombro do mago; nível 10: voa (pequena); nível 20: começa a atacar.
+func aplicar_nivel() -> void:
+	_corpo.scale = Vector3.ONE * _escala()
+
 func _process(delta: float) -> void:
-	if dono == null or not is_instance_valid(dono):
+	if not vitrine and (dono == null or not is_instance_valid(dono)):
 		queue_free()
+		return
+	if vitrine:
+		visible = true
+		_t += delta
+		for a in _asas:
+			a[0].rotation.z = a[1] * (sin(_t * 9.0) * 0.6 + 0.1)
+		if _anim != null and _anim.get_animation_list().size() > 0:
+			Fit.play(_anim, _anim.get_animation_list()[0], true, 1.3)
 		return
 	visible = jogo._dentro == ""
 	if not visible:
+		return
+	if nivel < 10:   # no ombro do mago
+		_t += delta
+		global_transform = Transform3D(dono.global_basis, dono.global_transform * Vector3(0.24, 1.6, -0.02)).scaled_local(Vector3.ONE)
+		_corpo.scale = Vector3.ONE * _escala()
+		if _anim != null and _anim.get_animation_list().size() > 0:
+			Fit.play(_anim, _anim.get_animation_list()[0], true, 0.3)
 		return
 	_t += delta
 	_cd = maxf(0.0, _cd - delta)
@@ -225,7 +255,7 @@ func _process(delta: float) -> void:
 			global_position = global_position.lerp(_posto(), minf(1.0, 4.0 * delta))
 			var v := global_position - antes
 			_virar(v if v.length() > 0.002 else dono.global_basis.z)
-			if _cd <= 0.0:
+			if _cd <= 0.0 and nivel >= 20:   # ataca a partir do nível 20
 				var e := _inimigo(GUARDA)
 				if e != null:
 					atacar(e)
@@ -239,7 +269,7 @@ func _process(delta: float) -> void:
 			_virar(to)
 			if d < 1.2:
 				_cd = RECARGA
-				_alvo.hurt(DANO)
+				_alvo.hurt(_dano())
 				jogo.flash(dest, Color(1.0, 0.5, 0.1), 0.6, 0.25)
 				estado = "volta"
 			else:

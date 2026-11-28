@@ -62,7 +62,7 @@ func _ready() -> void:
 	_ap = Fit.find_node_of(model, "AnimationPlayer") as AnimationPlayer
 	_idle = Fit.find_anim(_ap, ["Idle", "Rest"])
 	_run = Fit.find_anim(_ap, ["Run", "Gallop", "Fast_Flying", "Walk"])
-	_atk = Fit.find_anim(_ap, ["Punch", "Attack", "Attak", "Weapon", "Throw", "Headbutt", "creep"])
+	_atk = Fit.find_anim(_ap, ["Punch", "Attack", "Attak", "Weapon", "Throw", "Headbutt", "Bite", "creep"])
 	_hit = Fit.find_anim(_ap, ["HitReact", "RecieveHit", "Hit_A"])
 	_death = Fit.find_anim(_ap, ["Death"])
 	Fit.play(_ap, _idle)
