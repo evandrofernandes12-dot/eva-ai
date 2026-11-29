@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v76"
+const VERSAO := "v77"
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
 const MURO_R := 52.0             # raio da muralha (aumentada para caber armazéns, horta, currais e oficinas)
@@ -1430,6 +1430,12 @@ func _rei_prog() -> int:
 	return mini(res[q.k], q.n)
 
 func _check_rei() -> void:
+	if ovo != null and ovo.etapa == "vila":
+		_rei_l.text = "Ovo de Ouro: vença todos da %s — faltam %d" % [String(mundo.REGIOES[ovo.vila].vila), maxi(ovo.restantes, 0)]
+		return
+	if ovo != null and ovo.etapa == "" and heroi != "" and nivel_jog >= 10:
+		_rei_l.text = "Ovo de Ouro: fale com o Rei no castelo para receber a missão"
+		return
 	if rei_q >= REI_QUESTS.size():
 		_rei_l.text = "Missões do Rei: todas cumpridas!"
 	elif not rei_ativa:

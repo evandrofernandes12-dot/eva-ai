@@ -56,13 +56,47 @@ func restaurar(e: String, v: String) -> void:
 	if etapa == "entregar":
 		_segurar_ovo.call_deferred()
 
-func _vivos_da_vila() -> int:
+var restantes := -1   # inimigos vivos da vila da missão (aparece no INFO)
+
+func _lista_vila() -> Array:
 	var r: Node = mundo.regioes.get(vila)
-	var n := 0
+	var c: Vector3 = mundo.REGIOES[vila].centro if vila != "" else Vector3.ZERO
+	var l: Array = []
 	for e in jogo.enemies:
 		if is_instance_valid(e) and not e._dead and r != null and r.is_ancestor_of(e):
-			n += 1
-	return n
+			if e.global_position.y < -8.0 or e.global_position.distance_to(c) > 320.0:   # caiu do mapa ou se perdeu: não conta
+				e.queue_free()
+				continue
+			l.append(e)
+	return l
+
+func _vivos_da_vila() -> int:
+	return _lista_vila().size()
+
+## Faróis de luz em cima dos últimos inimigos da vila (para achar quem falta).
+func _farois(lista: Array) -> void:
+	if lista.size() > 6:
+		return
+	for e in lista:
+		if e.get_node_or_null("Farol") != null:
+			continue
+		var f := MeshInstance3D.new()
+		f.name = "Farol"
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.45
+		cm.bottom_radius = 0.45
+		cm.height = 40.0
+		f.mesh = cm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.25, 0.15, 0.7)
+		m.disable_fog = true   # a neblina das florestas escondia a luz
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.no_depth_test = true
+		f.material_override = m
+		f.position.y = 22.0
+		f.top_level = false
+		e.add_child(f)
 
 func _process(delta: float) -> void:
 	if jogo == null:
@@ -71,7 +105,14 @@ func _process(delta: float) -> void:
 	var pj: Vector3 = jogo.player.global_position
 	match etapa:
 		"vila":
-			if _portal == null and _vivos_da_vila() == 0:
+			var lista := _lista_vila()
+			if restantes >= 0 and lista.size() < restantes and lista.size() > 0:
+				jogo.say("Faltam %d inimigo%s na %s." % [lista.size(), "" if lista.size() == 1 else "s", mundo.REGIOES[vila].vila], 3.0)
+				if lista.size() <= 6 and restantes > 6:
+					jogo.say("Os últimos inimigos estão marcados com uma luz vermelha!", 4.0)
+			restantes = lista.size()
+			_farois(lista)
+			if _portal == null and lista.is_empty():
 				var c: Vector3 = mundo.REGIOES[vila].centro
 				_portal = _criar_portal(c + Vector3(0, 0, 6), Color(0.6, 0.3, 1.0))
 				_portal_destino = "praia"
