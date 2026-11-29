@@ -44,7 +44,9 @@ O token **não** fica no arquivo:
 
 **Ferramentas MCP (`mcp__apify__*`):** `search-actors`, `fetch-actor-details`, `call-actor`, `get-actor-output`,
 `search-apify-docs`, além de uma ferramenta direta para cada Actor fixado (Google Maps, Instagram, RAG Web Browser).
-LinkedIn: use `search-actors "linkedin profile"` e depois `call-actor` (há vários Actors de terceiros, com preços diferentes).
+LinkedIn: não há ferramenta fixa; use `call-actor` com `harvestapi/linkedin-profile-scraper` (perfis, US$ 4/1000),
+`harvestapi/linkedin-profile-search` (busca de pessoas, US$ 0,10 por página + US$ 4/1000 perfis) ou
+`harvestapi/linkedin-profile-posts` (posts, US$ 2/1000). São Actors da comunidade, sem cookies; preços do plano FREE em 2026-11-29.
 
 **Quando eu uso:** pedidos de lista de leads/empresas (Google Maps), dados de perfis ou posts (Instagram/LinkedIn),
 monitoramento de concorrentes, ou coleta de sites que não abrem pelo navegador local.
@@ -137,7 +139,7 @@ reproduzir bugs de interface, testes de carga leves com várias sessões.
 | Agent Skills | `/spec` num pedido simples | Perguntas de esclarecimento e depois `SPEC.md` | ✅ 26 skills + 10 comandos + 5 agentes carregados |
 | Playwright CLI | `playwright-cli --version`; abrir página local, `fill`, `click`, `snapshot` | `0.1.25`; snapshot mostra o resultado da interação | ✅ testado (formulário local) |
 | HyperFrames | `hyperframes --version`; `init` + `render -q draft` | `0.9.106`; MP4 gerado (`ffprobe` mostra h264) | ✅ MP4 1080×1080, 3 s |
-| Apify MCP | `/mcp` mostra `apify` conectado; pedir "busque Actors de Google Maps" | Lista de Actors com preço | ⏳ aguardando token |
+| Apify MCP | `/mcp` mostra `apify` conectado; pedir "busque Actors de Google Maps" | Lista de Actors com preço | ✅ conectado (plano FREE), `search-actors` respondeu |
 | FFmpeg | `ffmpeg -version` | 6.x | ✅ 6.1.1 |
 
 ## Instalação na máquina local (fora da nuvem)
