@@ -11,6 +11,7 @@ signal connected_ok
 signal connect_failed
 signal disconnected_from_host
 signal rooms_updated
+signal connecting_status(message: String)
 
 ## Mude a cada alteração que afete a rede. Cliente e servidor precisam ter a mesma versão.
 const GAME_VERSION: String = "2.1"
@@ -37,6 +38,8 @@ var _udp_tx: PacketPeerUDP
 var _udp_rx: PacketPeerUDP
 var _bcast_t: float = 0.0
 var _auto_t: float = -1.0
+var _retry_addr: String = ""
+var _retry_left: int = 0
 
 
 func _ready() -> void:
@@ -102,8 +105,11 @@ func host_dedicated() -> int:
 
 ## address: "" ou "oficial" = servidor oficial; ws(s)://... ; host (no navegador vira wss://host);
 ## IP ou IP:porta (somente nativo, rede local, via ENet).
-func join_game(address: String, player_name: String, racer_id: String) -> int:
+## retries: novas tentativas automáticas se falhar (o servidor gratuito "dorme" e demora a acordar).
+func join_game(address: String, player_name: String, racer_id: String, retries: int = 0) -> int:
 	leave()
+	_retry_addr = address
+	_retry_left = retries
 	_my_name = player_name
 	_my_racer = racer_id
 	last_error = ""
@@ -140,6 +146,12 @@ func join_game(address: String, player_name: String, racer_id: String) -> int:
 
 
 func leave() -> void:
+	_retry_addr = ""
+	_retry_left = 0
+	_close_peer()
+
+
+func _close_peer() -> void:
 	stop_discovery()
 	_udp_tx = null
 	if multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
@@ -160,6 +172,15 @@ func _on_connected() -> void:
 
 
 func _on_connection_failed() -> void:
+	if _retry_left > 0:
+		var addr: String = _retry_addr
+		var left: int = _retry_left - 1
+		_close_peer()
+		connecting_status.emit("Acordando o servidor... (pode levar até 1 minuto)")
+		await get_tree().create_timer(4.0).timeout
+		if _retry_addr == addr: # ninguém cancelou nesse meio-tempo
+			join_game(addr, _my_name, _my_racer, left)
+		return
 	leave()
 	if last_error == "":
 		last_error = "Não consegui conectar. Verifique o endereço e a internet."

@@ -86,6 +86,7 @@ func _ready() -> void:
 	NetworkManager.rooms_updated.connect(_refresh_rooms)
 	NetworkManager.connected_ok.connect(_on_connected)
 	NetworkManager.connect_failed.connect(_on_failed)
+	NetworkManager.connecting_status.connect(_on_status)
 	if not web:
 		NetworkManager.start_discovery()
 		_refresh_rooms()
@@ -100,6 +101,8 @@ func _exit_tree() -> void:
 		NetworkManager.connected_ok.disconnect(_on_connected)
 	if NetworkManager.connect_failed.is_connected(_on_failed):
 		NetworkManager.connect_failed.disconnect(_on_failed)
+	if NetworkManager.connecting_status.is_connected(_on_status):
+		NetworkManager.connecting_status.disconnect(_on_status)
 
 
 func _refresh_rooms() -> void:
@@ -135,7 +138,9 @@ func _join(address: String) -> void:
 	_busy = true
 	Save.set_setting("last_ip", address)
 	var racer: RacerStats = Global.selected_racer if Global.selected_racer != null else Global.racers[0]
-	var err: int = NetworkManager.join_game(address, Save.player_name(), racer.id)
+	# servidor oficial: tenta de novo por ~1,5 min enquanto ele acorda
+	var retries: int = 18 if address.strip_edges() == "" or "onrender.com" in address else 0
+	var err: int = NetworkManager.join_game(address, Save.player_name(), racer.id, retries)
 	if err != OK:
 		_busy = false
 		_status.text = "Endereço inválido."
@@ -151,3 +156,7 @@ func _on_connected() -> void:
 func _on_failed() -> void:
 	_busy = false
 	_status.text = NetworkManager.last_error if NetworkManager.last_error != "" else "Não consegui conectar."
+
+
+func _on_status(message: String) -> void:
+	_status.text = message
