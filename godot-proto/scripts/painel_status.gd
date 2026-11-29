@@ -13,6 +13,8 @@ var _vida_l: Label
 var _energia: ProgressBar
 var _energia_l: Label
 var _xp: ProgressBar
+var _pet_l: Label
+var _pet_xp: ProgressBar
 
 func _ready() -> void:
 	position = Vector2(14, 12)
@@ -65,6 +67,26 @@ func _ready() -> void:
 	_xp.add_theme_stylebox_override("background", f1)
 	_xp.add_theme_stylebox_override("fill", f2)
 	vb.add_child(_xp)
+	_pet_l = Label.new()   # pet: nome, nível e a próxima conquista, com barrinha laranja de experiência
+	_pet_l.add_theme_font_size_override("font_size", 13)
+	_pet_l.add_theme_color_override("font_color", Color(1.0, 0.78, 0.45))
+	_pet_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_pet_l.add_theme_constant_override("outline_size", 5)
+	_pet_l.visible = false
+	vb.add_child(_pet_l)
+	_pet_xp = ProgressBar.new()
+	_pet_xp.show_percentage = false
+	_pet_xp.custom_minimum_size = Vector2(0, 5)
+	var g1 := StyleBoxFlat.new()
+	g1.bg_color = Color(0, 0, 0, 0.4)
+	g1.set_corner_radius_all(3)
+	var g2 := StyleBoxFlat.new()
+	g2.bg_color = Color(1.0, 0.6, 0.2)
+	g2.set_corner_radius_all(3)
+	_pet_xp.add_theme_stylebox_override("background", g1)
+	_pet_xp.add_theme_stylebox_override("fill", g2)
+	_pet_xp.visible = false
+	vb.add_child(_pet_xp)
 
 ## Barra com fundo escuro translúcido, preenchimento com brilho de vidro e o número por cima.
 func _barra(c1: Color, c2: Color) -> Array:
@@ -185,5 +207,13 @@ func _process(_d: float) -> void:
 	if jogo.heroi != "" and Heroi.lista().has(jogo.heroi):
 		nome = jogo.CLASSES[cl].nome if jogo.CLASSES.has(cl) else nome
 	_nome.text = "%s · Nv %d   ◆ %d" % [nome, jogo.nivel_jog, jogo.diamantes]
+	var tem_pet: bool = jogo.pet_obtido and jogo._pet_tipo != ""
+	_pet_l.visible = tem_pet
+	_pet_xp.visible = tem_pet
+	if tem_pet:
+		var nome_pet: String = {"fenix": "Fênix", "cavalo": "Cavalo alado", "urso": "Urso", "lobo": "Lobo"}.get(jogo._pet_tipo, "Pet")
+		_pet_l.text = "%s · Nv %d  (%s)" % [nome_pet, jogo.pet_nivel, jogo.pet_proximo()]
+		_pet_xp.max_value = jogo.pet_xp_para()
+		_pet_xp.value = jogo.pet_xp
 	_xp.max_value = Niveis.xp_para(jogo.nivel_jog)
 	_xp.value = jogo.xp

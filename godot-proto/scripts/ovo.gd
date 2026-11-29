@@ -14,6 +14,11 @@ const V := Vector3(-950, 0, 1500)       # Vulcão
 const PRAIA := Vector3(0, 0, 130)       # pontos relativos a E
 const CASA := Vector3(0, 0, -70)
 const ALTURA_CASA := 12.0
+const TAM_OVO := 0.75                   # tamanho do ovo na mão (1 = 42 cm de altura)
+const TOPO_TEIA := 21.0                 # altura das teias entrelaçadas no alto das árvores
+var _cena_ovo: Node3D = null            # ovo voando do vulcão até a mão (a câmera acompanha)
+var _cena_t := 0.0
+var _cratera := V + Vector3(0, 45, -70)   # topo do vulcão (medido no modelo)
 
 var jogo: Node
 var mundo: Mundo
@@ -102,6 +107,11 @@ func _process(delta: float) -> void:
 	if jogo == null:
 		return
 	_t += delta
+	if _cena_ovo != null and is_instance_valid(_cena_ovo):   # câmera da cena do vulcão: olha o ovo e chega mais perto
+		_cena_t += delta
+		var alvo_cam := _cena_ovo.global_position + Vector3(10, 4, 12) if _cena_t > 2.9 else V + Vector3(18, 9, 25)
+		jogo.cam.global_position = jogo.cam.global_position.lerp(alvo_cam, minf(1.0, 2.0 * delta))
+		jogo.cam.look_at(_cena_ovo.global_position)
 	var pj: Vector3 = jogo.player.global_position
 	match etapa:
 		"vila":
@@ -380,7 +390,7 @@ func _montar_floresta() -> void:
 		var a: CharacterBody3D = mundo._monstro(_area, mundo._cena(O + "aranha.glb"), p2, 1.4, 70, 12, 4.0)
 		a.voz = "rugido"
 		a.set_physics_process(false)
-		a.global_position = p2 + Vector3(0, 18, 0)
+		a.global_position = p2 + Vector3(0, TOPO_TEIA - 1.0, 0)
 		var fio := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.015
@@ -394,6 +404,7 @@ func _montar_floresta() -> void:
 		fio.mesh.material = mf
 		_area.add_child(fio)
 		_aranhas.append([a, fio, false, p2])
+	_teias()
 	# casa na árvore: tronco gigante, plataforma, escada e a casa; a bruxa lá em cima
 	var base := E + CASA
 	var tronco := MeshInstance3D.new()
@@ -433,6 +444,41 @@ func _montar_floresta() -> void:
 	nome.position = base + Vector3(1.8, ALTURA_CASA + 2.6, 1.0)
 	_area.add_child(nome)
 
+## Teias entrelaçadas no alto das árvores, por cima da trilha (é de lá que as aranhas descem).
+func _teias() -> void:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var c := Vector2(128, 128)
+	for k in 12:   # fios que saem do meio
+		var a := TAU * k / 12.0
+		for r in range(0, 126):
+			var p := c + Vector2(cos(a), sin(a)) * r
+			img.set_pixelv(p, Color(1, 1, 1, 0.9))
+	for anel in range(10, 126, 11):   # espiral de fios
+		for k in 360:
+			var a := TAU * k / 360.0
+			var r := anel + 4.0 * sin(a * 6.0)
+			var p := c + Vector2(cos(a), sin(a)) * r
+			if p.x >= 0 and p.y >= 0 and p.x < 256 and p.y < 256:
+				img.set_pixelv(p, Color(1, 1, 1, 0.75))
+	var tex := ImageTexture.create_from_image(img)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.albedo_color = Color(0.95, 0.95, 1.0, 0.85)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for k in 34:
+		var t := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		var tam := randf_range(7.0, 13.0)
+		qm.size = Vector2(tam, tam)
+		t.mesh = qm
+		t.material_override = m
+		t.position = E + Vector3(randf_range(-14.0, 14.0), TOPO_TEIA + randf_range(-1.5, 3.0), 110.0 - k * 5.0)
+		t.rotation = Vector3(-PI * 0.5 + randf_range(-0.5, 0.5), randf() * TAU, randf_range(-0.4, 0.4))
+		_area.add_child(t)
+
 func _aranhas_descem(pj: Vector3) -> void:
 	for a: Array in _aranhas:
 		var e = a[0]
@@ -452,7 +498,7 @@ func _aranhas_descem(pj: Vector3) -> void:
 				if is_instance_valid(fio):
 					fio.queue_free())
 		if is_instance_valid(fio):   # fio de teia do galho até a aranha
-			var topo := chao.y + 30.0
+			var topo := chao.y + TOPO_TEIA + 0.5
 			var y: float = e.global_position.y + 0.8
 			fio.global_position = Vector3(e.global_position.x, (topo + y) * 0.5, e.global_position.z)
 			fio.scale.y = maxf(0.1, topo - y)
@@ -490,6 +536,7 @@ func _montar_vulcao() -> void:
 	_chao(_area, V, 220.0, Color(0.32, 0.25, 0.22), "res://assets/textures/ground/Rock030/Rock030_Color.jpg")
 	var vul: Node3D = mundo._por(_area, O + "vulcao.glb", V + Vector3(0, 0, -70), 55.0, false, 0.0)
 	vul.name = "Vulcao"
+	_cratera = vul.global_position + Vector3(0, 33.0, 0)   # boca da cratera (o modelo tem a base larga: o topo fica a ~33 m)
 	for k in 30:   # rochas vulcânicas espalhadas
 		mundo._por(_area, "res://assets/nature/quaternius/Rock_Medium_%d.gltf" % (k % 3 + 1), V + Vector3(randf_range(-55, 55), 0, randf_range(-40, 50)), randf_range(1.0, 4.0), false, 1000.0, Color(0.35, 0.28, 0.26))
 	var luz := OmniLight3D.new()
@@ -535,17 +582,73 @@ func _montar_vulcao() -> void:
 	jogo.boss = b
 
 ## O ovo sobe da lava do vulcão, vem voando e para na mão do personagem.
+## Cena: o vulcão explode em lava, o ovo de ouro sobe brilhando da cratera e voa até a mão do personagem
+## (a câmera mostra a cratera e depois acompanha o ovo).
 func _ovo_do_vulcao() -> void:
+	var cratera := _cratera
+	jogo._cena_rei_fase = "livre"   # a câmera fica por conta desta cena
+	jogo.get_node("HUD").visible = false
+	jogo.player.set_physics_process(false)
+	Fit.play(jogo.player._ap, jogo.player._idle)
+	var lava := CPUParticles3D.new()   # explosão de lava na cratera
+	lava.amount = 160
+	lava.lifetime = 2.4
+	lava.one_shot = true
+	lava.explosiveness = 0.85
+	lava.direction = Vector3.UP
+	lava.spread = 35.0
+	lava.initial_velocity_min = 10.0
+	lava.initial_velocity_max = 22.0
+	lava.gravity = Vector3(0, -14, 0)
+	lava.scale_amount_min = 3.0
+	lava.scale_amount_max = 6.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.4, 0.4)
+	var mq := StandardMaterial3D.new()
+	mq.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mq.albedo_color = Color(1.0, 0.45, 0.08)
+	q.material = mq
+	lava.mesh = q
+	_area.add_child(lava)
+	lava.global_position = cratera
+	lava.emitting = true
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.5, 0.15)
+	luz.light_energy = 8.0
+	luz.omni_range = 60.0
+	_area.add_child(luz)
+	luz.global_position = cratera + Vector3(0, 4, 0)
+	Som.efeito("trovao", null, 4.0)
 	var ovo := _modelo_ovo()
 	_area.add_child(ovo)
-	ovo.global_position = V + Vector3(0, 42, -70)
+	ovo.global_position = cratera - Vector3(0, 3, 0)
+	ovo.scale = Vector3.ONE * 5.0   # grande lá em cima, para dar para ver de longe
+	_cena_ovo = ovo
+	_cena_t = 0.0
+	jogo.cam.global_position = V + Vector3(18, 9, 25)
 	jogo.say("O OVO DE OURO saiu do vulcão!", 5.0)
-	Som.efeito("magia", null, 4.0)
+	var mao: Vector3 = jogo.player.global_position + Vector3(0, 1.3, 0)
 	var tw := create_tween()
-	tw.tween_property(ovo, "global_position", V + Vector3(0, 52, -70), 1.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(ovo, "global_position", jogo.player.global_position + Vector3(0, 1.4, 0), 2.2).set_trans(Tween.TRANS_QUAD)
+	tw.tween_interval(0.6)
+	tw.tween_callback(func(): Som.efeito("magia", null, 4.0))
+	tw.tween_property(ovo, "global_position", cratera + Vector3(0, 12, 0), 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.5)
+	tw.tween_method(func(k: float):
+		var p := (cratera + Vector3(0, 12, 0)).lerp(mao, k)
+		p.y += sin(k * PI) * 10.0   # faz um arco no céu
+		ovo.global_position = p
+		ovo.scale = Vector3.ONE * lerpf(5.0, TAM_OVO, k)
+		ovo.rotation.y = k * TAU * 2.0, 0.0, 1.0, 3.0).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func():
+		jogo.flash(mao, Color(1.0, 0.85, 0.4), 1.5, 0.4)
 		ovo.queue_free()
+		_cena_ovo = null
+		lava.queue_free()
+		luz.queue_free()
+		jogo._cena_rei_fase = ""
+		jogo.get_node("HUD").visible = true
+		jogo.player.set_physics_process(true)
 		_segurar_ovo()
 		etapa = "volta"
 		_portal = _criar_portal(jogo.player.global_position + Vector3(0, 0, 6), Color(0.3, 0.8, 1.0))
@@ -598,18 +701,23 @@ func _segurar_ovo() -> void:
 			if ba.visible:
 				ba.visible = false
 				_escondidos.append(ba)
+	for velho in sk.find_children("OvoMao", "BoneAttachment3D", false, false):
+		velho.free()
 	var ba2 := BoneAttachment3D.new()
+	ba2.name = "OvoMao"
 	ba2.bone_name = mao
 	sk.add_child(ba2)
 	_ovo_mao = _modelo_ovo()
-	_ovo_mao.position = Vector3(0, 0.12, 0.08)
-	_ovo_mao.scale = Vector3.ONE / maxf(jogo.player.model.scale.x, 0.01)
+	_ovo_mao.position = Vector3(0, 0.1, 0.07)
+	_ovo_mao.scale = Vector3.ONE * TAM_OVO / maxf(jogo.player.model.scale.x, 0.01)
 	ba2.add_child(_ovo_mao)
 
 ## O Rei abriu o ovo: some da mão do personagem.
 func entregue() -> void:
-	if _ovo_mao != null and is_instance_valid(_ovo_mao):
-		_ovo_mao.get_parent().queue_free()
+	var sk := Fit.find_node_of(jogo.player.model, "Skeleton3D") as Skeleton3D
+	if sk != null:
+		for b in sk.find_children("OvoMao", "BoneAttachment3D", false, false):
+			b.queue_free()
 	_ovo_mao = null
 	for ba in _escondidos:
 		if is_instance_valid(ba):

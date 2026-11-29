@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v77"
+const VERSAO := "v78"
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
 const MURO_R := 52.0             # raio da muralha (aumentada para caber armazéns, horta, currais e oficinas)
@@ -1113,6 +1113,8 @@ func _tapado(de: Vector3, ate: Vector3) -> bool:
 	return false
 
 func _camera(delta: float) -> void:
+	if _cena_rei_fase == "livre":   # outra cena (vulcão do Ovo de Ouro) controla a câmera
+		return
 	if _cena_rei_fase != "":
 		_camera_rei(delta)
 		return
@@ -1450,6 +1452,7 @@ const CABECA := preload("res://scripts/cabeca_baixa.gd")
 var _cena_rei_fase := ""         # "" (nada), "ajoelhando", "rei"
 var _cena_rei_t := 0.0
 var _rei_no: Node3D
+var _ovo_cena_alvo := Vector3.ZERO
 var _cabeca: Node
 
 ## FALAR COM O REI: o personagem anda até a frente do trono, se ajoelha e abaixa a cabeça devagar;
@@ -1498,9 +1501,9 @@ func _camera_rei(delta: float) -> void:
 	else:
 		# corta para o Rei sentado no trono, de frente, um pouco de baixo (imponente)
 		var r := _rei_no.global_position
-		if _cena_rei_fase == "ovo":   # o Rei abre o ovo: câmera mais perto, olhando o ovo e o filhote
-			cam.global_position = r + frente * 4.0 + lado * 1.2 + Vector3(0, 1.5, 0)
-			cam.look_at(r + frente * 1.4 + Vector3(0, 0.9, 0))
+		if _cena_rei_fase == "ovo":   # o Rei abre o ovo: câmera perto, de lado, olhando as mãos do Rei
+			cam.global_position = cam.global_position.lerp(r + frente * 3.0 + lado * 1.6 + Vector3(0, 1.8, 0), minf(1.0, 3.0 * delta))
+			cam.look_at(_ovo_cena_alvo + Vector3(0, -0.2, 0))
 			return
 		cam.global_position = r + frente * 4.2 + lado * 0.8 + Vector3(0, 1.6, 0)
 		cam.look_at(r + Vector3(0, 2.0, 0))
@@ -2625,7 +2628,15 @@ func consertar(n: Node3D) -> void:
 
 # ---------- Ovo de Ouro e pet ----------
 ## O Rei abre o ovo: cena com a câmera no Rei, o ovo treme, racha com um clarão e sai o filhote.
+## O Rei abre o ovo: o personagem ajoelhado estende o ovo (do mesmo tamanho que estava na mão), o ovo vai
+## para as mãos do Rei, treme, racha ao meio com um clarão e sai o filhote.
 func _abrir_ovo() -> void:
+	var sk := Fit.find_node_of(player.model, "Skeleton3D") as Skeleton3D
+	var mao_pos := player.global_position + Vector3(0, 1.2, 0)
+	if sk != null:
+		var b := sk.find_bone("hand_r" if classe == "arqueiro" else "hand_l")
+		if b >= 0:
+			mao_pos = sk.global_transform * sk.get_bone_global_pose(b).origin
 	ovo.entregue()
 	pet_obtido = true
 	pet_nivel = 1
@@ -2634,18 +2645,47 @@ func _abrir_ovo() -> void:
 	$HUD.visible = false
 	player.set_physics_process(false)
 	var frente := (_rei_no.global_transform.basis * Vector3(0, 0, 1)).normalized()
-	var p0: Vector3 = _rei_no.global_position + frente * 1.3 + Vector3(0, 1.2, 0)
+	player.global_position = _rei_no.global_position + frente * 2.3
+	player.rotation.y = atan2(-frente.x, -frente.z)
+	Fit.play(player._ap, Fit.find_anim(player._ap, ["Fixing_Kneeling"]), true, 0.5)
+	var maos_rei: Vector3 = _rei_no.global_position + frente * 0.6 + Vector3(0, 1.25, 0)
+	_ovo_cena_alvo = maos_rei
 	var o := ovo._modelo_ovo()
 	add_child(o)
-	o.global_position = p0
-	o.scale = Vector3.ONE * 3.0
+	o.global_position = mao_pos
+	o.scale = Vector3.ONE * MissaoOvo.TAM_OVO
 	var tw := create_tween()
-	for i in 6:   # treme cada vez mais
-		tw.tween_property(o, "rotation:z", 0.25 * (1 if i % 2 == 0 else -1) * (0.4 + i * 0.15), 0.12)
+	tw.tween_interval(0.6)
+	tw.tween_property(o, "global_position", maos_rei, 1.4).set_trans(Tween.TRANS_SINE)   # o ovo vai para as mãos do Rei
+	tw.tween_interval(0.5)
+	for i in 8:   # treme cada vez mais
+		tw.tween_property(o, "rotation:z", 0.18 * (1 if i % 2 == 0 else -1) * (0.4 + i * 0.12), 0.1)
 	tw.tween_callback(func():
-		flash(o.global_position, Color(1.0, 0.85, 0.4), 2.5, 0.6)
 		Som.efeito("magia", null, 4.0)
+		flash(maos_rei, Color(1.0, 0.85, 0.4), 1.2, 0.5)
 		o.queue_free()
+		# duas metades da casca abrindo para os lados
+		for lado: float in [-1.0, 1.0]:
+			var meia := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.5
+			sm.height = 0.5
+			sm.is_hemisphere = true
+			meia.mesh = sm
+			var mt := StandardMaterial3D.new()
+			mt.albedo_color = Color(0.85, 0.62, 0.18)
+			mt.metallic = 0.9
+			mt.roughness = 0.25
+			mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+			meia.material_override = mt
+			meia.scale = Vector3(0.32, 0.42, 0.32) * MissaoOvo.TAM_OVO
+			add_child(meia)
+			meia.global_position = maos_rei
+			meia.rotation.x = 0.0 if lado > 0.0 else PI
+			var tm := create_tween().set_parallel(true)
+			tm.tween_property(meia, "global_position", maos_rei + Vector3(0, lado * 0.12, 0) + (frente.cross(Vector3.UP).normalized() * lado * 0.22), 0.5)
+			tm.tween_property(meia, "rotation:z", lado * 1.2, 0.5)
+			get_tree().create_timer(3.5).timeout.connect(meia.queue_free)
 		var tipo: String = PET_DA_CLASSE.get(classe, "lobo")
 		var f = FENIX.new() if tipo == "fenix" else PET.new()
 		if tipo != "fenix":
@@ -2654,11 +2694,15 @@ func _abrir_ovo() -> void:
 		f.jogo = self
 		f.nivel = 1
 		add_child(f)
-		f.global_position = p0 + Vector3(0, -1.2 if tipo != "fenix" else -0.3, 0) + frente * 0.4
+		f.global_position = maos_rei + Vector3(0, 0.15, 0) if tipo == "fenix" else _rei_no.global_position + frente * 1.1
 		f.rotation.y = atan2(frente.x, frente.z)
+		if tipo != "fenix":   # o filhote pula das mãos do Rei para o chão
+			f.global_position = maos_rei
+			create_tween().tween_property(f, "global_position", _rei_no.global_position + frente * 1.2, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		get_tree().create_timer(4.0).timeout.connect(func():
 			f.queue_free()
 			_fim_cena_rei()
+			vestir(heroi, false)   # volta o escudo/orbe na mão (e garante que o ovo saiu)
 			_pet_ajustar()
 			say("Um filhote de %s nasceu do Ovo de Ouro! Ele vai crescer junto com você." % {"fenix": "fênix", "cavalo": "cavalo alado", "urso": "urso", "lobo": "lobo"}.get(tipo, tipo), 7.0)
 			_save()))
@@ -2677,6 +2721,24 @@ func _pet_ganhar_xp(n: int) -> void:
 		pet.aplicar_nivel()
 		var marco := {10: "já consegue atacar%s" % (" e voar" if _pet_tipo in ["fenix", "cavalo"] else ""), 20: "está mais forte", 50: "está grande e forte", 100: "chegou ao nível LENDÁRIO"}
 		say("Seu pet subiu para o nível %d!%s" % [pet_nivel, (" Ele " + marco[pet_nivel] + "!") if marco.has(pet_nivel) else ""], 4.0)
+
+## Próxima conquista do pet (aparece no painel).
+func pet_proximo() -> String:
+	var voa := _pet_tipo in ["fenix", "cavalo"]
+	if pet_nivel < 10:
+		return "ataca%s no 10" % (" e voa" if voa else "")
+	if _pet_tipo == "fenix" and pet_nivel < 20:
+		return "ataca no 20"
+	if _pet_tipo == "cavalo" and pet_nivel < 20:
+		return "voa no 20"
+	if pet_nivel < 50:
+		return "montaria no 50"
+	if pet_nivel < 100:
+		return "lendário no 100"
+	return "LENDÁRIO"
+
+func pet_xp_para() -> int:
+	return int(Niveis.xp_para(pet_nivel) * 0.5)
 
 ## O pet ganha experiência andando com você.
 func _pet_andar(delta: float) -> void:

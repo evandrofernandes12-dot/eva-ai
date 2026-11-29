@@ -232,10 +232,14 @@ func _process(delta: float) -> void:
 	visible = jogo._dentro == ""
 	if not visible:
 		return
-	if nivel < 10:   # no ombro do mago
+	if nivel < 10:   # filhote: voa pertinho, ao lado do ombro do mago (no ombro tapava o rosto)
 		_t += delta
-		global_transform = Transform3D(dono.global_basis, dono.global_transform * Vector3(0.24, 1.6, -0.02)).scaled_local(Vector3.ONE)
+		var alvo: Vector3 = dono.global_transform * Vector3(0.95, 1.85 + sin(_t * 3.0) * 0.12, 0.25)
+		global_position = global_position.lerp(alvo, minf(1.0, 6.0 * delta))
+		global_basis = global_basis.slerp(dono.global_basis.orthonormalized(), minf(1.0, 4.0 * delta))
 		_corpo.scale = Vector3.ONE * _escala()
+		for a in _asas:
+			a[0].rotation.z = a[1] * (sin(_t * 12.0) * 0.6 + 0.1)
 		if _anim != null and _anim.get_animation_list().size() > 0:
 			Fit.play(_anim, _anim.get_animation_list()[0], true, 0.3)
 		return
