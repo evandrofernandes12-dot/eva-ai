@@ -119,7 +119,7 @@ func _build_controls_panel() -> void:
 		"TOQUE (tablet/celular): botões na tela",
 		"Direção: toque e arraste na metade esquerda (joystick)",
 		"ACEL / FREIO  ·  DRIFT  ·  ITEM  ·  VOLTAR  ·  II pausa",
-		"Prefere setas? Troque em OPÇÕES (Direção no toque).",
+		"Mude a posição, o tamanho e o tipo em OPÇÕES > Configurar controles.",
 	]
 	for line in lines:
 		col.add_child(UIStyle.label(line, 22, Color.WHITE, 4))
