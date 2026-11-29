@@ -395,7 +395,9 @@ class Joystick extends Control:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.85, 0.3, 0.12))
 			draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.85, 0.3, 0.6), false, 3.0)
 			var font: Font = ThemeDB.fallback_font
-			draw_string(font, Vector2(20, 40), "Área do joystick: toque e arraste aqui no jogo", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.9))
+			var msg: String = "Área do joystick"
+			var ts: Vector2 = font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
+			draw_string(font, Vector2((size.x - ts.x) * 0.5, size.y * 0.45), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.9))
 		if not _active:
 			# dica bem discreta de onde tocar
 			var hint := Vector2(size.x - radius - 30.0 if hint_right else radius + 30.0, size.y - radius - 30.0)
