@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v78"
+const VERSAO := "v79"
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
 const MURO_R := 52.0             # raio da muralha (aumentada para caber armazéns, horta, currais e oficinas)
@@ -157,7 +157,14 @@ var _regen := 0.0
 var _rng := RandomNumberGenerator.new()
 var _near: Node3D
 var _zoom := 1.0                 # pinça (dois dedos) aproxima/afasta a câmera
-var _toques := {}
+var _toques := {}                # dedos que controlam a câmera (índice -> posição)
+const SENS_GIRO := 3.4           # giro da câmera por tela arrastada (radianos por largura de tela)
+const SENS_OLHAR := 2.6          # olhar para cima/baixo por altura de tela arrastada
+const SUAVE_GIRO := 22.0         # quão rápido o giro segue o dedo (maior = mais direto)
+const SUAVE_FOCO := 10.0         # quão rápido a câmera segue o personagem
+var _giro_alvo := 0.0
+var _olhar_alvo := 0.0
+var _foco := Vector3.ZERO
 var _pinca_d := 0.0
 var _mag_t := 0.0
 var _def_b: Button
@@ -1121,6 +1128,10 @@ func _camera(delta: float) -> void:
 	if _cena_lua > 0.0:
 		_camera_lua(delta)
 		return
+	# giro e olhar seguem o dedo com suavização exponencial (não depende do fps, sem atraso perceptível)
+	var kg := 1.0 - exp(-SUAVE_GIRO * delta)
+	_giro = lerp_angle(_giro, _giro_alvo, kg)
+	_olhar = lerpf(_olhar, _olhar_alvo, kg)
 	var pp := player.global_position
 	if cam_modo == 1:        # primeira pessoa: olhos do personagem
 		var olhos := pp + Vector3(0, 1.65, 0)
@@ -1137,9 +1148,12 @@ func _camera(delta: float) -> void:
 			_esconder_tapando(delta)
 	alvo = alvo.rotated(Vector3.UP, _giro)
 	player.giro_cam = _giro
-	_cam_off = _cam_off.lerp(alvo, minf(1.0, 5.0 * delta))
-	cam.global_position = cam.global_position.lerp(pp + _cam_off, minf(1.0, 8.0 * delta))
-	cam.look_at(pp + Vector3(0, 1.2 + (_olhar * 16.0 if cam_modo == 0 else 0.0), 0))
+	_cam_off = _cam_off.lerp(alvo, 1.0 - exp(-14.0 * delta))
+	if _foco == Vector3.ZERO or _foco.distance_to(pp) > 25.0:   # teleporte/porta: pula direto
+		_foco = pp
+	_foco = _foco.lerp(pp, 1.0 - exp(-SUAVE_FOCO * delta))
+	cam.global_position = _foco + _cam_off
+	cam.look_at(_foco + Vector3(0, 1.2 + (_olhar * 16.0 if cam_modo == 0 else 0.0), 0))
 	# árvores na frente do boneco ficam escondidas enquanto atrapalham
 	_arv_t -= delta
 	if _arv_t <= 0.0:
@@ -1203,31 +1217,45 @@ func _raiz_construcao(n: Node) -> Node3D:
 		atual = pai
 	return null
 
+## O toque é da câmera se não começou no direcional, num botão ou numa janela aberta.
+func _toque_livre(pos: Vector2) -> bool:
+	if joy.get_global_rect().grow(40).has_point(pos):
+		return false
+	if _painel != null and is_instance_valid(_painel) and _painel.get_global_rect().has_point(pos):
+		return false
+	for b in $HUD.find_children("*", "BaseButton", true, false):
+		var c := b as Control
+		if c.is_visible_in_tree() and c.get_global_rect().grow(6).has_point(pos):
+			return false
+	return true
+
 # ---------- pinça (zoom) ----------
 func _input(e: InputEvent) -> void:
 	if e is InputEventMagnifyGesture:        # pinça reconhecida pelo sistema
 		_mag_t = 0.5
 		_zoom = clampf(_zoom / maxf(e.factor, 0.01), ZOOM_MIN, ZOOM_MAX)
-	elif e is InputEventScreenTouch:         # pinça com dois dedos (fora do direcional)
-		if e.pressed and not joy.get_global_rect().grow(30).has_point(e.position):
-			_toques[e.index] = e.position
+	elif e is InputEventScreenTouch:         # câmera: qualquer dedo fora do direcional e dos botões
+		if e.pressed:
+			if _toque_livre(e.position):
+				_toques[e.index] = e.position
 		else:
 			_toques.erase(e.index)
 		_pinca_d = 0.0
 	elif e is InputEventScreenDrag and _toques.has(e.index):
 		_toques[e.index] = e.position
-		if _toques.size() == 1 and e.position.x < get_viewport().get_visible_rect().size.x * 0.68:   # um dedo arrastando: olha para cima/baixo
-			_olhar = clampf(_olhar - e.relative.y * 0.004, OLHAR_MIN, OLHAR_MAX)
-			_giro -= e.relative.x * 0.006   # para os lados: gira a câmera em volta do personagem
-		if _toques.size() == 2 and _mag_t <= 0.0:
+		var tela := get_viewport().get_visible_rect().size
+		if _toques.size() == 1:   # um dedo: gira em volta do personagem e olha para cima/baixo
+			_giro_alvo -= e.relative.x / tela.x * SENS_GIRO
+			_olhar_alvo = clampf(_olhar_alvo - e.relative.y / tela.y * SENS_OLHAR, OLHAR_MIN, OLHAR_MAX)
+		elif _toques.size() == 2 and _mag_t <= 0.0:   # dois dedos: pinça (zoom)
 			var k: Array = _toques.keys()
 			var d: float = (_toques[k[0]] - _toques[k[1]]).length()
 			if _pinca_d > 0.0 and d > 1.0:
 				_zoom = clampf(_zoom * _pinca_d / d, ZOOM_MIN, ZOOM_MAX)
 			_pinca_d = d
 	elif e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT):   # botão direito arrastando (computador)
-		_olhar = clampf(_olhar - e.relative.y * 0.004, OLHAR_MIN, OLHAR_MAX)
-		_giro -= e.relative.x * 0.006
+		_olhar_alvo = clampf(_olhar_alvo - e.relative.y * 0.004, OLHAR_MIN, OLHAR_MAX)
+		_giro_alvo -= e.relative.x * 0.006
 	elif e is InputEventMouseButton and e.pressed:   # roda do mouse (computador)
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom = clampf(_zoom * 0.9, ZOOM_MIN, ZOOM_MAX)
