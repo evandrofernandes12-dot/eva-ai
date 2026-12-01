@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v80"
+const VERSAO := "v81"
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
 const MURO_R := 52.0             # raio da muralha (aumentada para caber armazéns, horta, currais e oficinas)
@@ -187,6 +187,10 @@ var pet: Node3D                  # pet da classe (cavalo alado, urso, lobo ou f�
 var _pet_tipo := ""
 var _interiores := {}
 var rei_q := 0                   # próxima missão do Rei
+var rei_extra := {}              # missão gerada depois das fixas (sem fim: caçadas, inimigos, entregas, níveis)
+var rei_caca_feita := false
+var _fera: Node3D = null         # fera da caçada do Rei (marcada no mapa)
+var _minimapa: Mapa
 var rei_ativa := false
 var rei_base := 0
 
@@ -311,6 +315,10 @@ func _ready() -> void:
 	_menu_b.append(_hud_button("CÂMERA", 232.0, _trocar_camera))
 	_menu_b.append(_hud_button("MERCADO", 286.0, _menu_mercado))
 	_menu_b.append(_hud_button("ALDEIA", 340.0, _menu_aldeia))
+	_menu_b.append(_hud_button("MAPA", 394.0, abrir_mapa))
+	_minimapa = Mapa.new()   # minimapa no canto (tocar abre o mapa grande)
+	_minimapa.jogo = self
+	$HUD.add_child(_minimapa)
 	for b: Control in _menu_b:
 		b.visible = false
 	var mb := _hud_button("MENU", 16.0, abrir_menu)
@@ -1221,6 +1229,8 @@ func _raiz_construcao(n: Node) -> Node3D:
 func _toque_livre(pos: Vector2) -> bool:
 	if joy.get_global_rect().grow(40).has_point(pos):
 		return false
+	if _minimapa != null and _minimapa.is_visible_in_tree() and _minimapa.get_global_rect().has_point(pos):
+		return false
 	if _painel != null and is_instance_valid(_painel) and _painel.get_global_rect().has_point(pos):
 		return false
 	for b in $HUD.find_children("*", "BaseButton", true, false):
@@ -1449,14 +1459,92 @@ func _sair() -> void:
 	await _fade(0.0)
 	_trans = false
 
+## Missão atual do Rei: as fixas primeiro; depois, uma gerada pelo nível do personagem (sem fim).
+func _rei_missao() -> Dictionary:
+	if rei_q < REI_QUESTS.size():
+		return REI_QUESTS[rei_q]
+	if rei_extra.is_empty():
+		rei_extra = _gerar_missao()
+	return rei_extra
+
+const FERAS := {"escuridao": ["Lobisomem Sombrio", "lobisomem"], "cemiterio": ["Cavaleiro Caveira", "caveira"], "golems": ["Colosso de Gelo", "golem"], "orcs": ["Orc Devastador", "orc"]}
+
+func _gerar_missao() -> Dictionary:
+	var n := nivel_jog
+	var r := {"madeira": 60 + 12 * n, "pedra": 60 + 12 * n, "comida": 40 + 8 * n}
+	var tipos := ["caca", "kills", "entrega", "caca", "nivel"]
+	var t: String = tipos[(rei_q - REI_QUESTS.size()) % tipos.size()]
+	match t:
+		"caca":
+			var ids := FERAS.keys()
+			var id: String = ids[(rei_q + n) % ids.size()]
+			var regiao: Dictionary = mundo.REGIOES[id]
+			return {"t": "Cace o %s que apareceu perto da %s" % [FERAS[id][0], regiao.vila], "tipo": "caca", "regiao": id, "n": 1, "r": r, "d": 25 + n}
+		"kills":
+			var q := 10 + n
+			return {"t": "Derrote %d inimigos" % q, "tipo": "kills", "n": q, "r": r, "d": 15 + n / 2}
+		"entrega":
+			var k: String = ["madeira", "pedra", "comida"][rei_q % 3]
+			var q2 := 80 + 15 * n
+			return {"t": "Entregue %d de %s para o reino" % [q2, k], "tipo": "entrega", "k": k, "n": q2, "r": {"madeira": r.pedra if k == "madeira" else r.madeira, "pedra": r.madeira if k == "pedra" else r.pedra, "comida": 30 + 5 * n}, "d": 15 + n / 2}
+	return {"t": "Chegue ao nível %d" % (n + 2), "tipo": "nivel", "n": n + 2, "r": r, "d": 20 + n}
+
+## Caçada: a fera aparece fora da vila da região, com nome e vida em cima, e fica marcada no mapa.
+func _soltar_fera(q: Dictionary) -> void:
+	if _fera != null and is_instance_valid(_fera):
+		return
+	var id: String = q.regiao
+	var c: Vector3 = mundo.REGIOES[id].centro
+	var pos := c - c.normalized() * (float(mundo.REGIOES[id].raio) * 0.55) + c.normalized().cross(Vector3.UP) * 18.0
+	var m: Node3D
+	match String(FERAS[id][1]):
+		"lobisomem": m = mundo.lobisomem()
+		"caveira": m = mundo.caveira(0)
+		"golem": m = mundo.golem()
+		_: m = (ORC as PackedScene).instantiate()
+	Fit.tint(m, Color(0.75, 0.35, 0.3))
+	var antes: int = mundo._chefes.size()
+	mundo._chefe(mundo.regioes[id], m, pos, 4.2, 300 + 40 * nivel_jog, 14 + nivel_jog, 3.0, String(FERAS[id][0]))
+	if mundo._chefes.size() > antes:
+		_fera = mundo._chefes[mundo._chefes.size() - 1][0]
+		_fera.raio_guarda = 26.0
+		_fera.killed.connect(func():
+			rei_caca_feita = true
+			say("Você derrotou o %s! Volte ao Rei." % FERAS[id][0], 6.0)
+			_save())
+
+## Ponto que o mapa marca como objetivo (ou null).
+func objetivo_mapa() -> Variant:
+	if ovo != null and ovo.etapa == "vila":
+		return mundo.REGIOES[ovo.vila].centro
+	if ovo != null and ovo.etapa == "entregar":
+		return Vector3(0, 0, -27)
+	if _fera != null and is_instance_valid(_fera) and not _fera._dead:
+		return _fera.global_position
+	if rei_ativa and rei_q < REI_QUESTS.size() + 1000 and _rei_prog() >= int(_rei_missao().n):
+		return Vector3(0, 0, -27)   # missão cumprida: volte ao castelo
+	return null
+
+func abrir_mapa() -> void:
+	_fechar()
+	var m := Mapa.new()
+	m.jogo = self
+	m.grande = true
+	$HUD.add_child(m)
+	_painel = m
+
 ## Quanto da missão ativa do Rei já foi cumprido.
 func _rei_prog() -> int:
-	var q: Dictionary = REI_QUESTS[rei_q]
+	var q: Dictionary = _rei_missao()
 	match q.tipo:
 		"kills":
 			return kills - rei_base
 		"chefe":
 			return boss_derrotas - rei_base
+		"caca":
+			return 1 if rei_caca_feita else 0
+		"nivel":
+			return nivel_jog
 	return mini(res[q.k], q.n)
 
 func _check_rei() -> void:
@@ -1466,14 +1554,12 @@ func _check_rei() -> void:
 	if ovo != null and ovo.etapa == "" and heroi != "" and nivel_jog >= 10:
 		_rei_l.text = "Ovo de Ouro: fale com o Rei no castelo para receber a missão"
 		return
-	if rei_q >= REI_QUESTS.size():
-		_rei_l.text = "Missões do Rei: todas cumpridas!"
-	elif not rei_ativa:
+	if not rei_ativa:
 		_rei_l.text = "Missões do Rei: fale com o Rei no Salão (nova missão disponível)"
 	else:
-		var q: Dictionary = REI_QUESTS[rei_q]
+		var q: Dictionary = _rei_missao()
 		var p := mini(_rei_prog(), q.n)
-		_rei_l.text = "Rei %d/%d: %s (%d/%d)%s" % [rei_q + 1, REI_QUESTS.size(), q.t, p, q.n, "  ← volte ao Rei" if p >= q.n else ""]
+		_rei_l.text = "Rei · missão %d: %s (%d/%d)%s" % [rei_q + 1, q.t, p, q.n, "  ← volte ao Rei" if p >= q.n else ""]
 
 # ---------- cena do Rei ----------
 const CABECA := preload("res://scripts/cabeca_baixa.gd")
@@ -1637,14 +1723,12 @@ func _menu_rei() -> void:
 		rows.append({"t": "Partir agora", "cb": _fechar})
 		_dialogo_rei("O Ovo de Ouro espera por você, %s. Vença todos da %s e atravesse o portal." % [_titulo(), String(mundo.REGIOES[ovo.vila].vila)], rows)
 		return
-	if rei_q >= REI_QUESTS.size():
-		_dialogo_rei("Você cumpriu todas as missões do reino. A aldeia é grata, herói!", rows)
-		return
-	var q: Dictionary = REI_QUESTS[rei_q]
+	var q: Dictionary = _rei_missao()
 	var premio: String = plots[0].texto(q.r)
+	var dia: int = int(q.get("d", 10))
 	if not rei_ativa:
 		rows.append({"t": "Aceitar a missão", "cb": func(): _aceitar_rei()})
-		_dialogo_rei("Levante-se, %s. Tenho uma missão para você: %s.\nRecompensa: %s, 10 diamantes e experiência." % [_titulo(), q.t.to_lower(), premio], rows)
+		_dialogo_rei("Levante-se, %s. Tenho uma missão para você: %s.\nRecompensa: %s, %d diamantes e experiência." % [_titulo(), q.t.to_lower(), premio, dia], rows)
 		return
 	var p := mini(_rei_prog(), q.n)
 	var pronto: bool = p >= q.n
@@ -1658,15 +1742,19 @@ func _titulo() -> String:
 	return {"guerreiro": "guerreira" if f else "guerreiro", "arqueiro": "arqueira" if f else "arqueiro", "mago": "maga" if f else "mago", "lanceiro": "lanceira" if f else "lanceiro"}.get(classe, "herói")
 
 func _aceitar_rei() -> void:
-	var q: Dictionary = REI_QUESTS[rei_q]
+	var q: Dictionary = _rei_missao()
 	rei_ativa = true
 	rei_base = kills if q.tipo == "kills" else boss_derrotas
+	rei_caca_feita = false
+	if q.tipo == "caca":
+		_soltar_fera(q)
+		say("A fera está marcada no MAPA (canto da tela).", 5.0)
 	_fechar()
 	say("Missão do Rei aceita!", 3.0)
 	_save()
 
 func _entregar_rei() -> void:
-	var q: Dictionary = REI_QUESTS[rei_q]
+	var q: Dictionary = _rei_missao()
 	if _rei_prog() < q.n:
 		return
 	if q.tipo == "entrega":
@@ -1675,10 +1763,14 @@ func _entregar_rei() -> void:
 		res[k] += q.r[k]
 	rei_q += 1
 	rei_ativa = false
+	rei_extra = {}
+	rei_caca_feita = false
+	_fera = null
 	_fechar()
-	diamantes += 10
-	ganhar_xp(120)
-	say("O Rei agradece! +" + plots[0].texto(q.r) + ", +10 diamantes", 5.0)
+	var dia: int = int(q.get("d", 10))
+	diamantes += dia
+	ganhar_xp(120 + 15 * nivel_jog)
+	say("O Rei agradece! +" + plots[0].texto(q.r) + ", +%d diamantes" % dia, 5.0)
 	_save()
 
 # ---------- muralha ----------
@@ -2810,6 +2902,8 @@ func ganhar_xp(n: int) -> void:
 func abrir_menu(mostrar = null) -> void:
 	for b: Control in _menu_b:
 		b.visible = (not b.visible) if mostrar == null else bool(mostrar)
+	if _minimapa != null and not _menu_b.is_empty():
+		_minimapa.visible = not _menu_b[0].visible   # a lista do MENU ocupa o canto do minimapa
 
 ## Soma os bônus dos itens equipados da classe atual.
 func _bonus_loja() -> Dictionary:
@@ -2921,7 +3015,7 @@ func _save() -> void:
 		papeis.append(v.papel)
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"res": res, "kills": kills, "quest": quest, "lotes": niveis, "classe": classe, "heroi": heroi, "magia": magia, "arma": arma, "aldeoes": papeis, "boss_derrotas": boss_derrotas, "boss_em": boss_em, "rei_q": rei_q, "rei_ativa": rei_ativa, "rei_base": rei_base, "visual": visual, "compras": compras, "equipado": equipado, "sexo_inicial": sexo_inicial, "nivel_jog": nivel_jog, "pet_obtido": pet_obtido, "pet_nivel": pet_nivel, "pet_xp": pet_xp, "ovo_etapa": ovo.etapa if ovo != null else "", "ovo_vila": ovo.vila if ovo != null else "", "xp": xp, "diamantes": diamantes, "predios": _niveis_predios(), "hora": ceu.hora, "dia": ceu.dia}))
+		f.store_string(JSON.stringify({"res": res, "kills": kills, "quest": quest, "lotes": niveis, "classe": classe, "heroi": heroi, "magia": magia, "arma": arma, "aldeoes": papeis, "boss_derrotas": boss_derrotas, "boss_em": boss_em, "rei_q": rei_q, "rei_ativa": rei_ativa, "rei_base": rei_base, "rei_extra": rei_extra, "rei_caca_feita": rei_caca_feita, "visual": visual, "compras": compras, "equipado": equipado, "sexo_inicial": sexo_inicial, "nivel_jog": nivel_jog, "pet_obtido": pet_obtido, "pet_nivel": pet_nivel, "pet_xp": pet_xp, "ovo_etapa": ovo.etapa if ovo != null else "", "ovo_vila": ovo.vila if ovo != null else "", "xp": xp, "diamantes": diamantes, "predios": _niveis_predios(), "hora": ceu.hora, "dia": ceu.dia}))
 
 func _load() -> bool:
 	if not FileAccess.file_exists(SAVE):
@@ -2965,6 +3059,14 @@ func _load() -> bool:
 	rei_q = int(d.get("rei_q", 0))
 	rei_ativa = bool(d.get("rei_ativa", false))
 	rei_base = int(d.get("rei_base", 0))
+	var rx = d.get("rei_extra", {})
+	rei_extra = rx if rx is Dictionary else {}
+	for kk in ["n", "d"]:
+		if rei_extra.has(kk):
+			rei_extra[kk] = int(rei_extra[kk])
+	rei_caca_feita = bool(d.get("rei_caca_feita", false))
+	if rei_ativa and not rei_caca_feita and rei_q >= REI_QUESTS.size() and String(rei_extra.get("tipo", "")) == "caca":
+		_soltar_fera.call_deferred(rei_extra)
 	var niveis: Dictionary = d.get("lotes", {})
 	for p in plots:
 		p.built.disconnect(_on_built)
