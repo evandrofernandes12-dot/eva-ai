@@ -1,0 +1,16 @@
+1
+00:00:00,050 --> 00:00:03,423
+Quando a previsão acerta, tudo segue tranquilo.
+
+2
+00:00:03,423 --> 00:00:07,133
+Quando erra, o cérebro recebe um sinal de alerta.
+
+3
+00:00:07,133 --> 00:00:09,266
+E esse alerta custa caro.
+
+4
+00:00:09,266 --> 00:00:14,550
+Ele gera tensão, ansiedade, aquela sensação de que algo está fora do lugar.
+

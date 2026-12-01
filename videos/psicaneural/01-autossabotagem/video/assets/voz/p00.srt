@@ -1,0 +1,12 @@
+1
+00:00:00,050 --> 00:00:01,846
+Você queria aquela vaga.
+
+2
+00:00:01,846 --> 00:00:05,652
+Estudou, se preparou, contou para os amigos.
+
+3
+00:00:05,652 --> 00:00:11,289
+E na véspera da entrevista, ficou acordado até as quatro da manhã sem motivo nenhum.
+

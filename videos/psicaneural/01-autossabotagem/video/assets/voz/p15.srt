@@ -1,0 +1,12 @@
+1
+00:00:00,050 --> 00:00:06,208
+Mark Solms trabalha com uma versão dessa ideia proposta pelo neurocientista britânico Karl Friston.
+
+2
+00:00:06,208 --> 00:00:10,528
+Em termos simples: o cérebro tenta reduzir a surpresa.
+
+3
+00:00:10,528 --> 00:00:15,910
+Tudo o que é inesperado é tratado como uma ameaça em potencial, até prova em contrário.
+

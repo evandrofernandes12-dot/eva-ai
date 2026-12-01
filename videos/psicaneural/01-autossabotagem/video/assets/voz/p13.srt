@@ -1,0 +1,12 @@
+1
+00:00:00,050 --> 00:00:06,834
+Uma das ideias mais influentes da neurociência atual é que o cérebro funciona como uma máquina de previsão.
+
+2
+00:00:06,834 --> 00:00:10,202
+Ele não espera as coisas acontecerem para reagir.
+
+3
+00:00:10,202 --> 00:00:15,066
+Ele está o tempo todo adivinhando o que vem a seguir, com base no que já viveu.
+

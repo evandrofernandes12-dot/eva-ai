@@ -3,3 +3,8 @@
 node_modules/
 renders/
 .hyperframes/
+.snap*/
+snap/
+.check.json
+videos/psicaneural/*/video/assets/narracao.mp3
+videos/psicaneural/*/video/assets/trilha.mp3

@@ -1,0 +1,367 @@
+1
+00:00:00,850 --> 00:00:02,646
+Você queria aquela vaga.
+
+2
+00:00:02,646 --> 00:00:06,452
+Estudou, se preparou, contou para os amigos.
+
+3
+00:00:06,452 --> 00:00:12,089
+E na véspera da entrevista, ficou acordado até as quatro da manhã sem motivo nenhum.
+
+4
+00:00:12,728 --> 00:00:16,767
+Ou começou a dieta na segunda e na quarta já tinha desistido.
+
+5
+00:00:16,767 --> 00:00:21,944
+Ou, quando a relação finalmente ficou boa, você arrumou uma briga do nada.
+
+6
+00:00:22,614 --> 00:00:25,987
+Se isso parece familiar, você não está sozinho.
+
+7
+00:00:25,987 --> 00:00:30,022
+E também não é preguiça, nem falta de força de vontade.
+
+8
+00:00:30,022 --> 00:00:36,734
+Há mais de cem anos, Freud percebeu que algumas pessoas adoecem justamente quando conseguem o que queriam.
+
+9
+00:00:36,734 --> 00:00:42,305
+Hoje, a neurociência tem uma explicação para isso que é bem mais estranha do que parece.
+
+10
+00:00:46,964 --> 00:00:49,902
+Neste vídeo vamos seguir duas pessoas.
+
+11
+00:00:49,902 --> 00:00:55,133
+A primeira é Sigmund Freud, o médico vienense que inventou a psicanálise.
+
+12
+00:00:55,133 --> 00:01:07,402
+A segunda é Mark Solms, neurocientista sul-africano que passou a vida tentando responder uma pergunta simples: o que Freud acertou, e o que errou, quando olhamos para o cérebro de verdade?
+
+13
+00:01:08,058 --> 00:01:13,891
+Solms é um dos fundadores da neuropsicanálise, a área que junta as duas coisas.
+
+14
+00:01:13,891 --> 00:01:18,563
+E o que ele encontrou ajuda a entender por que a gente atrapalha a própria vida.
+
+15
+00:01:22,416 --> 00:01:30,055
+Em 1916, Freud escreveu um texto curto com um título curioso: "Os que fracassam ao triunfar".
+
+16
+00:01:30,055 --> 00:01:32,977
+Ele tinha notado um padrão nos pacientes.
+
+17
+00:01:32,977 --> 00:01:42,148
+Pessoas que lutaram anos por alguma coisa, um cargo, um casamento, um reconhecimento, e que desmoronavam no exato momento em que conseguiam.
+
+18
+00:01:42,814 --> 00:01:45,291
+A lógica comum diria o contrário.
+
+19
+00:01:45,291 --> 00:01:49,666
+Quem sofre por não ter algo deveria melhorar quando finalmente tem.
+
+20
+00:01:49,666 --> 00:01:54,108
+Mas Freud via o oposto: o sucesso era o gatilho da queda.
+
+21
+00:01:54,764 --> 00:01:57,335
+A explicação dele foi incômoda.
+
+22
+00:01:57,335 --> 00:02:02,078
+Para Freud, essas pessoas carregavam uma culpa que não sabiam que tinham.
+
+23
+00:02:02,078 --> 00:02:07,049
+Uma culpa inconsciente, antiga, muitas vezes ligada à infância.
+
+24
+00:02:07,049 --> 00:02:12,457
+E quando a vida começava a dar certo, alguma parte delas sentia que não merecia aquilo.
+
+25
+00:02:12,457 --> 00:02:15,011
+Então dava um jeito de pagar a conta.
+
+26
+00:02:15,666 --> 00:02:20,261
+Mais tarde, Freud chamou isso de "necessidade de punição".
+
+27
+00:02:20,261 --> 00:02:28,138
+Ele via esse padrão até dentro do consultório: alguns pacientes pioravam justamente quando o tratamento começava a funcionar.
+
+28
+00:02:31,944 --> 00:02:35,738
+Em 1920, Freud deu mais um passo.
+
+29
+00:02:35,738 --> 00:02:43,875
+No livro "Além do princípio do prazer", ele descreveu algo que o intrigava: as pessoas repetem experiências dolorosas.
+
+30
+00:02:43,875 --> 00:02:47,191
+Escolhem o mesmo tipo de parceiro que as machucou.
+
+31
+00:02:47,191 --> 00:02:51,227
+Entram em empregos parecidos com o anterior, que odiavam.
+
+32
+00:02:51,227 --> 00:02:54,839
+Revivem a mesma briga com pessoas diferentes.
+
+33
+00:02:55,462 --> 00:02:58,440
+Ele chamou isso de compulsão à repetição.
+
+34
+00:02:58,440 --> 00:03:01,919
+A ideia era que aquilo que não foi elaborado volta.
+
+35
+00:03:01,919 --> 00:03:07,163
+A pessoa não lembra do que aconteceu, mas age como se estivesse revivendo a cena.
+
+36
+00:03:07,820 --> 00:03:12,279
+Durante décadas, essa ideia foi tratada como pura especulação.
+
+37
+00:03:12,279 --> 00:03:17,279
+Afinal, por que um cérebro feito para sobreviver iria buscar sofrimento?
+
+38
+00:03:17,279 --> 00:03:20,228
+Não fazia sentido biológico nenhum.
+
+39
+00:03:20,874 --> 00:03:26,257
+Até que a neurociência começou a entender como o cérebro realmente toma decisões.
+
+40
+00:03:30,096 --> 00:03:36,880
+Uma das ideias mais influentes da neurociência atual é que o cérebro funciona como uma máquina de previsão.
+
+41
+00:03:36,880 --> 00:03:40,248
+Ele não espera as coisas acontecerem para reagir.
+
+42
+00:03:40,248 --> 00:03:45,112
+Ele está o tempo todo adivinhando o que vem a seguir, com base no que já viveu.
+
+43
+00:03:45,766 --> 00:03:49,139
+Quando a previsão acerta, tudo segue tranquilo.
+
+44
+00:03:49,139 --> 00:03:52,849
+Quando erra, o cérebro recebe um sinal de alerta.
+
+45
+00:03:52,849 --> 00:03:54,982
+E esse alerta custa caro.
+
+46
+00:03:54,982 --> 00:04:00,266
+Ele gera tensão, ansiedade, aquela sensação de que algo está fora do lugar.
+
+47
+00:04:00,908 --> 00:04:07,066
+Mark Solms trabalha com uma versão dessa ideia proposta pelo neurocientista britânico Karl Friston.
+
+48
+00:04:07,066 --> 00:04:11,386
+Em termos simples: o cérebro tenta reduzir a surpresa.
+
+49
+00:04:11,386 --> 00:04:16,768
+Tudo o que é inesperado é tratado como uma ameaça em potencial, até prova em contrário.
+
+50
+00:04:17,442 --> 00:04:22,404
+Agora pense no que isso significa para alguém que cresceu num ambiente instável.
+
+51
+00:04:22,404 --> 00:04:25,733
+Ou que aprendeu cedo que coisas boas não duram.
+
+52
+00:04:25,733 --> 00:04:29,144
+Para esse cérebro, o fracasso é previsível.
+
+53
+00:04:29,144 --> 00:04:30,923
+O sucesso, não.
+
+54
+00:04:34,776 --> 00:04:45,200
+Uma leitura possível, inspirada no trabalho de Solms, é esta: quando a vida começa a dar certo, o cérebro de algumas pessoas entra num território que ele não sabe prever.
+
+55
+00:04:45,200 --> 00:04:48,176
+E território desconhecido gera alarme.
+
+56
+00:04:48,838 --> 00:04:54,263
+Sabotar, nesse momento, pode ser uma forma torta de voltar para o que é conhecido.
+
+57
+00:04:54,263 --> 00:04:57,727
+A dor de sempre é ruim, mas é previsível.
+
+58
+00:04:57,727 --> 00:05:05,240
+E um cérebro que tenta reduzir a surpresa pode preferir o sofrimento conhecido à felicidade que ele não sabe administrar.
+
+59
+00:05:05,900 --> 00:05:08,645
+Repare como isso conversa com Freud.
+
+60
+00:05:08,645 --> 00:05:14,747
+A compulsão à repetição seria o cérebro insistindo em confirmar as previsões antigas.
+
+61
+00:05:14,747 --> 00:05:22,071
+A culpa inconsciente seria uma dessas previsões: a crença, gravada cedo, de que você não merece.
+
+62
+00:05:22,722 --> 00:05:25,688
+Solms não diz que Freud estava certo em tudo.
+
+63
+00:05:25,688 --> 00:05:29,776
+Muita coisa da teoria original não sobreviveu aos testes.
+
+64
+00:05:29,776 --> 00:05:38,428
+Mas nesse ponto específico, o de que repetimos o que nos fez mal sem perceber, a neurociência deu a Freud uma base que ele mesmo não tinha.
+
+65
+00:05:42,240 --> 00:05:51,835
+Durante muito tempo, se acreditou que a consciência nascia no córtex, a camada mais externa e mais recente do cérebro, a parte do raciocínio.
+
+66
+00:05:52,486 --> 00:05:54,676
+Solms defende outra coisa.
+
+67
+00:05:54,676 --> 00:06:09,933
+No livro "A fonte oculta", de 2021, ele argumenta que a consciência começa bem mais embaixo, no tronco encefálico, numa região antiga que gera os sentimentos básicos: medo, desejo, raiva, pânico de separação.
+
+68
+00:06:09,933 --> 00:06:12,938
+Para ele, sentir vem antes de pensar.
+
+69
+00:06:13,604 --> 00:06:16,868
+Isso muda a forma de ver a autossabotagem.
+
+70
+00:06:16,868 --> 00:06:21,324
+Você pode saber, racionalmente, que aquela oportunidade é boa.
+
+71
+00:06:21,324 --> 00:06:23,811
+Seu córtex está convencido.
+
+72
+00:06:23,811 --> 00:06:30,740
+Mas a decisão real é puxada por um sentimento que nasce num lugar onde o argumento racional quase não chega.
+
+73
+00:06:31,386 --> 00:06:35,682
+É por isso que "é só ter força de vontade" quase nunca funciona.
+
+74
+00:06:35,682 --> 00:06:41,132
+Você está tentando convencer com palavras uma parte do cérebro que não fala por palavras.
+
+75
+00:06:45,000 --> 00:06:47,598
+Então você está condenado a repetir?
+
+76
+00:06:47,598 --> 00:06:49,595
+Não necessariamente.
+
+77
+00:06:49,595 --> 00:06:53,617
+O cérebro que aprendeu uma previsão também pode aprender outra.
+
+78
+00:06:53,617 --> 00:06:56,443
+Só que isso não acontece por decreto.
+
+79
+00:06:57,094 --> 00:06:59,542
+O primeiro passo é perceber o padrão.
+
+80
+00:06:59,542 --> 00:07:03,523
+Muita gente só nota que se sabota depois do estrago feito.
+
+81
+00:07:03,523 --> 00:07:10,549
+Tente olhar para trás e encontrar o momento exato em que, nas outras vezes, as coisas começaram a desandar.
+
+82
+00:07:10,549 --> 00:07:14,489
+Costuma ser o mesmo ponto: logo antes de dar certo.
+
+83
+00:07:15,164 --> 00:07:18,713
+O segundo passo é dar nome ao que você sente nesse momento.
+
+84
+00:07:18,713 --> 00:07:23,890
+Medo, vergonha, uma sensação estranha de que algo ruim vai acontecer.
+
+85
+00:07:23,890 --> 00:07:30,016
+Nomear um sentimento é uma forma de trazer para perto aquilo que estava funcionando no escuro.
+
+86
+00:07:30,642 --> 00:07:33,335
+E o terceiro é não fazer isso sozinho.
+
+87
+00:07:33,335 --> 00:07:41,896
+Foi exatamente para isso que Freud inventou a psicanálise: um lugar onde aquilo que se repete pode ser dito, e não só vivido de novo.
+
+88
+00:07:41,896 --> 00:07:49,654
+A psicoterapia, em suas várias formas, continua sendo o caminho mais sólido para mexer em padrões tão antigos.
+
+89
+00:07:50,320 --> 00:07:57,456
+Na próxima vez que você sentir vontade de desistir bem quando as coisas estão melhorando, lembre do que estamos vendo aqui.
+
+90
+00:07:57,456 --> 00:08:02,702
+Pode ser um cérebro antigo tentando te proteger de um perigo que já não existe.
+
+91
+00:08:03,374 --> 00:08:07,833
+Se esse vídeo fez sentido para você, se inscreva no Psicaneural.
+
+92
+00:08:07,833 --> 00:08:16,855
+No próximo, vamos falar sobre o que o trauma faz com o cérebro, e sobre o que Freud já suspeitava cem anos antes das ressonâncias magnéticas.
