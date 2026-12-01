@@ -236,7 +236,9 @@ func _process(delta: float) -> void:
 		_t += delta
 		var alvo: Vector3 = dono.global_transform * Vector3(0.95, 1.85 + sin(_t * 3.0) * 0.12, 0.25)
 		global_position = global_position.lerp(alvo, minf(1.0, 6.0 * delta))
-		global_basis = global_basis.slerp(dono.global_basis.orthonormalized(), minf(1.0, 4.0 * delta))
+		# o modelo olha para -Z do nó (como no look_at); o personagem olha para +Z: gira 180° para olhar para a frente dele
+		var frente_dono := dono.global_basis.orthonormalized() * Basis(Vector3.UP, PI)
+		global_basis = global_basis.orthonormalized().slerp(frente_dono, minf(1.0, 4.0 * delta))
 		_corpo.scale = Vector3.ONE * _escala()
 		for a in _asas:
 			a[0].rotation.z = a[1] * (sin(_t * 12.0) * 0.6 + 0.1)
