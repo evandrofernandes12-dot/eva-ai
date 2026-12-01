@@ -21,12 +21,16 @@ const IMG := {
 	"m_cajado_carv": [A + "Cajado_Roxo.glb", Color(1, 1, 1)], "m_cajado_crist": [A + "Cajado_Cristal.glb", Color(1, 1, 1)],
 	"m_seda": ["proc:cota", Color(0.55, 0.3, 0.7)], "m_arcano": ["proc:placas", Color(0.25, 0.25, 0.6)],
 	"m_chapeu": ["proc:chapeu", Color(0.25, 0.2, 0.55)], "m_estrelas": ["proc:capa", Color(0.1, 0.12, 0.35)],
+	"v_espada": [A + "Sword.glb", Color(0.85, 0.85, 0.85)], "v_picareta": [A + "Picareta.glb", Color(1, 1, 1)],
+	"v_marreta": [A + "Machado_Lenhador.glb", Color(0.6, 0.6, 0.65)], "v_arco": [A + "Arco.glb", Color(0.8, 0.7, 0.55)],
 	"m_orbe": [A + "Orbe_Azul.glb", Color(1, 1, 1)], "m_grimorio": [A + "Livro_Vermelho.glb", Color(1, 1, 1)],
 }
 const NOMES_BONUS := {"dano": "Dano", "vida": "Vida", "energia": "Energia"}
 
 var jogo: Node
 var cat := "Armas"
+var cats: Array = []          # categorias que esta loja vende (vazio = todas)
+var titulo := "Mercado"
 var _itens: Node3D
 var _girar: Array = []
 var _corpo: VBoxContainer
@@ -47,7 +51,10 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	add_child(vb)
 	var t := Label.new()
-	t.text = "Mercado — " + String(jogo.CLASSES[jogo.classe].nome)
+	t.text = titulo
+	if cats.is_empty():
+		cats = jogo.LOJA_CATS
+	cat = cats[0]
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.add_theme_font_size_override("font_size", 28)
 	t.add_theme_color_override("font_color", Color(1.0, 0.9, 0.65))
@@ -60,7 +67,7 @@ func _ready() -> void:
 	abas.alignment = BoxContainer.ALIGNMENT_CENTER
 	abas.add_theme_constant_override("separation", 8)
 	vb.add_child(abas)
-	for c: String in jogo.LOJA_CATS:
+	for c: String in cats:
 		var b := _botao(c, func(): cat = c; _mostrar())
 		b.toggle_mode = true
 		b.button_pressed = c == cat
@@ -102,8 +109,8 @@ func _mostrar() -> void:
 	for c in _corpo.get_children():
 		c.queue_free()
 	_girar.clear()
-	_saldo.text = "Madeira %d   ·   Pedra %d   ·   Comida %d" % [jogo.res.madeira, jogo.res.pedra, jogo.res.comida]
-	for it: Array in jogo.LOJA[jogo.classe][cat]:
+	_saldo.text = "Diamantes: %d ◆" % jogo.diamantes
+	for it: Array in jogo.LOJA[jogo.classe_loja()][cat]:
 		_corpo.add_child(_cartao(it))
 	_centralizar.call_deferred()
 
@@ -131,7 +138,8 @@ func _cartao(it: Array) -> Control:
 	var esq := VBoxContainer.new()
 	hb.add_child(esq)
 	var nome := Label.new()
-	nome.text = String(it[1])
+	var nv := int(jogo.nivel_item.get(id, 0))
+	nome.text = String(jogo.nome_item(it[1], nv)) + ("  · Nv %d" % nv if id in jogo.compras else "")
 	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nome.custom_minimum_size = Vector2(230, 0)
 	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -149,31 +157,52 @@ func _cartao(it: Array) -> Control:
 	var lb := Label.new()
 	var linhas := []
 	for k: String in bon:
-		linhas.append("%s  +%d" % [NOMES_BONUS.get(k, k), bon[k]])
+		linhas.append("%s  +%d" % [NOMES_BONUS.get(k, k), int(round(int(bon[k]) * (1.0 + 0.1 * nv)))])
 	lb.text = "\n".join(linhas) if not linhas.is_empty() else "Só visual"
 	lb.add_theme_font_size_override("font_size", 24)
 	lb.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45) if bon.has("dano") else Color(0.6, 1.0, 0.65))
 	dir.add_child(lb)
-	var custo: Dictionary = it[3]
+	var preco: int = jogo.preco_item(it)
 	var lp := Label.new()
-	lp.text = "Preço: " + String(jogo.plots[0].texto(custo))
+	lp.text = ("Preço: %d ◆" % preco) if not (id in jogo.compras) else ("Próximo nível: %d ◆" % jogo.preco_melhoria(nv) if nv < 100 else "Nível máximo (Lendário)")
 	lp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lp.add_theme_font_size_override("font_size", 18)
 	dir.add_child(lp)
 	var b: Button
 	if id in jogo.compras:
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 8)
 		if jogo.equipado.get(cat, "") == id:
-			b = _botao("✔ Em uso (tirar)", func(): jogo.equipado.erase(cat); _depois())
+			b = _botao("✔ Em uso", func(): jogo.equipado.erase(cat); _depois())
 		else:
 			b = _botao("Usar", func(): jogo.equipado[cat] = id; _depois())
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(b)
+		var up := _botao("Melhorar", func():
+			var c2: int = jogo.preco_melhoria(nv)
+			if jogo.diamantes >= c2 and nv < 100:
+				jogo.diamantes -= c2
+				jogo.nivel_item[id] = nv + 1
+				Som.efeito("metal")
+				if (nv + 1) % 10 == 0:
+					jogo.say("Agora é %s!" % jogo.nome_item(it[1], nv + 1), 4.0)
+				_depois())
+		up.disabled = nv >= 100 or jogo.diamantes < jogo.preco_melhoria(nv)
+		up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		up.custom_minimum_size = Vector2(0, 50)
+		linha.add_child(up)
+		b.custom_minimum_size = Vector2(0, 50)
+		dir.add_child(linha)
+		return c
 	else:
 		b = _botao("Comprar", func():
-			jogo._pay(custo)
+			jogo.diamantes -= preco
 			jogo.compras.append(id)
 			jogo.equipado[cat] = id
+			Som.efeito("moeda")
 			jogo.say("Você comprou: %s!" % it[1], 3.0)
 			_depois())
-		b.disabled = not jogo._can_pay(custo)
+		b.disabled = jogo.diamantes < preco
 	b.custom_minimum_size = Vector2(0, 50)
 	dir.add_child(b)
 	return c

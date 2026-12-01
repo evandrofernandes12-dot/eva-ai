@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v81"
+const VERSAO := "v82"
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
 const MURO_R := 52.0             # raio da muralha (aumentada para caber armazéns, horta, currais e oficinas)
@@ -73,6 +73,10 @@ const LOJA := {
 		"Armaduras": [["m_seda", "Manto de seda", {"vida": 20}, {"comida": 70}], ["m_arcano", "Manto arcano", {"vida": 45}, {"comida": 150, "pedra": 40}]],
 		"Roupas": [["m_chapeu", "Chapéu pontudo", {}, {"comida": 30}], ["m_estrelas", "Túnica estrelada", {}, {"comida": 70}]],
 		"Artefatos": [["m_orbe", "Orbe de mana", {"energia": 40}, {"pedra": 60, "comida": 80}], ["m_grimorio", "Grimório antigo", {"dano": 5}, {"comida": 140}]]},
+	"aldeao": {   # o aldeão (até o nível 5) só pode ter estas ferramentas comuns
+		"Armas": [["v_espada", "Espada comum", {"dano": 3}, {"madeira": 20, "pedra": 20}], ["v_picareta", "Picareta", {"dano": 2}, {"madeira": 15, "pedra": 15}],
+			["v_marreta", "Marreta", {"dano": 4}, {"madeira": 25, "pedra": 30}], ["v_arco", "Arco e flechas comuns", {"dano": 3}, {"madeira": 40}]],
+		"Armaduras": [], "Roupas": [], "Artefatos": []},
 }
 var sexo_inicial := ""           # "m"/"f": aldeão ou aldeã escolhido na abertura (antes de ter classe)
 const MACHADO_ALDEAO := ["Machado_Lenhador.glb", "hand_r", Heroi.MAO_D, Vector3(90, 0, 0), 0.75, 0.3]
@@ -95,6 +99,18 @@ const PREDIOS_ALDEIA := {"SalaoDoChefe": ["Castelo do Rei", "castelo", {"madeira
 	"Casa2": ["Casa", "", {"madeira": 40, "pedra": 25}], "Casa3": ["Casa do Mago", "", {"madeira": 50, "pedra": 40}],
 	"Forja": ["Forja", "", {"madeira": 50, "pedra": 60}], "Moinho": ["Moinho", "", {"madeira": 50, "pedra": 20}]}
 var compras: Array = []          # ids dos itens comprados no mercado
+var nivel_item := {}             # id do item -> nível (0 a 100; nome muda a cada 10)
+var comida_meia := 0             # mochila: pão (enche meia vida)
+var comida_cheia := 0            # mochila: banquete (enche a vida toda)
+const PRECO_PAO := 3
+const PRECO_BANQUETE := 7
+const VENDA_POR_DIAMANTE := 25   # recursos por 1 diamante
+const MATERIAL_ITEM := ["", "de Bronze", "de Ferro", "de Aço", "de Prata", "de Ouro", "de Mithril", "de Adamantina", "do Dragão", "Celestial", "Lendário"]
+## Lojas da aldeia: onde fica (nó ou posição) e o que vende.
+const LOJAS := {"forja": ["Forja", ["Armas", "Armaduras"]], "mago": ["Casa do Mago", ["Armas", "Armaduras", "Roupas", "Artefatos"]],
+	"artesa": ["Casa da Artesã", ["Roupas", "Artefatos"]], "mantimentos": ["Armazém de Mantimentos", []]}
+var _loja_perto := ""
+var _loja_b: Button
 var equipado := {}               # categoria -> id do item em uso (da classe atual)
 
 const ARMA_CUSTO := [{}, {"madeira": 40, "pedra": 30}, {"madeira": 90, "pedra": 70, "comida": 30}]
@@ -313,7 +329,11 @@ func _ready() -> void:
 	_menu_b.append(_hud_button("CLASSE", 124.0, _menu_classe))
 	_menu_b.append(_hud_button("ALDEÕES", 178.0, _menu_aldeoes))
 	_menu_b.append(_hud_button("CÂMERA", 232.0, _trocar_camera))
-	_menu_b.append(_hud_button("MERCADO", 286.0, _menu_mercado))
+	_menu_b.append(_hud_button("MOCHILA", 286.0, _menu_mochila))
+	_loja_b = _botao_acao("LOJA", -260.0, -600.0, false, 70.0)
+	_loja_b.pressed.connect(func(): abrir_loja(_loja_perto))
+	_loja_b.visible = false
+	botao_contexto(_loja_b, 2)
 	_menu_b.append(_hud_button("ALDEIA", 340.0, _menu_aldeia))
 	_menu_b.append(_hud_button("MAPA", 394.0, abrir_mapa))
 	_minimapa = Mapa.new()   # minimapa no canto (tocar abre o mapa grande)
@@ -1310,7 +1330,25 @@ func _botao_acao(texto: String, esq: float, topo: float, alterna: bool, alt := 8
 	return b
 
 ## Mostra ENTRAR perto de uma construção com interior, SAIR lá dentro e FALAR COM O REI perto do trono.
+## Loja mais perto do jogador (a menos de 9 m do prédio) ou "".
+func _loja_mais_perto() -> String:
+	if _dentro != "" or vila == null:
+		return ""
+	var pj := player.global_position
+	var lugares := {"forja": ($Aldeia/Forja as Node3D).global_position, "mago": ($Aldeia/Casa3 as Node3D).global_position,
+		"artesa": vila.ARTESA, "mantimentos": vila.PREDIOS.mantimentos[0]}
+	for id: String in lugares:
+		var p: Vector3 = lugares[id]
+		if Vector2(pj.x - p.x, pj.z - p.z).length() < 9.5:
+			return id
+	return ""
+
 func _contexto() -> void:
+	if _loja_b != null:
+		_loja_perto = _loja_mais_perto() if _cena_rei_fase == "" else ""
+		_loja_b.visible = _loja_perto != "" and not _trans
+		if _loja_perto != "":
+			_loja_b.text = "LOJA · " + String(LOJAS[_loja_perto][0])
 	if _cena_rei_fase != "":   # durante a cena do Rei os botões de porta e de falar somem
 		_ent_b.visible = false
 		_rei_b.visible = false
@@ -2905,17 +2943,81 @@ func abrir_menu(mostrar = null) -> void:
 	if _minimapa != null and not _menu_b.is_empty():
 		_minimapa.visible = not _menu_b[0].visible   # a lista do MENU ocupa o canto do minimapa
 
-## Soma os bônus dos itens equipados da classe atual.
+## Loja que vale para o personagem: a da classe, ou a do aldeão antes do nível 5.
+func classe_loja() -> String:
+	return classe if (classe != "" and heroi != "") else "aldeao"
+
+## Nome do item no nível: "Peitoral", "Peitoral de Bronze" (10), ... "Peitoral Lendário" (100).
+func nome_item(base: String, nivel: int) -> String:
+	var m: String = MATERIAL_ITEM[clampi(nivel / 10, 0, 10)]
+	return base if m == "" else "%s %s" % [base, m]
+
+func preco_item(it: Array) -> int:
+	var c: Dictionary = it[3]
+	return maxi(2, (int(c.get("madeira", 0)) + int(c.get("pedra", 0)) + int(c.get("comida", 0))) / 12)
+
+func preco_melhoria(nivel: int) -> int:
+	return 3 + int(nivel * 0.8)
+
+## Soma os bônus dos itens equipados (crescem 10% por nível do item).
 func _bonus_loja() -> Dictionary:
 	var b := {}
-	if not LOJA.has(classe):
+	var cl := classe_loja()
+	if not LOJA.has(cl):
 		return b
 	for cat: String in LOJA_CATS:
-		for it: Array in LOJA[classe][cat]:
+		for it: Array in LOJA[cl][cat]:
 			if equipado.get(cat, "") == it[0]:
+				var k_niv := 1.0 + 0.1 * int(nivel_item.get(it[0], 0))
 				for k: String in it[2]:
-					b[k] = int(b.get(k, 0)) + int(it[2][k])
+					b[k] = int(b.get(k, 0)) + int(round(int(it[2][k]) * k_niv))
 	return b
+
+## Abre a loja de um prédio (cartões filtrados pelo que ela vende).
+func abrir_loja(id: String) -> void:
+	if id == "mantimentos":
+		_loja_comida()
+		return
+	var cats: Array = LOJAS[id][1]
+	if id == "mago" and classe != "mago":
+		_abrir(LOJAS[id][0], "A Casa do Mago só vende para magos e magas. Procure a Forja ou a Casa da Artesã.", [])
+		return
+	if id == "forja" and classe == "mago":
+		_abrir(LOJAS[id][0], "Magos compram cajados, mantos e artefatos na Casa do Mago.", [])
+		return
+	if classe_loja() == "aldeao" and id != "forja":
+		_abrir(LOJAS[id][0], "Por enquanto você é %s: só pode comprar ferramentas comuns na Forja. No nível 5, escolha sua classe com o Rei." % _titulo(), [])
+		return
+	_fechar()
+	var m := Mercado.new()
+	m.jogo = self
+	m.cats = cats
+	m.titulo = String(LOJAS[id][0])
+	$HUD.add_child(m)
+	_painel = m
+
+func _loja_comida() -> void:
+	var rows: Array = [
+		{"t": "Comprar pão — enche meia vida (%d ◆)" % PRECO_PAO, "off": diamantes < PRECO_PAO, "cb": func(): diamantes -= PRECO_PAO; comida_meia += 1; Som.efeito("moeda"); _save(); _loja_comida()},
+		{"t": "Comprar banquete — enche a vida toda (%d ◆)" % PRECO_BANQUETE, "off": diamantes < PRECO_BANQUETE, "cb": func(): diamantes -= PRECO_BANQUETE; comida_cheia += 1; Som.efeito("moeda"); _save(); _loja_comida()}]
+	for k: String in ["madeira", "pedra", "comida"]:
+		rows.append({"t": "Vender %d de %s por 1 ◆" % [VENDA_POR_DIAMANTE, k], "off": res[k] < VENDA_POR_DIAMANTE, "cb": func(): res[k] -= VENDA_POR_DIAMANTE; diamantes += 1; Som.efeito("moeda"); _save(); _loja_comida()})
+	_abrir("Armazém de Mantimentos", "Diamantes: %d ◆   ·   Na mochila: %d pão, %d banquete\nLeve comida para as missões (coma pela MOCHILA)." % [diamantes, comida_meia, comida_cheia], rows)
+
+## MOCHILA: comida para comer, itens que você tem (com nível) e venda de recursos.
+func _menu_mochila() -> void:
+	var rows: Array = []
+	rows.append({"t": "Comer pão (+meia vida) — você tem %d" % comida_meia, "off": comida_meia <= 0 or player.hp >= player.max_hp, "cb": func(): comida_meia -= 1; player.hp = mini(player.max_hp, player.hp + player.max_hp / 2); Som.efeito("pancada_madeira"); _save(); _menu_mochila()})
+	rows.append({"t": "Comer banquete (vida cheia) — você tem %d" % comida_cheia, "off": comida_cheia <= 0 or player.hp >= player.max_hp, "cb": func(): comida_cheia -= 1; player.hp = player.max_hp; _save(); _menu_mochila()})
+	var cl := classe_loja()
+	for cat: String in LOJA_CATS:
+		for it: Array in LOJA[cl][cat]:
+			if it[0] in compras:
+				var id: String = it[0]
+				var nv := int(nivel_item.get(id, 0))
+				var usando: bool = equipado.get(cat, "") == id
+				rows.append({"t": "%s%s · Nv %d" % ["✔ " if usando else "", nome_item(it[1], nv), nv] + ("  (em uso)" if usando else "  — usar"), "off": usando, "cb": func(): equipado[cat] = id; _recalc(); _save(); _menu_mochila()})
+	_abrir("Mochila", "Diamantes: %d ◆   ·   Madeira %d · Pedra %d · Comida %d\nPara comprar e melhorar itens, visite a Forja, a Casa do Mago, a Casa da Artesã e o Armazém de Mantimentos." % [diamantes, res.madeira, res.pedra, res.comida], rows)
 
 ## MERCADO: roupas, armas, artefatos e armaduras — só os do personagem em uso.
 func _menu_mercado() -> void:
@@ -3015,7 +3117,7 @@ func _save() -> void:
 		papeis.append(v.papel)
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"res": res, "kills": kills, "quest": quest, "lotes": niveis, "classe": classe, "heroi": heroi, "magia": magia, "arma": arma, "aldeoes": papeis, "boss_derrotas": boss_derrotas, "boss_em": boss_em, "rei_q": rei_q, "rei_ativa": rei_ativa, "rei_base": rei_base, "rei_extra": rei_extra, "rei_caca_feita": rei_caca_feita, "visual": visual, "compras": compras, "equipado": equipado, "sexo_inicial": sexo_inicial, "nivel_jog": nivel_jog, "pet_obtido": pet_obtido, "pet_nivel": pet_nivel, "pet_xp": pet_xp, "ovo_etapa": ovo.etapa if ovo != null else "", "ovo_vila": ovo.vila if ovo != null else "", "xp": xp, "diamantes": diamantes, "predios": _niveis_predios(), "hora": ceu.hora, "dia": ceu.dia}))
+		f.store_string(JSON.stringify({"res": res, "kills": kills, "quest": quest, "lotes": niveis, "classe": classe, "heroi": heroi, "magia": magia, "arma": arma, "aldeoes": papeis, "boss_derrotas": boss_derrotas, "boss_em": boss_em, "rei_q": rei_q, "rei_ativa": rei_ativa, "rei_base": rei_base, "rei_extra": rei_extra, "rei_caca_feita": rei_caca_feita, "visual": visual, "compras": compras, "nivel_item": nivel_item, "comida_meia": comida_meia, "comida_cheia": comida_cheia, "equipado": equipado, "sexo_inicial": sexo_inicial, "nivel_jog": nivel_jog, "pet_obtido": pet_obtido, "pet_nivel": pet_nivel, "pet_xp": pet_xp, "ovo_etapa": ovo.etapa if ovo != null else "", "ovo_vila": ovo.vila if ovo != null else "", "xp": xp, "diamantes": diamantes, "predios": _niveis_predios(), "hora": ceu.hora, "dia": ceu.dia}))
 
 func _load() -> bool:
 	if not FileAccess.file_exists(SAVE):
@@ -3044,6 +3146,10 @@ func _load() -> bool:
 	_niveis_salvos = pn if pn is Dictionary else {}
 	for pr: Dictionary in predios:
 		_definir_predio(pr, int(_niveis_salvos.get(pr.id, 0)))
+	var ni = d.get("nivel_item", {})
+	nivel_item = ni if ni is Dictionary else {}
+	comida_meia = int(d.get("comida_meia", 0))
+	comida_cheia = int(d.get("comida_cheia", 0))
 	var cp = d.get("compras", [])
 	compras = cp if cp is Array else []
 	var eq = d.get("equipado", {})
