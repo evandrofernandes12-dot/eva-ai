@@ -31,7 +31,8 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v83"
+const VERSAO := "v84"
+const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
 const MURO_R := 52.0             # raio da muralha (aumentada para caber armazéns, horta, currais e oficinas)
@@ -1062,6 +1063,9 @@ func _on_player_attack() -> void:
 				_atirar(alvo)
 			return
 	elif classe == "lanceiro":
+		if LANCA_HITBOX and combate != null and _estocada_mirar(p):   # hitbox da lança na janela do golpe
+			combate.golpe_melee(func(): _estocada_acerto())          # se a hitbox não pegar ninguém: teste em linha de antes
+			return
 		if _estocada(p):
 			return
 	else:
@@ -2318,9 +2322,32 @@ func _estocada(p: Vector3) -> bool:
 		var to: Vector3 = alvo.global_position - p
 		player.rotation.y = atan2(to.x, to.z)
 	var f: Vector3 = player.global_basis.z
+	_rastro(Vector3(f.x, 0, f.z).normalized(), player.attack_range)
+	return _estocada_acerto()
+
+## Lanceiro com hitbox: vira para o inimigo mais perto e mostra o rastro. Devolve true se há inimigo ao alcance.
+func _estocada_mirar(p: Vector3) -> bool:
+	var alvo = null
+	var best: float = player.attack_range + 2.0
+	for e in enemies:
+		if is_instance_valid(e) and not e._dead:
+			var dd: float = e.global_position.distance_to(p)
+			if dd < best:
+				best = dd
+				alvo = e
+	if alvo == null:
+		return false
+	var to: Vector3 = alvo.global_position - p
+	player.rotation.y = atan2(to.x, to.z)
+	var f: Vector3 = player.global_basis.z
+	_rastro(Vector3(f.x, 0, f.z).normalized(), player.attack_range)
+	return true
+
+## Teste em linha da estocada (inimigos à frente, até o alcance da lança).
+func _estocada_acerto() -> bool:
+	var f: Vector3 = player.global_basis.z
 	var fwd := Vector3(f.x, 0, f.z).normalized()
 	var alc: float = player.attack_range
-	_rastro(fwd, alc)
 	var hit := false
 	for e in enemies:
 		if not is_instance_valid(e) or e._dead:
