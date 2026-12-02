@@ -19,6 +19,7 @@ enum SkillType { GROUND_AOE, RADIAL_SLAM, WEAPON_BUFF }
 @export var trigger_delay := 0.4           # s até o impacto, quando a animação não tem Call Method Track
 @export var forward_offset := 0.0          # m à frente do personagem onde a área nasce (onda do guerreiro)
 @export var explosion_radius := 2.5        # WEAPON_BUFF: raio da explosão de cada flecha de fogo
+@export var camera_trauma := 0.0           # tremor da câmera no impacto (0 a 1)
 
 ## Habilidade de cada classe.
 static func da_classe(classe: String) -> SkillData:
@@ -35,6 +36,7 @@ static func da_classe(classe: String) -> SkillData:
 			s.tick_interval = 0.5
 			s.buff_color = Color(0.7, 0.4, 1.0)
 			s.trigger_delay = 0.5
+			s.camera_trauma = 0.4
 		"lanceiro":
 			s.skill_name = "Terremoto"
 			s.skill_type = SkillType.RADIAL_SLAM
@@ -44,6 +46,7 @@ static func da_classe(classe: String) -> SkillData:
 			s.area_radius = 5.0
 			s.buff_color = Color(0.85, 0.65, 0.35)
 			s.trigger_delay = 0.3
+			s.camera_trauma = 0.7
 		"guerreiro":
 			s.skill_name = "Onda de Espada"
 			s.skill_type = SkillType.RADIAL_SLAM
@@ -54,6 +57,7 @@ static func da_classe(classe: String) -> SkillData:
 			s.forward_offset = 3.0
 			s.buff_color = Color(1.0, 0.85, 0.45)
 			s.trigger_delay = 0.4
+			s.camera_trauma = 0.3
 		"arqueiro":
 			s.skill_name = "Flechas de Fogo"
 			s.skill_type = SkillType.WEAPON_BUFF

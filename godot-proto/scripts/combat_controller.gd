@@ -256,6 +256,7 @@ func _zona(s: SkillData, dano: int, centro: Vector3, estilo: String) -> void:
 	z.tick = s.tick_interval
 	z.cor = s.buff_color
 	z.estilo = estilo
+	z.tremor = s.camera_trauma
 	if s.spawn_scene != null:
 		z.visual = s.spawn_scene.instantiate() as Node3D
 	(jogo if jogo != null else dono.get_parent()).add_child(z)

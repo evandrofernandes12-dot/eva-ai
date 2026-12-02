@@ -14,6 +14,9 @@ var duracao := 0.0
 var tick := 0.5
 var cor := Color(1, 1, 1)
 var estilo := "anel"             # "circulo" (zona mágica), "onda" (terremoto), "corte" (projeção da espada)
+var tremor := 0.0                # trauma da câmera no impacto (zona persistente: no começo e um pouco a cada tick)
+var raio_tremor := 40.0
+var _tremeu := false
 var visual: Node3D               # spawn_scene da habilidade (se vier); senão o jogo cria por código
 
 var _t := 0.0
@@ -128,6 +131,9 @@ func _physics_process(delta: float) -> void:
 
 func _acertar() -> void:
 	var centro := global_position
+	if tremor > 0.0:
+		CameraShake3D.shake(get_tree(), tremor * 0.25 if _tremeu else tremor, centro, raio_tremor)
+		_tremeu = true
 	var ja := []
 	for a in get_overlapping_areas():
 		var h := a as Hurtbox3D

@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v86"
+const VERSAO := "v87"
 const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
@@ -272,6 +272,7 @@ func _action(acao: String, keys: Array) -> void:
 		InputMap.action_add_event(acao, e)
 
 func _ready() -> void:
+	cam.add_child(CameraShake3D.new())   # tremor nos impactos (terremoto, explosões)
 	_rng.seed = 7
 	for b in $Aldeia.get_children():
 		if b is Node3D:

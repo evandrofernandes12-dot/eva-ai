@@ -187,6 +187,7 @@ func _impacto(quem: Node, hb: Hurtbox3D) -> void:
 		if modo == Modo.MAGIC or fogo:
 			jogo.flash(pos, cor, maxf(0.8, area_dano), 0.3)
 	if area_dano > 0.0:
+		CameraShake3D.shake(get_tree(), 0.35 if modo == Modo.MAGIC else 0.2, pos, 32.0)   # explosão do mago / flecha de fogo
 		for e in alvos:
 			if is_instance_valid(e) and e.get("_dead") != true and (e as Node3D).global_position.distance_to(pos) < area_dano + 1.0:
 				_ferir(e, origem)
