@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v82"
+const VERSAO := "v83"
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
 const MURO_R := 52.0             # raio da muralha (aumentada para caber armazéns, horta, currais e oficinas)
@@ -134,6 +134,7 @@ var arma := 1
 var nodes: Array = []            # coletáveis: {node, tipo, hp, scene, h, dono}
 var aldeoes: Array = []
 var tiros: Array = []            # projéteis: {node, alvo, dano, area}
+var combate: CombatController    # armas modulares do jogador (hitbox, ponto de disparo, refino, escudo)
 var _renascer: Array = []        # recursos que voltam a nascer: {t, scene, h, tipo, hp}
 var _holder: Node3D
 var ceu: Ceu                     # dia, noite e chuva (scripts/ceu.gd)
@@ -968,6 +969,7 @@ func _on_upgraded(p) -> void:
 
 ## Recalcula vida máxima e dano do jogador (classe, arma e Casas).
 func _recalc() -> void:
+	_preparar_combate.call_deferred()
 	var antes: int = player.max_hp
 	var base := 100
 	player.damage = 12
@@ -1053,20 +1055,35 @@ func _on_player_attack() -> void:
 			player.rotation.y = atan2(to.x, to.z)
 			if pet != null and is_instance_valid(pet) and not (alvo is Animal):
 				pet.atacar(alvo)   # o pet ataca junto com o golpe (só orcs e chefe, não a caça)
-			_atirar(alvo)
+			if combate != null:
+				combate._alvo_tiro = alvo
+				combate.anim_fire_projectile()
+			else:
+				_atirar(alvo)
 			return
 	elif classe == "lanceiro":
 		if _estocada(p):
 			return
 	else:
-		var hit := false
+		var perto := false   # algum inimigo ao alcance do golpe (com folga para a lâmina)
 		for e in enemies:
-			if is_instance_valid(e) and not e._dead and e.global_position.distance_to(p) < player.attack_range + float(e.get("raio") if e.get("raio") != null else 0.0):
-				e.hurt(player.damage)
-				hit = true
-		if hit:
-			Som.efeito("espada" if classe in ["guerreiro"] else ("soco_forte" if classe == "" else "metal"), p)
-			som.em_batalha()
+			if is_instance_valid(e) and not e._dead and e.global_position.distance_to(p) < player.attack_range + 1.0 + float(e.get("raio") if e.get("raio") != null else 0.0):
+				perto = true
+				break
+		if perto:
+			var por_distancia := func():   # golpe que a hitbox da arma não pegou: checagem por distância (como antes)
+				var hit := false
+				for e in enemies:
+					if is_instance_valid(e) and not e._dead and e.global_position.distance_to(player.global_position) < player.attack_range + float(e.get("raio") if e.get("raio") != null else 0.0):
+						e.hurt(player.damage)
+						hit = true
+				if hit:
+					Som.efeito("espada" if classe in ["guerreiro"] else ("soco_forte" if classe == "" else "metal"), player.global_position)
+					som.em_batalha()
+			if combate != null:
+				combate.golpe_melee(por_distancia)
+			else:
+				por_distancia.call()
 			return
 	if vila != null and vila.golpe_jogador(p, 2.6, player.damage):   # caça de perto
 		return
@@ -2189,6 +2206,8 @@ func _atirar(alvo: Node3D) -> void:
 	m.global_position = _ponta() if mago else player.global_position + Vector3(0, 1.3, 0) + player.global_basis.z * 0.6
 	if is_instance_valid(arco) and arco.arco != null:   # a flecha sai do arco
 		m.global_position = arco.arco.global_position
+	if mago and combate != null and combate.ponto_disparo() != null:   # magia: MuzzlePoint da arma (ponta do cajado)
+		m.global_position = combate.ponto_disparo()
 	if mago:
 		flash(m.global_position, c.tiro, 0.7, 0.25)
 	tiros.append({"node": m, "alvo": alvo, "dano": player.damage, "area": area, "cor": c.tiro, "flecha": not mago})
@@ -2390,6 +2409,27 @@ func escolher_classe(c: String) -> void:
 	_save()
 
 ## Põe no jogador um dos 16 personagens.
+## Liga as armas do modelo atual ao CombatController. Refino (0 a 9) = nível do item equipado / 10:
+## arma da loja -> mão principal; artefato (ou armadura) -> mão secundária (escudo, arco, orbe/chama).
+func _preparar_combate() -> void:
+	if player == null or player.model == null:
+		return
+	if combate == null:
+		combate = CombatController.new()
+		combate.name = "CombatController"
+		combate.jogo = self
+		combate.dono = player
+		player.add_child(combate)
+	var r_main := WeaponData.refino_de_nivel(int(nivel_item.get(equipado.get("Armas", ""), 0)))
+	var off_id: String = equipado.get("Artefatos", equipado.get("Armaduras", ""))
+	var r_off := WeaponData.refino_de_nivel(int(nivel_item.get(off_id, 0)))
+	combate.preparar(player.model, classe_loja(), r_main, r_off)
+
+## Chamado pelo CombatController (anim_fire_projectile): flecha ou magia no alvo.
+func disparar_projetil(alvo: Node3D) -> void:
+	if alvo != null and is_instance_valid(alvo):
+		_atirar(alvo)
+
 func vestir(id: String, salvar := true) -> void:
 	var info: Dictionary = Heroi.lista()[id]
 	heroi = id
@@ -2400,6 +2440,7 @@ func vestir(id: String, salvar := true) -> void:
 	player.trocar_modelo(m, Heroi.ANIMS[classe])
 	player.model.visible = cam_modo != 1
 	Efeitos.realce(player.model, Color(1.0, 0.85, 0.6), 0.1)   # luz de borda no herói
+	_preparar_combate.call_deferred()
 	if _status != null:
 		_status.retrato(id)
 	if _botoes != null:
@@ -2426,6 +2467,7 @@ func comecar_como(sexo: String) -> void:
 
 func _vestir_aldeao() -> void:
 	player.trocar_modelo(modelo_aldeao(sexo_inicial), Heroi.ANIMS["aldeao"])
+	_preparar_combate.call_deferred()
 	player.model.visible = cam_modo != 1
 	Efeitos.realce(player.model, Color(1.0, 0.85, 0.6), 0.1)
 	if _status != null:

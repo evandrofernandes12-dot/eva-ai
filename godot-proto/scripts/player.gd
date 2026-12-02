@@ -148,7 +148,8 @@ func hurt(amount: int) -> void:
 	if _dead:
 		return
 	if em_guarda:
-		amount = maxi(1, int(amount * 0.25))
+		var cc := get_node_or_null("CombatController")
+		amount = cc.dano_em_guarda(amount) if cc != null else maxi(1, int(amount * 0.25))   # escudo refinado bloqueia mais
 		Som.efeito("metal", global_position)
 	else:
 		Som.efeito("dor_jogador", null, -6.0)
