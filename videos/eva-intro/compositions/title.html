@@ -1,0 +1,113 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Orbitron";
+      src: url("assets/fonts/orbitron-800.ttf") format("truetype");
+      font-weight: 800;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--ground, #020814);
+      font-family: "Orbitron", sans-serif;
+      font-weight: 800;
+    }
+    /* Brilho ciano atrás do título (já visível no frame 0) */
+    #title-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 33%, rgba(0, 242, 255, 0.22) 0%, rgba(0, 242, 255, 0.06) 32%, rgba(2, 8, 20, 0) 60%);
+    }
+    #title-name {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 480px;
+      height: 240px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 34px;
+      font-size: 210px;
+      line-height: 1;
+      color: var(--accent, #00f2ff);
+      text-shadow: 0 0 24px rgba(0, 242, 255, 0.75), 0 0 60px rgba(0, 242, 255, 0.45);
+    }
+    #title-name span { display: inline-block; opacity: 0.18; filter: blur(14px); }
+    /* O travessão do texto vira a linha ciano entre EVA e o subtítulo */
+    #title-rule {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 752px;
+      height: 4px;
+    }
+    #title-rule-bar {
+      position: absolute;
+      left: 50%;
+      width: 440px;
+      margin-left: -220px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent, #00f2ff);
+      box-shadow: 0 0 16px rgba(0, 242, 255, 0.9);
+    }
+    #title-tagline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 784px;
+      display: flex;
+      justify-content: center;
+      gap: 0.6em;
+      font-size: 42px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--highlight, #f59e0b);
+    }
+    #title-tagline span { display: inline-block; opacity: 0; }
+  </style>
+
+  <div id="root" data-composition-id="title" data-width="1080" data-height="1920">
+    <div id="title-glow" class="clip" data-start="0" data-duration="5" data-track-index="0"></div>
+
+    <div id="title-rule" class="clip" data-start="0" data-duration="5" data-track-index="1">
+      <div id="title-rule-bar"></div>
+    </div>
+
+    <div id="title-name" class="clip" data-start="0" data-duration="5" data-track-index="2">
+      <span id="title-e">E</span><span id="title-v">V</span><span id="title-a">A</span>
+    </div>
+
+    <div id="title-tagline" class="clip" data-start="0" data-duration="5" data-track-index="3">
+      <span id="title-sua">sua</span><span id="title-assistente">assistente</span>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Linha: começa como um ponto e se abre (0,15 s → 0,9 s)
+    tl.fromTo("#title-rule-bar", { scaleX: 0.06 }, { scaleX: 1, duration: 0.75, ease: "expo.out" }, 0.15);
+
+    // EVA: letra por letra, 0,1 s de intervalo, desfoque → nítido
+    tl.fromTo(
+      ["#title-e", "#title-v", "#title-a"],
+      { opacity: 0.18, filter: "blur(14px)", scale: 1.14 },
+      { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.55, ease: "expo.out", stagger: 0.1 },
+      0.35,
+    );
+
+    // "sua assistente": palavra por palavra
+    tl.fromTo(
+      ["#title-sua", "#title-assistente"],
+      { opacity: 0, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out", stagger: 0.09 },
+      1.2,
+    );
+
+    // Depois de 1,6 s tudo fica parado até o fim (5 s)
+    window.__timelines["title"] = tl;
+  </script>
+</template>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR" data-composition-variables='[{"id":"roxo","type":"color","label":"Roxo da marca","default":"#8A41FF"},{"id":"ambar","type":"color","label":"Âmbar da marca","default":"#FFB43A"}]'>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:1920px; height:1080px; overflow:hidden; background:#050314; }
+#root { position:relative; width:100%; height:100%; background:#050314; font-family:"Poppins",sans-serif; color:#EDE9F5; }
+.cena, .cartao, .sobre { position:absolute; inset:0; }
+.in { position:absolute; inset:0; }
+.kb { position:absolute; inset:0; }
+.kb img { width:100%; height:100%; object-fit:cover; display:block; }
+.vig { position:absolute; inset:0; background:radial-gradient(ellipse at center, rgba(5,3,20,0) 45%, rgba(5,3,20,.75) 100%), linear-gradient(to top, rgba(5,3,20,.55), rgba(5,3,20,0) 35%); }
+.ui { position:absolute; left:50%; top:50%; width:900px; margin-left:-450px; margin-top:-90px; display:flex; flex-direction:column; gap:28px; align-items:center; }
+.campo { width:100%; padding:26px 32px; border:2px solid rgba(237,233,245,.25); border-radius:14px; font-size:34px; color:rgba(237,233,245,.8); }
+.botao { padding:22px 60px; border:3px solid #8A41FF; border-radius:14px; font-size:38px; font-weight:600; color:#EDE9F5; box-shadow:0 0 30px rgba(138,65,255,.5); }
+.seta { position:absolute; left:1060px; top:640px; width:56px; height:56px; fill:#EDE9F5; }
+.graf { position:absolute; left:160px; top:240px; width:1600px; height:600px; }
+.graf-l1 { position:absolute; left:180px; top:560px; font-size:34px; color:rgba(237,233,245,.7); }
+.graf-l2 { position:absolute; left:900px; top:260px; font-size:40px; font-weight:600; color:#FFB43A; }
+.nome { position:absolute; left:120px; bottom:140px; padding-left:28px; border-left:6px solid #8A41FF; }
+.nome-a { font-size:58px; font-weight:700; color:#EDE9F5; text-shadow:0 2px 20px rgba(0,0,0,.8); }
+.nome-b { font-size:30px; font-weight:500; color:#FFB43A; letter-spacing:.04em; text-shadow:0 2px 16px rgba(0,0,0,.8); }
+.ano { position:absolute; right:140px; top:50%; margin-top:-170px; font-family:"League Gothic",sans-serif; font-size:340px; line-height:1; color:#EDE9F5; text-shadow:0 0 40px rgba(138,65,255,.8); }
+.cit { position:absolute; left:0; right:0; bottom:150px; text-align:center; font-family:"League Gothic",sans-serif; font-size:110px; color:#EDE9F5; text-shadow:0 0 30px rgba(138,65,255,.9), 0 4px 30px rgba(0,0,0,.9); }
+.relogio { position:absolute; right:160px; top:140px; font-family:"League Gothic",sans-serif; font-size:200px; color:#FFB43A; text-shadow:0 0 40px rgba(255,180,58,.7); }
+.palavras { position:absolute; left:0; right:0; bottom:140px; display:flex; justify-content:center; gap:70px; font-family:"League Gothic",sans-serif; font-size:110px; color:#EDE9F5; text-shadow:0 0 30px rgba(138,65,255,.9); }
+.palavras span { opacity:0; }
+.cartao { background:#050314; }
+.cartao-bg { position:absolute; inset:0; opacity:.35; }
+.cartao-bg img { width:100%; height:100%; object-fit:cover; }
+.cartao-in { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; }
+.t1 { font-family:"League Gothic",sans-serif; font-size:170px; line-height:1; color:#EDE9F5; text-shadow:0 0 36px rgba(138,65,255,.85); text-transform:uppercase; }
+.t1s { font-size:140px; }
+.t2 { font-size:44px; font-weight:500; color:#FFB43A; letter-spacing:.12em; }
+.lt { display:inline-block; opacity:0; }
+.linha { width:260px; height:5px; background:#FFB43A; box-shadow:0 0 18px rgba(255,180,58,.8); }
+.logo { width:620px; height:620px; object-fit:contain; mix-blend-mode:screen; }
+.aviso { font-size:28px; line-height:1.5; text-align:center; color:rgba(237,233,245,.75); max-width:1400px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="505.46" data-width="1920" data-height="1080" data-fps="30">
+<audio id="narracao" class="clip" src="assets/narracao.mp3" data-start="0" data-duration="496.918" data-track-index="10" data-volume="1"></audio>
+<audio id="trilha" class="clip" src="assets/trilha.mp3" data-start="0" data-duration="505.46" data-track-index="11" data-volume="0.16"></audio>
+<div id="s00" class="clip cena" data-start="0.000" data-duration="3.446" data-track-index="1" style="z-index:11"><div class="in" id="s00-in"><div class="kb" id="s00-kb"><div class="ui"><div class="campo">curriculo_final_v3.pdf</div><div class="botao" id="s00-btn">enviar currículo</div></div><svg class="seta" id="s00-seta" viewBox="0 0 24 24"><path d="M3 2l7 19 2.5-7.5L20 11z"/></svg></div></div></div>
+<div id="s01" class="clip cena" data-start="1.846" data-duration="5.406" data-track-index="2" style="z-index:12"><div class="in" id="s01-in"><div class="kb" id="s01-kb"><img src="assets/img/10.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s02" class="clip cena" data-start="5.652" data-duration="7.826" data-track-index="1" style="z-index:13"><div class="in" id="s02-in"><div class="kb" id="s02-kb"><img src="assets/img/01.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o02" class="clip sobre" data-start="7.652" data-duration="4.926" data-track-index="3" style="z-index:900"><div class="relogio" id="o02-c">04:00</div></div>
+<div id="s03" class="clip cena" data-start="11.878" data-duration="5.689" data-track-index="2" style="z-index:14"><div class="in" id="s03-in"><div class="kb" id="s03-kb"><img src="assets/img/09.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s04" class="clip cena" data-start="15.967" data-duration="7.397" data-track-index="1" style="z-index:15"><div class="in" id="s04-in"><div class="kb" id="s04-kb"><img src="assets/img/04.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s05" class="clip cena" data-start="21.764" data-duration="9.058" data-track-index="2" style="z-index:16"><div class="in" id="s05-in"><div class="kb" id="s05-kb"><img src="assets/img/12.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s06" class="clip cena" data-start="29.222" data-duration="14.492" data-track-index="1" style="z-index:17"><div class="in" id="s06-in"><div class="kb" id="s06-kb"><img src="assets/img/02.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s07" class="clip cena" data-start="46.914" data-duration="9.019" data-track-index="2" style="z-index:18"><div class="in" id="s07-in"><div class="kb" id="s07-kb"><img src="assets/img/06.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o07" class="clip sobre" data-start="47.514" data-duration="6.8" data-track-index="3" style="z-index:900"><div class="nome" id="o07-c"><div class="nome-a">Sigmund Freud</div><div class="nome-b">1856–1939 · criador da psicanálise</div></div></div>
+<div id="s08" class="clip cena" data-start="54.333" data-duration="14.475" data-track-index="1" style="z-index:19"><div class="in" id="s08-in"><div class="kb" id="s08-kb"><img src="assets/img/17.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o08" class="clip sobre" data-start="55.733" data-duration="6.8" data-track-index="3" style="z-index:900"><div class="nome" id="o08-c"><div class="nome-a">Mark Solms</div><div class="nome-b">neurocientista · fundador da neuropsicanálise</div></div></div>
+<div id="s09" class="clip cena" data-start="67.208" data-duration="12.758" data-track-index="2" style="z-index:20"><div class="in" id="s09-in"><div class="kb" id="s09-kb"><img src="assets/img/18.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s10" class="clip cena" data-start="82.366" data-duration="8.489" data-track-index="1" style="z-index:21"><div class="in" id="s10-in"><div class="kb" id="s10-kb"><img src="assets/img/13.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o10" class="clip sobre" data-start="82.966" data-duration="6.8" data-track-index="3" style="z-index:900"><div class="ano" id="o10-c">1916</div></div>
+<div id="s11" class="clip cena" data-start="89.255" data-duration="14.309" data-track-index="2" style="z-index:22"><div class="in" id="s11-in"><div class="kb" id="s11-kb"><img src="assets/img/07.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s12" class="clip cena" data-start="101.964" data-duration="8.502" data-track-index="1" style="z-index:23"><div class="in" id="s12-in"><div class="kb" id="s12-kb"><img src="assets/img/02.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s13" class="clip cena" data-start="108.866" data-duration="6.648" data-track-index="2" style="z-index:24"><div class="in" id="s13-in"><div class="kb" id="s13-kb"><img src="assets/img/11.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s14" class="clip cena" data-start="113.914" data-duration="8.964" data-track-index="1" style="z-index:25"><div class="in" id="s14-in"><div class="kb" id="s14-kb"><img src="assets/img/14.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s15" class="clip cena" data-start="121.278" data-duration="15.138" data-track-index="2" style="z-index:26"><div class="in" id="s15-in"><div class="kb" id="s15-kb"><img src="assets/img/15.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s16" class="clip cena" data-start="134.816" data-duration="14.678" data-track-index="1" style="z-index:27"><div class="in" id="s16-in"><div class="kb" id="s16-kb"><img src="assets/img/06.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o16" class="clip sobre" data-start="137.616" data-duration="5.4" data-track-index="3" style="z-index:900"><div class="cit" id="o16-c">“necessidade de punição”</div></div>
+<div id="s17" class="clip cena" data-start="151.894" data-duration="4.644" data-track-index="2" style="z-index:28"><div class="in" id="s17-in"><div class="kb" id="s17-kb"><img src="assets/img/14.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o17" class="clip sobre" data-start="152.494" data-duration="3.144" data-track-index="3" style="z-index:900"><div class="ano" id="o17-c">1920</div></div>
+<div id="s18" class="clip cena" data-start="154.938" data-duration="13.053" data-track-index="1" style="z-index:29"><div class="in" id="s18-in"><div class="kb" id="s18-kb"><img src="assets/img/08.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s19" class="clip cena" data-start="166.391" data-duration="9.821" data-track-index="2" style="z-index:30"><div class="in" id="s19-in"><div class="kb" id="s19-kb"><img src="assets/img/04.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s20" class="clip cena" data-start="174.612" data-duration="13.958" data-track-index="1" style="z-index:31"><div class="in" id="s20-in"><div class="kb" id="s20-kb"><img src="assets/img/05.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o20" class="clip sobre" data-start="177.412" data-duration="5.4" data-track-index="3" style="z-index:900"><div class="cit" id="o20-c">“compulsão à repetição”</div></div>
+<div id="s21" class="clip cena" data-start="186.970" data-duration="14.654" data-track-index="2" style="z-index:32"><div class="in" id="s21-in"><div class="kb" id="s21-kb"><img src="assets/img/15.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s22" class="clip cena" data-start="200.024" data-duration="7.622" data-track-index="1" style="z-index:33"><div class="in" id="s22-in"><div class="kb" id="s22-kb"><img src="assets/img/17.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s23" class="clip cena" data-start="210.046" data-duration="16.47" data-track-index="2" style="z-index:34"><div class="in" id="s23-in"><div class="kb" id="s23-kb"><img src="assets/img/18.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s24" class="clip cena" data-start="224.916" data-duration="16.742" data-track-index="1" style="z-index:35"><div class="in" id="s24-in"><div class="kb" id="s24-kb"><svg class="graf" viewBox="0 0 1600 600"><path id="s24-lin" d="M0 400 L700 400 Q760 400 790 330 L830 90 L870 400 Q900 420 960 400 L1600 400" fill="none" stroke="#8A41FF" stroke-width="6" stroke-linecap="round"/><circle id="s24-pico" cx="830" cy="90" r="16" fill="#FFB43A"/></svg><div class="graf-l1">previsão</div><div class="graf-l2" id="s24-erro">erro de previsão</div></div></div></div>
+<div id="s25" class="clip cena" data-start="240.058" data-duration="18.134" data-track-index="2" style="z-index:36"><div class="in" id="s25-in"><div class="kb" id="s25-kb"><img src="assets/img/17.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o25" class="clip sobre" data-start="241.458" data-duration="6.8" data-track-index="3" style="z-index:900"><div class="nome" id="o25-c"><div class="nome-a">Karl Friston</div><div class="nome-b">neurocientista · princípio da energia livre</div></div></div>
+<div id="s26" class="clip cena" data-start="256.592" data-duration="9.941" data-track-index="1" style="z-index:37"><div class="in" id="s26-in"><div class="kb" id="s26-kb"><img src="assets/img/15.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s27" class="clip cena" data-start="264.933" data-duration="7.393" data-track-index="2" style="z-index:38"><div class="in" id="s27-in"><div class="kb" id="s27-kb"><img src="assets/img/11.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s28" class="clip cena" data-start="274.726" data-duration="14.862" data-track-index="1" style="z-index:39"><div class="in" id="s28-in"><div class="kb" id="s28-kb"><img src="assets/img/16.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s29" class="clip cena" data-start="287.988" data-duration="18.662" data-track-index="2" style="z-index:40"><div class="in" id="s29-in"><div class="kb" id="s29-kb"><img src="assets/img/05.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s30" class="clip cena" data-start="305.050" data-duration="10.497" data-track-index="1" style="z-index:41"><div class="in" id="s30-in"><div class="kb" id="s30-kb"><img src="assets/img/06.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s31" class="clip cena" data-start="313.947" data-duration="9.525" data-track-index="2" style="z-index:42"><div class="in" id="s31-in"><div class="kb" id="s31-kb"><img src="assets/img/15.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s32" class="clip cena" data-start="321.872" data-duration="17.918" data-track-index="1" style="z-index:43"><div class="in" id="s32-in"><div class="kb" id="s32-kb"><img src="assets/img/13.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s33" class="clip cena" data-start="342.190" data-duration="11.046" data-track-index="2" style="z-index:44"><div class="in" id="s33-in"><div class="kb" id="s33-kb"><img src="assets/img/17.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s34" class="clip cena" data-start="351.636" data-duration="3.84" data-track-index="1" style="z-index:45"><div class="in" id="s34-in"><div class="kb" id="s34-kb"><img src="assets/img/14.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s35" class="clip cena" data-start="353.876" data-duration="20.478" data-track-index="2" style="z-index:46"><div class="in" id="s35-in"><div class="kb" id="s35-kb"><img src="assets/img/17.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="o35" class="clip sobre" data-start="355.476" data-duration="17.978" data-track-index="3" style="z-index:900"><div class="palavras"><span id="o35-w0">medo</span><span id="o35-w1">desejo</span><span id="o35-w2">raiva</span><span id="o35-w3">separação</span></div></div>
+<div id="s36" class="clip cena" data-start="372.754" data-duration="9.37" data-track-index="1" style="z-index:47"><div class="in" id="s36-in"><div class="kb" id="s36-kb"><img src="assets/img/07.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s37" class="clip cena" data-start="380.524" data-duration="11.612" data-track-index="2" style="z-index:48"><div class="in" id="s37-in"><div class="kb" id="s37-kb"><img src="assets/img/03.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s38" class="clip cena" data-start="390.536" data-duration="12.014" data-track-index="1" style="z-index:49"><div class="in" id="s38-in"><div class="kb" id="s38-kb"><img src="assets/img/10.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s39" class="clip cena" data-start="404.950" data-duration="12.894" data-track-index="2" style="z-index:50"><div class="in" id="s39-in"><div class="kb" id="s39-kb"><img src="assets/img/12.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s40" class="clip cena" data-start="416.244" data-duration="8.079" data-track-index="1" style="z-index:51"><div class="in" id="s40-in"><div class="kb" id="s40-kb"><img src="assets/img/16.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s41" class="clip cena" data-start="422.723" data-duration="13.191" data-track-index="2" style="z-index:52"><div class="in" id="s41-in"><div class="kb" id="s41-kb"><img src="assets/img/11.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s42" class="clip cena" data-start="434.314" data-duration="17.078" data-track-index="1" style="z-index:53"><div class="in" id="s42-in"><div class="kb" id="s42-kb"><img src="assets/img/12.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s43" class="clip cena" data-start="449.792" data-duration="21.278" data-track-index="2" style="z-index:54"><div class="in" id="s43-in"><div class="kb" id="s43-kb"><img src="assets/img/06.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s44" class="clip cena" data-start="469.470" data-duration="8.786" data-track-index="1" style="z-index:55"><div class="in" id="s44-in"><div class="kb" id="s44-kb"><img src="assets/img/01.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="s45" class="clip cena" data-start="476.656" data-duration="7.468" data-track-index="2" style="z-index:56"><div class="in" id="s45-in"><div class="kb" id="s45-kb"><div class="ui"><div class="campo">curriculo_final_v3.pdf</div><div class="botao" id="s45-btn">enviar currículo</div></div><svg class="seta" id="s45-seta" viewBox="0 0 24 24"><path d="M3 2l7 19 2.5-7.5L20 11z"/></svg></div></div></div>
+<div id="s46" class="clip cena" data-start="482.524" data-duration="15.534" data-track-index="1" style="z-index:57"><div class="in" id="s46-in"><div class="kb" id="s46-kb"><img src="assets/img/16.jpg" alt=""></div><div class="vig"></div></div></div>
+<div id="titulo" class="clip cartao" data-start="42.914" data-duration="4.000" data-track-index="4" style="z-index:950"><div class="cartao-bg"><img src="assets/img/18.jpg" alt=""></div><div class="cartao-in"><div class="t1" id="titulo-t"><span class="lt">P</span><span class="lt">O</span><span class="lt">R</span><span class="lt">&nbsp;</span><span class="lt">Q</span><span class="lt">U</span><span class="lt">E</span><span class="lt">&nbsp;</span><span class="lt">V</span><span class="lt">O</span><span class="lt">C</span><span class="lt">Ê</span><span class="lt">&nbsp;</span><span class="lt">S</span><span class="lt">E</span><span class="lt">&nbsp;</span><span class="lt">S</span><span class="lt">A</span><span class="lt">B</span><span class="lt">O</span><span class="lt">T</span><span class="lt">A</span><span class="lt">?</span></div><div class="t2" id="titulo-s">Freud e a neurociência explicam</div></div></div>
+<div id="c0" class="clip cartao" data-start="79.166" data-duration="3.200" data-track-index="4" style="z-index:950"><div class="cartao-in" id="c0-in"><div class="linha" id="c0-l"></div><div class="t1 t1s" id="c0-t">Os que fracassam ao triunfar</div></div></div>
+<div id="c1" class="clip cartao" data-start="148.694" data-duration="3.200" data-track-index="4" style="z-index:950"><div class="cartao-in" id="c1-in"><div class="linha" id="c1-l"></div><div class="t1 t1s" id="c1-t">A compulsão à repetição</div></div></div>
+<div id="c2" class="clip cartao" data-start="206.846" data-duration="3.200" data-track-index="4" style="z-index:950"><div class="cartao-in" id="c2-in"><div class="linha" id="c2-l"></div><div class="t1 t1s" id="c2-t">O cérebro que prevê</div></div></div>
+<div id="c3" class="clip cartao" data-start="271.526" data-duration="3.200" data-track-index="4" style="z-index:950"><div class="cartao-in" id="c3-in"><div class="linha" id="c3-l"></div><div class="t1 t1s" id="c3-t">A dor conhecida</div></div></div>
+<div id="c4" class="clip cartao" data-start="338.990" data-duration="3.200" data-track-index="4" style="z-index:950"><div class="cartao-in" id="c4-in"><div class="linha" id="c4-l"></div><div class="t1 t1s" id="c4-t">Onde mora o sentimento</div></div></div>
+<div id="c5" class="clip cartao" data-start="401.750" data-duration="3.200" data-track-index="4" style="z-index:950"><div class="cartao-in" id="c5-in"><div class="linha" id="c5-l"></div><div class="t1 t1s" id="c5-t">O que dá para fazer</div></div></div>
+<div id="outro" class="clip cartao" data-start="497.458" data-duration="8.0" data-track-index="4" style="z-index:960"><div class="cartao-in" id="outro-in"><img class="logo" id="outro-logo" src="assets/logo.png" alt="Psicaneural"><div class="aviso" id="outro-av">Este vídeo é educativo e não substitui acompanhamento profissional.<br>Se você está em sofrimento, procure ajuda. CVV: ligue 188 ou acesse cvv.org.br</div></div></div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#s00-seta",{x:260,y:200},{x:0,y:0,duration:1.6,ease:"power3.out"},0.200);
+tl.fromTo("#s01-kb",{scale:1.13,x:40},{scale:1.04,x:-40,duration:5.406,ease:"sine.inOut"},1.846);
+tl.fromTo("#s01-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},1.846);
+tl.fromTo("#s02-kb",{scale:1.04,x:0},{scale:1.13,x:0,duration:7.826,ease:"sine.inOut"},5.652);
+tl.fromTo("#s02-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},5.652);
+tl.fromTo("#o02-c",{opacity:0},{opacity:1,duration:0.4,ease:"power2.out"},7.652);
+tl.fromTo("#s03-kb",{scale:1.13,x:-40},{scale:1.04,x:40,duration:5.689,ease:"sine.inOut"},11.878);
+tl.fromTo("#s03-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},11.878);
+tl.fromTo("#s04-kb",{scale:1.04,x:40},{scale:1.13,x:-40,duration:7.397,ease:"sine.inOut"},15.967);
+tl.fromTo("#s04-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},15.967);
+tl.fromTo("#s05-kb",{scale:1.13,x:0},{scale:1.04,x:0,duration:9.058,ease:"sine.inOut"},21.764);
+tl.fromTo("#s05-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},21.764);
+tl.fromTo("#s06-kb",{scale:1.04,x:-40},{scale:1.13,x:40,duration:14.492,ease:"sine.inOut"},29.222);
+tl.fromTo("#s06-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},29.222);
+tl.fromTo("#s07-kb",{scale:1.13,x:40},{scale:1.04,x:-40,duration:9.019,ease:"sine.inOut"},46.914);
+tl.fromTo("#o07-c",{opacity:0,x:-30,filter:"blur(6px)"},{opacity:1,x:0,filter:"blur(0px)",duration:0.6,ease:"expo.out"},47.514);
+tl.to("#o07-c",{opacity:0,filter:"blur(6px)",duration:0.25,ease:"power2.in"},54.014);
+tl.fromTo("#s08-kb",{scale:1.04,x:0},{scale:1.13,x:0,duration:14.475,ease:"sine.inOut"},54.333);
+tl.fromTo("#s08-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},54.333);
+tl.fromTo("#o08-c",{opacity:0,x:-30,filter:"blur(6px)"},{opacity:1,x:0,filter:"blur(0px)",duration:0.6,ease:"expo.out"},55.733);
+tl.to("#o08-c",{opacity:0,filter:"blur(6px)",duration:0.25,ease:"power2.in"},62.233);
+tl.fromTo("#s09-kb",{scale:1.13,x:-40},{scale:1.04,x:40,duration:12.758,ease:"sine.inOut"},67.208);
+tl.fromTo("#s09-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},67.208);
+tl.fromTo("#s10-kb",{scale:1.04,x:40},{scale:1.13,x:-40,duration:8.489,ease:"sine.inOut"},82.366);
+tl.fromTo("#o10-c",{opacity:0,filter:"blur(10px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},82.966);
+tl.to("#o10-c",{opacity:0,duration:0.25},89.466);
+tl.fromTo("#s11-kb",{scale:1.13,x:0},{scale:1.04,x:0,duration:14.309,ease:"sine.inOut"},89.255);
+tl.fromTo("#s11-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},89.255);
+tl.fromTo("#s12-kb",{scale:1.04,x:-40},{scale:1.13,x:40,duration:8.502,ease:"sine.inOut"},101.964);
+tl.fromTo("#s12-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},101.964);
+tl.fromTo("#s13-kb",{scale:1.13,x:40},{scale:1.04,x:-40,duration:6.648,ease:"sine.inOut"},108.866);
+tl.fromTo("#s13-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},108.866);
+tl.fromTo("#s14-kb",{scale:1.04,x:0},{scale:1.13,x:0,duration:8.964,ease:"sine.inOut"},113.914);
+tl.fromTo("#s14-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},113.914);
+tl.fromTo("#s15-kb",{scale:1.13,x:-40},{scale:1.04,x:40,duration:15.138,ease:"sine.inOut"},121.278);
+tl.fromTo("#s15-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},121.278);
+tl.fromTo("#s16-kb",{scale:1.04,x:40},{scale:1.13,x:-40,duration:14.678,ease:"sine.inOut"},134.816);
+tl.fromTo("#s16-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},134.816);
+tl.fromTo("#o16-c",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},137.616);
+tl.to("#o16-c",{opacity:0,duration:0.25},142.716);
+tl.fromTo("#s17-kb",{scale:1.13,x:0},{scale:1.04,x:0,duration:4.644,ease:"sine.inOut"},151.894);
+tl.fromTo("#o17-c",{opacity:0,filter:"blur(10px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},152.494);
+tl.to("#o17-c",{opacity:0,duration:0.25},155.338);
+tl.fromTo("#s18-kb",{scale:1.04,x:-40},{scale:1.13,x:40,duration:13.053,ease:"sine.inOut"},154.938);
+tl.fromTo("#s18-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},154.938);
+tl.fromTo("#s19-kb",{scale:1.13,x:40},{scale:1.04,x:-40,duration:9.821,ease:"sine.inOut"},166.391);
+tl.fromTo("#s19-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},166.391);
+tl.fromTo("#s20-kb",{scale:1.04,x:0},{scale:1.13,x:0,duration:13.958,ease:"sine.inOut"},174.612);
+tl.fromTo("#s20-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},174.612);
+tl.fromTo("#o20-c",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},177.412);
+tl.to("#o20-c",{opacity:0,duration:0.25},182.512);
+tl.fromTo("#s21-kb",{scale:1.13,x:-40},{scale:1.04,x:40,duration:14.654,ease:"sine.inOut"},186.970);
+tl.fromTo("#s21-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},186.970);
+tl.fromTo("#s22-kb",{scale:1.04,x:40},{scale:1.13,x:-40,duration:7.622,ease:"sine.inOut"},200.024);
+tl.fromTo("#s22-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},200.024);
+tl.fromTo("#s23-kb",{scale:1.13,x:0},{scale:1.04,x:0,duration:16.47,ease:"sine.inOut"},210.046);
+tl.fromTo("#s24-lin",{strokeDasharray:2200,strokeDashoffset:2200},{strokeDashoffset:0,duration:5,ease:"none"},225.316);
+tl.fromTo("#s24-pico",{opacity:0,scale:0.2,transformOrigin:"50% 50%"},{opacity:1,scale:1,duration:0.35,ease:"back.out(2)"},227.516);
+tl.fromTo("#s24-erro",{opacity:0},{opacity:1,duration:0.4},227.716);
+tl.fromTo("#s24-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},224.916);
+tl.fromTo("#s25-kb",{scale:1.13,x:40},{scale:1.04,x:-40,duration:18.134,ease:"sine.inOut"},240.058);
+tl.fromTo("#s25-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},240.058);
+tl.fromTo("#o25-c",{opacity:0,x:-30,filter:"blur(6px)"},{opacity:1,x:0,filter:"blur(0px)",duration:0.6,ease:"expo.out"},241.458);
+tl.to("#o25-c",{opacity:0,filter:"blur(6px)",duration:0.25,ease:"power2.in"},247.958);
+tl.fromTo("#s26-kb",{scale:1.04,x:0},{scale:1.13,x:0,duration:9.941,ease:"sine.inOut"},256.592);
+tl.fromTo("#s26-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},256.592);
+tl.fromTo("#s27-kb",{scale:1.13,x:-40},{scale:1.04,x:40,duration:7.393,ease:"sine.inOut"},264.933);
+tl.fromTo("#s27-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},264.933);
+tl.fromTo("#s28-kb",{scale:1.04,x:40},{scale:1.13,x:-40,duration:14.862,ease:"sine.inOut"},274.726);
+tl.fromTo("#s29-kb",{scale:1.13,x:0},{scale:1.04,x:0,duration:18.662,ease:"sine.inOut"},287.988);
+tl.fromTo("#s29-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},287.988);
+tl.fromTo("#s30-kb",{scale:1.04,x:-40},{scale:1.13,x:40,duration:10.497,ease:"sine.inOut"},305.050);
+tl.fromTo("#s30-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},305.050);
+tl.fromTo("#s31-kb",{scale:1.13,x:40},{scale:1.04,x:-40,duration:9.525,ease:"sine.inOut"},313.947);
+tl.fromTo("#s31-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},313.947);
+tl.fromTo("#s32-kb",{scale:1.04,x:0},{scale:1.13,x:0,duration:17.918,ease:"sine.inOut"},321.872);
+tl.fromTo("#s32-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},321.872);
+tl.fromTo("#s33-kb",{scale:1.13,x:-40},{scale:1.04,x:40,duration:11.046,ease:"sine.inOut"},342.190);
+tl.fromTo("#s34-kb",{scale:1.04,x:40},{scale:1.13,x:-40,duration:3.84,ease:"sine.inOut"},351.636);
+tl.fromTo("#s34-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},351.636);
+tl.fromTo("#s35-kb",{scale:1.13,x:0},{scale:1.04,x:0,duration:20.478,ease:"sine.inOut"},353.876);
+tl.fromTo("#s35-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},353.876);
+tl.fromTo("#o35-w0",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.4,ease:"power3.out"},355.676);
+tl.fromTo("#o35-w1",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.4,ease:"power3.out"},356.576);
+tl.fromTo("#o35-w2",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.4,ease:"power3.out"},357.476);
+tl.fromTo("#o35-w3",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.4,ease:"power3.out"},358.376);
+tl.fromTo("#s36-kb",{scale:1.04,x:-40},{scale:1.13,x:40,duration:9.37,ease:"sine.inOut"},372.754);
+tl.fromTo("#s36-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},372.754);
+tl.fromTo("#s37-kb",{scale:1.13,x:40},{scale:1.04,x:-40,duration:11.612,ease:"sine.inOut"},380.524);
+tl.fromTo("#s37-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},380.524);
+tl.fromTo("#s38-kb",{scale:1.04,x:0},{scale:1.13,x:0,duration:12.014,ease:"sine.inOut"},390.536);
+tl.fromTo("#s38-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},390.536);
+tl.fromTo("#s39-kb",{scale:1.13,x:-40},{scale:1.04,x:40,duration:12.894,ease:"sine.inOut"},404.950);
+tl.fromTo("#s40-kb",{scale:1.04,x:40},{scale:1.13,x:-40,duration:8.079,ease:"sine.inOut"},416.244);
+tl.fromTo("#s40-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},416.244);
+tl.fromTo("#s41-kb",{scale:1.13,x:0},{scale:1.04,x:0,duration:13.191,ease:"sine.inOut"},422.723);
+tl.fromTo("#s41-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},422.723);
+tl.fromTo("#s42-kb",{scale:1.04,x:-40},{scale:1.13,x:40,duration:17.078,ease:"sine.inOut"},434.314);
+tl.fromTo("#s42-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},434.314);
+tl.fromTo("#s43-kb",{scale:1.13,x:40},{scale:1.04,x:-40,duration:21.278,ease:"sine.inOut"},449.792);
+tl.fromTo("#s43-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},449.792);
+tl.fromTo("#s44-kb",{scale:1.04,x:0},{scale:1.13,x:0,duration:8.786,ease:"sine.inOut"},469.470);
+tl.fromTo("#s44-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},469.470);
+tl.fromTo("#s45-seta",{x:260,y:200},{x:0,y:0,duration:1.6,ease:"power3.out"},476.856);
+tl.fromTo("#s45-btn",{scale:1,backgroundColor:"rgba(138,65,255,0)"},{scale:0.95,backgroundColor:"rgba(138,65,255,1)",duration:0.15,ease:"power2.out"},479.256);
+tl.to("#s45-btn",{scale:1,duration:0.3,ease:"power2.out"},479.406);
+tl.fromTo("#s45-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},476.656);
+tl.fromTo("#s46-kb",{scale:1.04,x:40},{scale:1.13,x:-40,duration:15.534,ease:"sine.inOut"},482.524);
+tl.fromTo("#s46-in",{opacity:0},{opacity:1,duration:0.8,ease:"power1.inOut"},482.524);
+tl.fromTo("#titulo-t .lt",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.25,stagger:0.05,ease:"power2.out"},43.114);
+tl.fromTo("#titulo-s",{opacity:0,y:10},{opacity:1,y:0,duration:0.6,ease:"expo.out"},44.514);
+tl.to("#titulo .cartao-in",{opacity:0,filter:"blur(8px)",duration:0.3,ease:"power2.in"},46.514);
+tl.fromTo("#c0-l",{scaleX:0},{scaleX:1,duration:0.7,ease:"expo.out"},79.316);
+tl.fromTo("#c0-t",{opacity:0,filter:"blur(10px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},79.466);
+tl.to("#c0-in",{opacity:0,filter:"blur(8px)",duration:0.3,ease:"power2.in"},81.966);
+tl.fromTo("#c1-l",{scaleX:0},{scaleX:1,duration:0.7,ease:"expo.out"},148.844);
+tl.fromTo("#c1-t",{opacity:0,filter:"blur(10px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},148.994);
+tl.to("#c1-in",{opacity:0,filter:"blur(8px)",duration:0.3,ease:"power2.in"},151.494);
+tl.fromTo("#c2-l",{scaleX:0},{scaleX:1,duration:0.7,ease:"expo.out"},206.996);
+tl.fromTo("#c2-t",{opacity:0,filter:"blur(10px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},207.146);
+tl.to("#c2-in",{opacity:0,filter:"blur(8px)",duration:0.3,ease:"power2.in"},209.646);
+tl.fromTo("#c3-l",{scaleX:0},{scaleX:1,duration:0.7,ease:"expo.out"},271.676);
+tl.fromTo("#c3-t",{opacity:0,filter:"blur(10px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},271.826);
+tl.to("#c3-in",{opacity:0,filter:"blur(8px)",duration:0.3,ease:"power2.in"},274.326);
+tl.fromTo("#c4-l",{scaleX:0},{scaleX:1,duration:0.7,ease:"expo.out"},339.140);
+tl.fromTo("#c4-t",{opacity:0,filter:"blur(10px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},339.290);
+tl.to("#c4-in",{opacity:0,filter:"blur(8px)",duration:0.3,ease:"power2.in"},341.790);
+tl.fromTo("#c5-l",{scaleX:0},{scaleX:1,duration:0.7,ease:"expo.out"},401.900);
+tl.fromTo("#c5-t",{opacity:0,filter:"blur(10px)"},{opacity:1,filter:"blur(0px)",duration:0.5,ease:"power4.out"},402.050);
+tl.to("#c5-in",{opacity:0,filter:"blur(8px)",duration:0.3,ease:"power2.in"},404.550);
+tl.fromTo("#outro-logo",{opacity:0,scale:0.96,filter:"blur(10px)"},{opacity:1,scale:1,filter:"blur(0px)",duration:1.2,ease:"expo.out"},497.658);
+tl.fromTo("#outro-av",{opacity:0},{opacity:1,duration:0.6},498.658);
+window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
