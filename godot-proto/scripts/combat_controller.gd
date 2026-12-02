@@ -19,6 +19,9 @@ var off_hand_mount: BoneAttachment3D
 var principal: WeaponInstance
 var secundaria: WeaponInstance
 var _alvo_tiro: Node3D
+var blocking := false            # postura de bloqueio com escudo (set_blocking)
+const BLOQUEIO_ESCUDO := 0.65    # escudo bloqueia 65% do dano de frente (+10% por refino, até 92%)
+const ANGULO_FRENTE := 70.0      # graus para cada lado contados como "de frente"
 var _no_golpe := false
 var _ao_errar: Callable          # golpe que não acertou nada pela hitbox: o jogo usa a checagem por distância
 
@@ -75,11 +78,16 @@ func preparar(modelo: Node3D, a_classe: String, refino_main: int, refino_off: in
 		d2.weapon_name = m_off.scene_file_path.get_file().get_basename() if m_off.scene_file_path != "" else String(m_off.name)
 		d2.slot = WeaponData.Slot.OFF_HAND
 		d2.attack_type = tipo
-		d2.defense_bonus = 0.75 if tipo == WeaponData.AttackType.SHIELD else 0.6
+		d2.defense_bonus = BLOQUEIO_ESCUDO if tipo == WeaponData.AttackType.SHIELD else 0.6
 		d2.refine_level = refino_off
 		d2.custom_glow_color = cor
 		secundaria = _instancia(m_off, d2)
+		if arco != null and m_off == arco.get("arco"):
+			secundaria.muzzle.position = Vector3.ZERO   # flecha sai do meio do arco (na corda), não da ponta
 		secundaria.floating_bob = magia != null and not bool(magia.get("chama"))
+	blocking = false
+	if dono != null and dono.get("em_guarda") == true:
+		set_blocking(true)
 
 func _montagem(sk: Skeleton3D, osso: String, nome: String) -> BoneAttachment3D:
 	var ba := BoneAttachment3D.new()
@@ -110,10 +118,33 @@ func _instancia(modelo: Node3D, d: WeaponData) -> WeaponInstance:
 	w.acertou.connect(_acertou)
 	return w
 
-## Bloqueio do escudo (ou da mão secundária) em guarda: fração do dano que passa.
+## Tem escudo (item SHIELD) na mão secundária?
+func tem_escudo() -> bool:
+	return secundaria != null and is_instance_valid(secundaria) and secundaria.data != null and secundaria.data.attack_type == WeaponData.AttackType.SHIELD
+
+## Postura de bloqueio: com escudo, liga o brilho defensivo e o bloqueio frontal.
+func set_blocking(active: bool) -> void:
+	var antes := blocking
+	blocking = active and tem_escudo()
+	if blocking != antes and tem_escudo():
+		secundaria.brilho_defesa(blocking)
+
+## O golpe veio da frente do personagem? (origem desconhecida conta como de frente)
+func de_frente(origem) -> bool:
+	if origem == null or dono == null:
+		return true
+	var v: Vector3 = (origem as Vector3) - dono.global_position
+	v.y = 0.0
+	if v.length() < 0.05:
+		return true
+	var f := dono.global_basis.z
+	f.y = 0.0
+	return f.normalized().dot(v.normalized()) >= cos(deg_to_rad(ANGULO_FRENTE))
+
+## Dano que passa pelo escudo em guarda (65% bloqueado, mais com refino).
 func dano_em_guarda(dano: int) -> int:
-	var bloq := 0.75
-	if secundaria != null and secundaria.data != null:
+	var bloq := BLOQUEIO_ESCUDO
+	if tem_escudo():
 		bloq = secundaria.data.defense()
 	return maxi(1, int(round(dano * (1.0 - bloq))))
 
@@ -159,10 +190,13 @@ func anim_finish_attack() -> void:
 	if principal != null and is_instance_valid(principal) and principal.acertos() == 0 and _ao_errar.is_valid():
 		_ao_errar.call()
 
-func _acertou(alvo: Node) -> void:
+func _acertou(alvo: Node, hb: Hurtbox3D) -> void:
 	if jogo != null and not (alvo in jogo.enemies):   # só inimigos (aldeões, guardas e animais não)
 		return
-	alvo.hurt(int(dono.get("damage")))
+	if hb != null:
+		hb.receber(int(dono.get("damage")), dono.global_position, true)   # flash, empurrão e hitstop
+	else:
+		alvo.hurt(int(dono.get("damage")))
 	if jogo != null:
 		jogo.flash(alvo.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.6), 0.6, 0.2)
 		Som.efeito("espada", alvo.global_position)

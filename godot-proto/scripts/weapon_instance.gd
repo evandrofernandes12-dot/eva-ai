@@ -7,7 +7,7 @@ class_name WeaponInstance
 ## - flutuação suave opcional (orbe/chama do mago);
 ## - brilho de refino leve para celular (material_overlay aditivo): +4 a +6 brilho sutil, +7 a +9 aura e partículas.
 
-signal acertou(alvo: Node)
+signal acertou(alvo: Node, hurtbox: Hurtbox3D)   # hurtbox = null quando o alvo não tem uma (usa hurt direto)
 
 var data: WeaponData
 var dono: Node3D
@@ -42,7 +42,7 @@ func configurar(d: WeaponData, o_dono: Node3D) -> void:
 		hitbox.monitoring = false
 		hitbox.monitorable = false
 		hitbox.collision_layer = 0
-		hitbox.collision_mask = 1 | 2
+		hitbox.collision_mask = 1 | 2 | Hurtbox3D.CAMADA   # corpos e hurtboxes
 		var cs := CollisionShape3D.new()
 		var bx := BoxShape3D.new()
 		bx.size = bb.size * 1.35 + Vector3.ONE * 0.08   # um pouco maior que a lâmina: golpe rápido no celular não "atravessa"
@@ -74,13 +74,33 @@ func _physics_process(delta: float) -> void:
 		position.y = _base_y + sin(_t * 2.4) * 0.04
 	if not _ativa or hitbox == null:
 		return
-	for b in hitbox.get_overlapping_bodies():
+	for a in hitbox.get_overlapping_areas():   # primeiro as hurtboxes (flash, empurrão, hitstop)
+		var h := a as Hurtbox3D
+		if h == null or h.dono == dono or h.dono in _acertados or not h.vivo():
+			continue
+		_acertados.append(h.dono)
+		acertou.emit(h.dono, h)
+	for b in hitbox.get_overlapping_bodies():   # corpos sem hurtbox
 		if b == dono or b in _acertados or not b.has_method("hurt"):
 			continue
 		if b.get("_dead") == true:
 			continue
 		_acertados.append(b)
-		acertou.emit(b)
+		acertou.emit(b, null)
+
+## Brilho defensivo (postura de bloqueio): azul-claro aditivo por cima; desligado volta o brilho do refino.
+static var _mat_defesa: StandardMaterial3D
+func brilho_defesa(ligado: bool) -> void:
+	if not ligado:
+		aplicar_refino()
+		return
+	if _mat_defesa == null:
+		_mat_defesa = StandardMaterial3D.new()
+		_mat_defesa.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_defesa.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_mat_defesa.albedo_color = Color(0.25, 0.45, 0.7)
+	for mi: MeshInstance3D in get_parent().find_children("*", "MeshInstance3D", true, false):
+		mi.material_overlay = _mat_defesa
 
 ## Brilho do refino em todas as malhas do modelo da arma/escudo.
 func aplicar_refino() -> void:

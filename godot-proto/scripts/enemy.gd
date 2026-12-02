@@ -58,6 +58,7 @@ func _ready() -> void:
 	if j != null and j.get("nivel_jog") != null:
 		ajustar_nivel(int(j.nivel_jog))
 	Fit.to_height(model, altura)
+	Hurtbox3D.em(self, maxf(0.5, altura * 0.22), altura)   # recebe golpes de arma e projéteis
 	model.position.y += 0.05   # pés um pouco acima do chão (sumiam na praça e nos caminhos de terra)
 	_ap = Fit.find_node_of(model, "AnimationPlayer") as AnimationPlayer
 	_idle = Fit.find_anim(_ap, ["Idle", "Rest"])
@@ -153,7 +154,10 @@ func _physics_process(delta: float) -> void:
 		_busy = 0.6
 		_ap.stop()
 		Fit.play(_ap, _atk, false, 1.4)
-		target.call("hurt", damage)
+		if target.has_method("hurt_de"):
+			target.hurt_de(damage, global_position)   # jogador: sabe de onde veio (escudo bloqueia de frente)
+		else:
+			target.call("hurt", damage)
 		Som.efeito(voz if voz != "osso" else "ataque_monstro", global_position)
 		if Som.eu != null:
 			Som.eu.em_batalha()

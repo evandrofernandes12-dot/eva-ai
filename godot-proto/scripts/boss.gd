@@ -71,6 +71,7 @@ func setup(scene: PackedScene, player: Node3D, main: Node, lvl: int) -> void:
 	add_child(shape)
 
 func _ready() -> void:
+	Hurtbox3D.em(self, 1.2, altura)   # recebe golpes de arma e projéteis (quase não é empurrado)
 	# as cores (pele, chifres, ombreiras, braceletes, couro, cascos) vêm pintadas nos vértices
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -202,7 +203,10 @@ func _acertar(alcance: float, dano: int) -> void:
 		var vmax = target.get("max_hp")
 		if vmax != null:   # golpe mais forte tira no máximo FRACAO_GOLPE da vida máxima (antes matava em 2 golpes)
 			dano = mini(dano, int(ceil(float(vmax) * FRACAO_GOLPE * dano / (damage * 1.7))))
-		target.call("hurt", dano)
+		if target.has_method("hurt_de"):
+			target.hurt_de(dano, global_position)
+		else:
+			target.call("hurt", dano)
 
 ## O machado se despedaça na mão dele e some.
 func _largar_machado() -> void:

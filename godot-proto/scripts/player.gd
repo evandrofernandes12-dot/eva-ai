@@ -50,6 +50,7 @@ func _ready() -> void:
 	_run = Fit.find_anim(_ap, ["Run", "Walking", "Walk"])
 	_atk = Fit.find_anim(_ap, ["Run_swordAttack", "swordAttack", "Attack", "Punch"])
 	Fit.play(_ap, _idle)
+	Hurtbox3D.em(self, 0.45, 1.8)   # recebe flechas/magias e golpes de arma (WeaponInstance) com flash e empurrão
 	_bolha = MeshInstance3D.new()   # bolha azul que aparece durante a defesa
 	var sp := SphereMesh.new()
 	sp.radius = 1.05
@@ -98,7 +99,12 @@ func _physics_process(delta: float) -> void:
 	if primeira_pessoa:
 		rotation.y -= v.x * 2.4 * delta
 		dir = global_basis.z * (-v.y)
+	var guarda_antes := em_guarda
 	em_guarda = defendendo or Input.is_action_pressed("block")
+	if em_guarda != guarda_antes:   # postura de bloqueio: escudo brilha e passa a bloquear de frente
+		var cc := get_node_or_null("CombatController")
+		if cc != null:
+			cc.set_blocking(em_guarda)
 	var corre := (correndo or Input.is_action_pressed("run")) and energia > 0.5
 	if corre and v.length() > 0.1:
 		energia = maxf(0.0, energia - GASTO_CORRER * delta)
@@ -145,11 +151,24 @@ func attack() -> void:
 	attacked.emit()
 
 func hurt(amount: int) -> void:
+	hurt_de(amount, null)
+
+## Dano sabendo de onde veio (origem = posição do atacante; null = desconhecida, conta como de frente).
+## Com escudo em guarda: bloqueia 65% (mais com refino) só de frente; sem escudo (bolha): 75% de qualquer lado.
+func hurt_de(amount: int, origem = null) -> void:
 	if _dead:
 		return
+	var bloqueou := false
 	if em_guarda:
 		var cc := get_node_or_null("CombatController")
-		amount = cc.dano_em_guarda(amount) if cc != null else maxi(1, int(amount * 0.25))   # escudo refinado bloqueia mais
+		if cc != null and cc.tem_escudo():
+			if cc.de_frente(origem):
+				amount = cc.dano_em_guarda(amount)
+				bloqueou = true
+		else:
+			amount = maxi(1, int(amount * 0.25))
+			bloqueou = true
+	if bloqueou:
 		Som.efeito("metal", global_position)
 	else:
 		Som.efeito("dor_jogador", null, -6.0)

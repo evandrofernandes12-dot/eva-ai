@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v84"
+const VERSAO := "v85"
 const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
@@ -1079,7 +1079,7 @@ func _on_player_attack() -> void:
 				var hit := false
 				for e in enemies:
 					if is_instance_valid(e) and not e._dead and e.global_position.distance_to(player.global_position) < player.attack_range + float(e.get("raio") if e.get("raio") != null else 0.0):
-						e.hurt(player.damage)
+						ferir(e, player.damage, player.global_position, true)
 						hit = true
 				if hit:
 					Som.efeito("espada" if classe in ["guerreiro"] else ("soco_forte" if classe == "" else "metal"), player.global_position)
@@ -2185,36 +2185,23 @@ func _flecha() -> Node3D:
 
 func _atirar(alvo: Node3D) -> void:
 	var c: Dictionary = CLASSES[classe]
-	var m: Node3D
 	var mago: bool = classe == "mago"
 	var area: float = c.area if not (mago and magia == "livro") else 0.0
-	if mago:    # bola de energia sai da ponta do cajado
-		var mi := MeshInstance3D.new()
-		var sph := SphereMesh.new()
-		sph.radius = 0.22 if area > 0.0 else 0.13
-		sph.height = sph.radius * 2.0
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = c.tiro if area > 0.0 else Color(1.0, 0.85, 0.4)
-		sph.material = mat
-		mi.mesh = sph
-		m = mi
-	else:
-		m = _flecha()
 	var arco: Node = player.model.find_child("ArcoIK", true, false)
 	await get_tree().create_timer(0.28 if arco == null else 0.4).timeout   # espera o golpe do cajado / a corda soltar (SOLTA em arco_ik.gd)
 	if not is_instance_valid(alvo) or not is_instance_valid(player):
-		m.free()
 		return
-	add_child(m)
-	m.global_position = _ponta() if mago else player.global_position + Vector3(0, 1.3, 0) + player.global_basis.z * 0.6
+	var de: Vector3 = _ponta() if mago else player.global_position + Vector3(0, 1.3, 0) + player.global_basis.z * 0.6
 	if is_instance_valid(arco) and arco.arco != null:   # a flecha sai do arco
-		m.global_position = arco.arco.global_position
-	if mago and combate != null and combate.ponto_disparo() != null:   # magia: MuzzlePoint da arma (ponta do cajado)
-		m.global_position = combate.ponto_disparo()
+		de = arco.arco.global_position
+	if combate != null and combate.ponto_disparo() != null:   # MuzzlePoint da arma (ponta do cajado / do arco)
+		de = combate.ponto_disparo()
+	var cor: Color = c.tiro if (area > 0.0 or not mago) else Color(1.0, 0.85, 0.4)
 	if mago:
-		flash(m.global_position, c.tiro, 0.7, 0.25)
-	tiros.append({"node": m, "alvo": alvo, "dano": player.damage, "area": area, "cor": c.tiro, "flecha": not mago})
+		flash(de, c.tiro, 0.7, 0.25)
+	# Projectile3D: flecha balística ou magia reta com luz curta; dano da arma, ignora o jogador e só fere inimigos
+	Projectile3D.lancar(self, de, alvo, Projectile3D.Modo.MAGIC if mago else Projectile3D.Modo.ARROW, player.damage,
+		null if mago else _flecha(), {"atirador": player, "alvos": enemies, "jogo": self, "area_dano": area, "cor": cor})
 
 func _tiros(delta: float) -> void:
 	for t in tiros.duplicate():
@@ -2358,7 +2345,7 @@ func _estocada_acerto() -> bool:
 		var along := v.dot(fwd)
 		var lado := (v - fwd * along).length()
 		if along > -0.3 and along < alc + raio and lado < 0.9 + raio * 0.6:
-			e.hurt(player.damage)
+			ferir(e, player.damage, player.global_position, true)
 			flash(e.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.6), 0.6, 0.2)
 			hit = true
 	return hit
@@ -2451,6 +2438,14 @@ func _preparar_combate() -> void:
 	var off_id: String = equipado.get("Artefatos", equipado.get("Armaduras", ""))
 	var r_off := WeaponData.refino_de_nivel(int(nivel_item.get(off_id, 0)))
 	combate.preparar(player.model, classe_loja(), r_main, r_off)
+
+## Dano num inimigo pela hurtbox dele (flash, empurrão e, de perto, hitstop); sem hurtbox, hurt direto.
+func ferir(e: Node, dano: int, origem: Vector3, corpo_a_corpo: bool) -> void:
+	var h := e.get_node_or_null("Hurtbox3D") as Hurtbox3D
+	if h != null:
+		h.receber(dano, origem, corpo_a_corpo)
+	else:
+		e.hurt(dano)
 
 ## Chamado pelo CombatController (anim_fire_projectile): flecha ou magia no alvo.
 func disparar_projetil(alvo: Node3D) -> void:
