@@ -1,0 +1,36 @@
+[
+ {"id":"s1","titulo":"SEU CÉREBRO TEM MEDO DE VOCÊ DAR CERTO",
+  "frases":[
+   ["Seu cérebro pode ter medo de você dar certo.","11"],
+   ["Pense em alguém que cresceu num ambiente instável.","15"],
+   ["Ou que aprendeu cedo que coisas boas não duram.","08"],
+   ["Para esse cérebro, o fracasso é previsível.","17"],
+   ["O sucesso, não.","02"],
+   ["Quando a vida começa a dar certo, ele entra num território que não sabe prever.","16"],
+   ["E território desconhecido gera alarme.","05"],
+   ["Sabotar pode ser uma forma torta de voltar para o que é conhecido.","12"],
+   ["A dor de sempre é ruim, mas é previsível.","01"],
+   ["E o cérebro pode preferir o sofrimento conhecido à felicidade que ele não sabe administrar.","18"],
+   ["O vídeo completo, com Freud e Mark Solms, está no canal.","logo"]]},
+ {"id":"s2","titulo":"FREUD EXPLICA POR QUE O SUCESSO TE DERRUBA",
+  "frases":[
+   ["Freud percebeu algo estranho: algumas pessoas adoecem justamente quando conseguem o que queriam.","02"],
+   ["Em 1916, ele escreveu sobre elas num texto chamado: Os que fracassam ao triunfar.","13"],
+   ["Gente que lutou anos por um cargo, um casamento, um reconhecimento.","07"],
+   ["E desmoronava no exato momento em que conseguia.","11"],
+   ["Para Freud, essas pessoas carregavam uma culpa que não sabiam que tinham.","15"],
+   ["Quando a vida começava a dar certo, alguma parte delas sentia que não merecia.","12"],
+   ["E dava um jeito de pagar a conta.","05"],
+   ["A neurociência de hoje tem uma explicação para isso.","17"],
+   ["O vídeo completo está no canal.","logo"]]},
+ {"id":"s3","titulo":"POR QUE FORÇA DE VONTADE NÃO FUNCIONA",
+  "frases":[
+   ["Força de vontade quase nunca vence a autossabotagem.","10"],
+   ["E o motivo está no seu cérebro.","17"],
+   ["Você pode saber, racionalmente, que aquela oportunidade é boa.","07"],
+   ["Seu córtex está convencido.","18"],
+   ["Mas a decisão real é puxada por um sentimento que nasce no tronco encefálico, uma região antiga, onde o argumento racional quase não chega.","17"],
+   ["É como tentar convencer com palavras uma parte do cérebro que não fala por palavras.","12"],
+   ["É o que defende o neurocientista Mark Solms.","06"],
+   ["O vídeo completo está no canal.","logo"]]}
+]
