@@ -8,6 +8,9 @@ var jogo: Node
 var _atacar: Button
 var _defesa: Button
 var _correr: Button
+var _hab: Button                 # HABILIDADE da classe (fica escuro com os segundos enquanto recarrega)
+var _hab_l: Label
+var _hab_cd: Label
 var _vp_arma: SubViewport
 var _arma: Node3D
 var _id_arma := ""
@@ -38,7 +41,28 @@ func montar(j: Node, atacar: Button, defesa: Button, correr: Button) -> void:
 	_rotulo(_atacar, "ATACAR")
 	_rotulo(_defesa, "DEFESA")
 	_rotulo(_correr, "CORRER")
-	for b: Button in [_atacar, _defesa, _correr]:
+	_hab = Button.new()
+	_hab.name = "Habilidade"
+	_hab.focus_mode = Control.FOCUS_NONE
+	_hab.anchor_left = _atacar.anchor_left
+	_hab.anchor_right = _atacar.anchor_right
+	_hab.anchor_top = _atacar.anchor_top
+	_hab.anchor_bottom = _atacar.anchor_bottom
+	_atacar.get_parent().add_child(_hab)
+	_redondo(_hab, 120.0, Vector2(-185, -370), Color(1.0, 0.6, 0.2))
+	_rotulo(_hab, "HABILIDADE")
+	_hab_l = _hab.get_child(_hab.get_child_count() - 1) as Label
+	_hab_cd = Label.new()   # segundos de recarga, grande no meio
+	_hab_cd.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hab_cd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hab_cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hab_cd.add_theme_font_size_override("font_size", 34)
+	_hab_cd.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_hab_cd.add_theme_constant_override("outline_size", 8)
+	_hab_cd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hab.add_child(_hab_cd)
+	_hab.pressed.connect(func(): jogo.usar_habilidade())
+	for b: Button in [_atacar, _defesa, _correr, _hab]:
 		b.button_down.connect(_pular.bind(b, 0.82))
 		b.button_up.connect(_pular.bind(b, 1.0))
 	atualizar_arma()
@@ -188,6 +212,16 @@ func _pular(b: Button, alvo: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _hab != null:
+		var cc = jogo.combate
+		var sk: SkillData = cc.skill(0) if cc != null and jogo.heroi != "" else null
+		_hab.visible = sk != null and _atacar.visible
+		if sk != null:
+			var falta: float = cc.cooldown_restante(0)
+			_hab_cd.text = str(ceili(falta)) if falta > 0.0 else "★"
+			_hab.modulate = Color(0.55, 0.55, 0.6) if falta > 0.0 else Color(1, 1, 1).lerp(Color(1.0, 0.75, 0.4), 0.2 + 0.2 * sin(_t * 4.0))
+			if _hab_l != null:
+				_hab_l.text = sk.skill_name.to_upper()
 	if _arma != null and is_instance_valid(_arma):
 		_arma.position.y = sin(_t * 2.0) * 0.04   # flutua de leve
 	for b: Button in [_defesa, _correr]:   # ligado: o botão pulsa

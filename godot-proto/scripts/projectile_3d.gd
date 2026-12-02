@@ -23,6 +23,7 @@ var atirador: Node3D
 var alvo: Node3D
 var alvos: Array = []            # se não vazio, só fere quem está aqui (os inimigos, para os tiros do jogador)
 var jogo: Node
+var fogo := false                # flecha de fogo (arco encantado): brasa na ponta, rastro e explosão em área
 
 var _vel := Vector3.ZERO
 var _t := 0.0
@@ -60,6 +61,8 @@ func _ready() -> void:
 	area_entered.connect(_tocou)
 	if atirador is CollisionObject3D:
 		_ignorar.append((atirador as CollisionObject3D).get_rid())
+	if fogo:
+		_brasa()
 	if modo == Modo.MAGIC:
 		var mi := MeshInstance3D.new()
 		var sph := SphereMesh.new()
@@ -80,6 +83,37 @@ func _ready() -> void:
 		luz.omni_range = 3.0
 		luz.shadow_enabled = false
 		add_child(luz)
+
+## Brasa na ponta + rastro de faíscas (quads aditivos; sem luz para poupar a GPU).
+func _brasa() -> void:
+	var mi := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.12
+	sph.height = 0.24
+	sph.radial_segments = 8
+	sph.rings = 4
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = cor
+	sph.material = m
+	mi.mesh = sph
+	mi.position = Vector3(0, 0, -0.45)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	var p := CPUParticles3D.new()
+	p.amount = 14
+	p.lifetime = 0.35
+	p.local_coords = false
+	p.gravity = Vector3(0, 1.0, 0)
+	p.initial_velocity_max = 0.3
+	var q := QuadMesh.new()
+	q.size = Vector2(0.1, 0.1)
+	var mq := m.duplicate() as StandardMaterial3D
+	mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = mq
+	p.mesh = q
+	add_child(p)
 
 ## Velocidade inicial: direto no alvo; a flecha sobe o bastante para a gravidade trazê-la de volta.
 func mirar() -> void:
@@ -150,7 +184,7 @@ func _impacto(quem: Node, hb: Hurtbox3D) -> void:
 	var origem := atirador.global_position if is_instance_valid(atirador) else pos - _vel
 	Som.efeito("fogo" if (area_dano > 0.0 or modo == Modo.MAGIC) else "flecha", pos)
 	if jogo != null:
-		if modo == Modo.MAGIC:
+		if modo == Modo.MAGIC or fogo:
 			jogo.flash(pos, cor, maxf(0.8, area_dano), 0.3)
 	if area_dano > 0.0:
 		for e in alvos:
@@ -161,7 +195,7 @@ func _impacto(quem: Node, hb: Hurtbox3D) -> void:
 			hb.receber(dano, origem, false)
 		else:
 			quem.hurt(dano)
-	if modo == Modo.ARROW and quem != null and quem is Node3D:   # a flecha fica cravada um instante
+	if modo == Modo.ARROW and quem != null and quem is Node3D and not fogo:   # a flecha fica cravada um instante
 		set_physics_process(false)
 		reparent(quem)
 		get_tree().create_timer(0.6).timeout.connect(queue_free)

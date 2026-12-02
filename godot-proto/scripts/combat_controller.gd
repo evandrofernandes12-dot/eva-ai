@@ -23,10 +23,18 @@ var blocking := false            # postura de bloqueio com escudo (set_blocking)
 const BLOQUEIO_ESCUDO := 0.65    # escudo bloqueia 65% do dano de frente (+10% por refino, até 92%)
 const ANGULO_FRENTE := 70.0      # graus para cada lado contados como "de frente"
 var _no_golpe := false
-var _ao_errar: Callable          # golpe que não acertou nada pela hitbox: o jogo usa a checagem por distância
+var _ao_errar: Callable
+var skills: Array = []           # SkillData por slot (slot 0 = habilidade da classe)
+var _cd: Array = []              # cooldown restante por slot
+var _skill_pendente: SkillData   # disparada no anim_trigger_skill (impacto/conjuração)
+var _buff_mult := 1.0            # dano extra dos projéteis enquanto a arma está encantada          # golpe que não acertou nada pela hitbox: o jogo usa a checagem por distância
 
 ## Monta a partir do modelo do personagem (armas já presas por Heroi._prender).
 func preparar(modelo: Node3D, a_classe: String, refino_main: int, refino_off: int) -> void:
+	if a_classe != classe or skills.is_empty():   # habilidades da classe (cooldown zera ao trocar de classe)
+		var sk0 := SkillData.da_classe(a_classe)
+		skills = [sk0] if sk0 != null else []
+		_cd = [0.0] if sk0 != null else []
 	classe = a_classe
 	principal = null
 	secundaria = null
@@ -167,6 +175,98 @@ func ponto_disparo() -> Variant:
 	if w != null and is_instance_valid(w) and w.muzzle != null:
 		return w.muzzle.global_position
 	return null
+
+# ---- habilidades ----
+func _process(delta: float) -> void:
+	for i in _cd.size():
+		_cd[i] = maxf(0.0, float(_cd[i]) - delta)
+
+func skill(slot: int) -> SkillData:
+	return skills[slot] if slot >= 0 and slot < skills.size() else null
+
+## Segundos que faltam para poder usar de novo (0 = pronta).
+func cooldown_restante(slot: int) -> float:
+	return float(_cd[slot]) if slot >= 0 and slot < _cd.size() else 0.0
+
+## Usa a habilidade do slot. Devolve false se não existe ou ainda está recarregando.
+func use_skill(slot_index: int) -> bool:
+	var s := skill(slot_index)
+	if s == null or cooldown_restante(slot_index) > 0.0 or dono.get("_dead") == true:
+		return false
+	_cd[slot_index] = s.cooldown
+	_skill_pendente = s
+	if s.skill_type != SkillData.SkillType.WEAPON_BUFF and jogo != null and jogo.has_method("virar_para_inimigo"):
+		jogo.virar_para_inimigo(maxf(8.0, s.area_radius * 3.0))
+	if dono.has_method("tocar_skill"):
+		dono.tocar_skill(s.animation_name, s.trigger_delay + 0.35)
+	# a biblioteca de animações é compartilhada: o "frame do impacto" é o trigger_delay da habilidade
+	dono.get_tree().create_timer(s.trigger_delay).timeout.connect(anim_trigger_skill)
+	return true
+
+## Efeito da habilidade no instante do impacto no chão / conjuração (Call Method Track da animação).
+func anim_trigger_skill() -> void:
+	var s := _skill_pendente
+	_skill_pendente = null
+	if s == null or not is_instance_valid(dono) or dono.get("_dead") == true:
+		return
+	var dano := int(round(float(dono.get("damage")) * s.damage_multiplier))
+	match s.skill_type:
+		SkillData.SkillType.WEAPON_BUFF:
+			var w := secundaria if classe == "arqueiro" else principal
+			if w != null and is_instance_valid(w):
+				w.apply_weapon_buff(s.duration, s.buff_color, s.override_projectile)
+				w.set_meta("explosao", s.explosion_radius)
+				_buff_mult = s.damage_multiplier
+			Som.efeito("fogo", dono.global_position)
+		SkillData.SkillType.GROUND_AOE:
+			_zona(s, dano, _ponto_conjuracao(s), "circulo")
+			Som.efeito("magia", dono.global_position)
+		SkillData.SkillType.RADIAL_SLAM:
+			var f := dono.global_basis.z
+			f.y = 0.0
+			var c := dono.global_position + f.normalized() * s.forward_offset
+			_zona(s, dano, c, "corte" if s.forward_offset > 0.0 else "onda")
+			Som.efeito("pedra" if s.forward_offset <= 0.0 else "espada", c)
+			if jogo != null:
+				jogo.flash(c + Vector3(0, 0.5, 0), s.buff_color, s.area_radius * 0.6, 0.25)
+
+## Mago: no inimigo mais perto (até 14 m); sem inimigo, 6 m à frente.
+func _ponto_conjuracao(s: SkillData) -> Vector3:
+	var p := dono.global_position
+	var best := 14.0
+	var alvo: Node3D = null
+	if jogo != null:
+		for e in jogo.enemies:
+			if is_instance_valid(e) and not e._dead and e.global_position.distance_to(p) < best:
+				best = e.global_position.distance_to(p)
+				alvo = e
+	if alvo != null:
+		return Vector3(alvo.global_position.x, p.y, alvo.global_position.z)
+	var f := dono.global_basis.z
+	f.y = 0.0
+	return p + f.normalized() * (6.0 if s.forward_offset == 0.0 else s.forward_offset)
+
+func _zona(s: SkillData, dano: int, centro: Vector3, estilo: String) -> void:
+	var z := AoEZone3D.new()
+	z.conjurador = dono
+	z.alvos = jogo.enemies if jogo != null else []
+	z.dano = dano
+	z.raio = s.area_radius
+	z.duracao = s.duration if s.skill_type == SkillData.SkillType.GROUND_AOE else 0.0
+	z.tick = s.tick_interval
+	z.cor = s.buff_color
+	z.estilo = estilo
+	if s.spawn_scene != null:
+		z.visual = s.spawn_scene.instantiate() as Node3D
+	(jogo if jogo != null else dono.get_parent()).add_child(z)
+	z.global_position = centro
+
+## Projétil encantado (arco em chamas): devolve as mudanças para o próximo tiro, ou {} sem encanto.
+func buff_projetil() -> Dictionary:
+	var w := secundaria if classe == "arqueiro" else principal
+	if w == null or not is_instance_valid(w) or not w.buff_ativo():
+		return {}
+	return {"cor": w.buff_cor, "area_dano": float(w.get_meta("explosao", 2.5)), "fogo": true, "mult": _buff_mult, "cena": w.buff_projetil}
 
 # ---- métodos chamados pela animação (Call Method Track) ----
 func anim_enable_hitbox() -> void:

@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v85"
+const VERSAO := "v86"
 const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
@@ -2200,8 +2200,27 @@ func _atirar(alvo: Node3D) -> void:
 	if mago:
 		flash(de, c.tiro, 0.7, 0.25)
 	# Projectile3D: flecha balística ou magia reta com luz curta; dano da arma, ignora o jogador e só fere inimigos
-	Projectile3D.lancar(self, de, alvo, Projectile3D.Modo.MAGIC if mago else Projectile3D.Modo.ARROW, player.damage,
-		null if mago else _flecha(), {"atirador": player, "alvos": enemies, "jogo": self, "area_dano": area, "cor": cor})
+	var cfg := {"atirador": player, "alvos": enemies, "jogo": self, "area_dano": area, "cor": cor}
+	var dano: int = player.damage
+	var bf: Dictionary = combate.buff_projetil() if combate != null else {}
+	if not bf.is_empty():   # arco encantado: flecha de fogo explosiva (ou o projétil trocado pela habilidade)
+		dano = int(round(dano * float(bf.mult)))
+		if bf.cena != null:
+			var pj := (bf.cena as PackedScene).instantiate()
+			if pj is Projectile3D:
+				pj.alvo = alvo
+				pj.dano = dano
+				for k: String in cfg:
+					pj.set(k, cfg[k])
+				add_child(pj)
+				pj.global_position = de
+				pj.mirar()
+				return
+		cfg.cor = bf.cor
+		cfg.area_dano = bf.area_dano
+		cfg.fogo = true
+	Projectile3D.lancar(self, de, alvo, Projectile3D.Modo.MAGIC if mago else Projectile3D.Modo.ARROW, dano,
+		null if mago else _flecha(), cfg)
 
 func _tiros(delta: float) -> void:
 	for t in tiros.duplicate():
@@ -2446,6 +2465,27 @@ func ferir(e: Node, dano: int, origem: Vector3, corpo_a_corpo: bool) -> void:
 		h.receber(dano, origem, corpo_a_corpo)
 	else:
 		e.hurt(dano)
+
+## Vira o jogador para o inimigo mais perto (até `alcance` m), antes de uma habilidade.
+func virar_para_inimigo(alcance: float) -> void:
+	var p := player.global_position
+	var alvo: Node3D = null
+	for e in enemies:
+		if is_instance_valid(e) and not e._dead and e.global_position.distance_to(p) < alcance:
+			alcance = e.global_position.distance_to(p)
+			alvo = e
+	if alvo != null:
+		var to := alvo.global_position - p
+		player.rotation.y = atan2(to.x, to.z)
+
+## Botão HABILIDADE.
+func usar_habilidade() -> void:
+	if combate == null or heroi == "" or classe == "":
+		return
+	if not combate.use_skill(0):
+		var s := combate.skill(0)
+		if s != null:
+			say("%s recarregando: %d s" % [s.skill_name, ceili(combate.cooldown_restante(0))], 1.5)
 
 ## Chamado pelo CombatController (anim_fire_projectile): flecha ou magia no alvo.
 func disparar_projetil(alvo: Node3D) -> void:

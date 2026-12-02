@@ -18,6 +18,9 @@ var _acertados: Array = []
 var _ativa := false
 var _t := 0.0
 var _base_y := 0.0
+var buff_t := 0.0                # tempo restante do encantamento (apply_weapon_buff)
+var buff_cor := Color(1.0, 0.45, 0.1)
+var buff_projetil: PackedScene   # projétil trocado enquanto dura (null = o jogo usa a flecha de fogo por código)
 
 func configurar(d: WeaponData, o_dono: Node3D) -> void:
 	data = d
@@ -69,6 +72,10 @@ func acertos() -> int:
 	return _acertados.size()
 
 func _physics_process(delta: float) -> void:
+	if buff_t > 0.0:
+		buff_t -= delta
+		if buff_t <= 0.0:
+			_fim_buff()
 	if floating_bob:
 		_t += delta
 		position.y = _base_y + sin(_t * 2.4) * 0.04
@@ -87,6 +94,59 @@ func _physics_process(delta: float) -> void:
 			continue
 		_acertados.append(b)
 		acertou.emit(b, null)
+
+## Encanta a arma por `duracao` s: brilho forte da cor, chamas/partículas na arma e troca do projétil.
+func apply_weapon_buff(duracao: float, cor: Color, override_proj: PackedScene = null) -> void:
+	buff_t = duracao
+	buff_cor = cor
+	buff_projetil = override_proj
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(cor.r * 0.55, cor.g * 0.55, cor.b * 0.55)
+	for mi: MeshInstance3D in get_parent().find_children("*", "MeshInstance3D", true, false):
+		mi.material_overlay = m
+	var velho := get_node_or_null("Encanto")
+	if velho != null:
+		velho.free()
+	var p := CPUParticles3D.new()   # chamas subindo da arma (quads aditivos, sem luz)
+	p.name = "Encanto"
+	p.amount = 18
+	p.lifetime = 0.5
+	var bb := _caixa(get_parent() as Node3D)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = bb.size * 0.45
+	p.position = bb.get_center()
+	p.local_coords = false
+	p.direction = Vector3.UP
+	p.gravity = Vector3(0, 2.5, 0)
+	p.initial_velocity_max = 0.4
+	p.scale_amount_min = 0.6
+	var q := QuadMesh.new()
+	q.size = Vector2(0.12, 0.12)
+	var mq := StandardMaterial3D.new()
+	mq.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mq.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mq.vertex_color_use_as_albedo = true
+	q.material = mq
+	p.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.9, 0.5))
+	g.set_color(1, Color(cor, 0.0))
+	p.color_ramp = g
+	add_child(p)
+
+func buff_ativo() -> bool:
+	return buff_t > 0.0
+
+func _fim_buff() -> void:
+	buff_t = 0.0
+	buff_projetil = null
+	var e := get_node_or_null("Encanto")
+	if e != null:
+		e.queue_free()
+	aplicar_refino()
 
 ## Brilho defensivo (postura de bloqueio): azul-claro aditivo por cima; desligado volta o brilho do refino.
 static var _mat_defesa: StandardMaterial3D

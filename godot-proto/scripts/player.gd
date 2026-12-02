@@ -150,6 +150,14 @@ func attack() -> void:
 		Fit.play(_ap, _atk, false, 1.6)
 	attacked.emit()
 
+## Habilidade: toca a animação (se existir) e prende o personagem `trava` s.
+func tocar_skill(anim: String, trava: float) -> void:
+	_busy = trava
+	_cd = maxf(_cd, trava)
+	if anim != "" and _ap != null and _ap.has_animation(anim):
+		_ap.stop()
+		Fit.play(_ap, StringName(anim), false, 1.2)
+
 func hurt(amount: int) -> void:
 	hurt_de(amount, null)
 
