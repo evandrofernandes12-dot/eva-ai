@@ -7,6 +7,8 @@ uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 shock_color : source_color = vec4(0.95, 0.7, 0.35, 1.0);
 uniform float emission_strength = 1.8;
 uniform int crack_count = 14;
+uniform vec4 crack_color : source_color = vec4(1.0, 0.45, 0.12, 1.0);   // fissuras em brasa
+uniform float crack_fade : hint_range(0.0, 1.0) = 1.0;                  // as fissuras ficam depois da onda
 
 float hash2(vec2 v) {
 	return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453);
@@ -37,7 +39,9 @@ void fragment() {
 	fiss *= step(0.06, r) * (1.0 - smoothstep(frente * comp - 0.05, frente * comp, r));
 	// poeira suave dentro da onda
 	float poeira = (1.0 - smoothstep(0.0, frente + 0.01, r)) * 0.12;
-	float luz = (anel * 1.2 + fiss * 0.9 + poeira) * fade * step(r, 1.0);
-	ALBEDO = shock_color.rgb * emission_strength * luz;
-	ALPHA = clamp(luz, 0.0, 1.0);
+	float onda = (anel * 1.2 + poeira) * fade;
+	float rachas = fiss * crack_fade * (0.8 + 0.2 * sin(TIME * 9.0 + r * 12.0));
+	float dentro = step(r, 1.0);
+	ALBEDO = (shock_color.rgb * onda + crack_color.rgb * rachas) * emission_strength * dentro;
+	ALPHA = clamp((onda + rachas) * dentro, 0.0, 1.0);
 }

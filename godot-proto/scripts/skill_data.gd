@@ -34,7 +34,7 @@ static func da_classe(classe: String) -> SkillData:
 			s.area_radius = 4.0
 			s.duration = 4.0
 			s.tick_interval = 0.5
-			s.buff_color = Color(0.7, 0.4, 1.0)
+			s.buff_color = Color(0.6, 0.22, 1.0)
 			s.trigger_delay = 0.5
 			s.camera_trauma = 0.4
 		"lanceiro":
@@ -42,22 +42,22 @@ static func da_classe(classe: String) -> SkillData:
 			s.skill_type = SkillType.RADIAL_SLAM
 			s.animation_name = "NinjaJump_Land"
 			s.cooldown = 8.0
-			s.damage_multiplier = 1.8
-			s.area_radius = 5.0
-			s.buff_color = Color(0.85, 0.65, 0.35)
+			s.damage_multiplier = 3.2
+			s.area_radius = 6.5
+			s.buff_color = Color(0.95, 0.7, 0.4)
 			s.trigger_delay = 0.3
-			s.camera_trauma = 0.7
+			s.camera_trauma = 1.0
 		"guerreiro":
 			s.skill_name = "Onda de Espada"
 			s.skill_type = SkillType.RADIAL_SLAM
 			s.animation_name = "Sword_Regular_C"
 			s.cooldown = 8.0
-			s.damage_multiplier = 2.0
-			s.area_radius = 3.5
-			s.forward_offset = 3.0
-			s.buff_color = Color(1.0, 0.85, 0.45)
+			s.damage_multiplier = 2.6
+			s.area_radius = 2.2
+			s.forward_offset = 10.0
+			s.buff_color = Color(1.0, 0.8, 0.35)
 			s.trigger_delay = 0.4
-			s.camera_trauma = 0.3
+			s.camera_trauma = 0.45
 		"arqueiro":
 			s.skill_name = "Flechas de Fogo"
 			s.skill_type = SkillType.WEAPON_BUFF

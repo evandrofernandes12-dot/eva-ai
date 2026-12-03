@@ -14,6 +14,7 @@ var dono: Node3D
 var floating_bob := false
 var hitbox: Area3D
 var muzzle: Marker3D
+var trail: WeaponTrail          # rastro do golpe (só armas corpo a corpo)
 var _acertados: Array = []
 var _ativa := false
 var _t := 0.0
@@ -39,6 +40,8 @@ func configurar(d: WeaponData, o_dono: Node3D) -> void:
 	muzzle.name = "MuzzlePoint"
 	add_child(muzzle)
 	muzzle.position = ponta
+	var cabo := ponta
+	cabo[eixo] = bb.position[eixo] if ponta[eixo] == bb.end[eixo] else bb.end[eixo]
 	if d.attack_type == WeaponData.AttackType.MELEE and bb.size.length() > 0.01:
 		hitbox = Area3D.new()
 		hitbox.name = "Hitbox"
@@ -53,6 +56,13 @@ func configurar(d: WeaponData, o_dono: Node3D) -> void:
 		cs.position = bb.get_center()
 		hitbox.add_child(cs)
 		add_child(hitbox)
+		trail = WeaponTrail.new()   # rastro da lâmina: da parte de cima do cabo até a ponta
+		trail.name = "Rastro"
+		trail.arma = alvo
+		trail.base_local = cabo.lerp(ponta, 0.3)
+		trail.ponta_local = ponta
+		trail.cor = d.custom_glow_color.lerp(Color(1.0, 0.95, 0.85), 0.6)
+		add_child(trail)
 	aplicar_refino()
 
 ## Liga a hitbox para um golpe (zera a lista de quem já levou).
@@ -62,6 +72,11 @@ func ligar_hitbox() -> void:
 	_acertados.clear()
 	_ativa = true
 	hitbox.monitoring = true
+
+## Liga/desliga o rastro da lâmina (o golpe todo, não só a janela da hitbox).
+func rastro(ligado: bool) -> void:
+	if trail != null:
+		trail.ativo = ligado
 
 func desligar_hitbox() -> void:
 	_ativa = false
@@ -103,39 +118,17 @@ func apply_weapon_buff(duracao: float, cor: Color, override_proj: PackedScene = 
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = Color(cor.r * 0.55, cor.g * 0.55, cor.b * 0.55)
+	m.albedo_color = Color(cor.r * 0.22, cor.g * 0.16, cor.b * 0.1)
 	for mi: MeshInstance3D in get_parent().find_children("*", "MeshInstance3D", true, false):
 		mi.material_overlay = m
 	var velho := get_node_or_null("Encanto")
 	if velho != null:
 		velho.free()
-	var p := CPUParticles3D.new()   # chamas subindo da arma (quads aditivos, sem luz)
-	p.name = "Encanto"
-	p.amount = 18
-	p.lifetime = 0.5
 	var bb := _caixa(get_parent() as Node3D)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = bb.size * 0.45
-	p.position = bb.get_center()
-	p.local_coords = false
-	p.direction = Vector3.UP
-	p.gravity = Vector3(0, 2.5, 0)
-	p.initial_velocity_max = 0.4
-	p.scale_amount_min = 0.6
-	var q := QuadMesh.new()
-	q.size = Vector2(0.12, 0.12)
-	var mq := StandardMaterial3D.new()
-	mq.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mq.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mq.vertex_color_use_as_albedo = true
-	q.material = mq
-	p.mesh = q
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 0.9, 0.5))
-	g.set_color(1, Color(cor, 0.0))
-	p.color_ramp = g
-	add_child(p)
+	var ch := Vfx.chamas((bb.size * 0.45).max(Vector3.ONE * 0.04), 0.2, 48, cor)   # chamas redondas e suaves ao longo da arma
+	ch.name = "Encanto"
+	ch.position = bb.get_center()
+	add_child(ch)
 
 func buff_ativo() -> bool:
 	return buff_t > 0.0
@@ -191,15 +184,10 @@ func aplicar_refino() -> void:
 		p.position = bb.get_center()
 		p.gravity = Vector3(0, 0.4, 0)
 		p.initial_velocity_max = 0.15
-		var q := QuadMesh.new()
-		q.size = Vector2(0.05, 0.05)
-		var mq := StandardMaterial3D.new()
-		mq.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		mq.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mq.albedo_color = data.custom_glow_color
-		q.material = mq
-		p.mesh = q
+		p.mesh = Vfx.quad(0.06, true, true)
+		p.color = data.custom_glow_color.lerp(Color.WHITE, 0.3)
+		p.scale_amount_curve = Vfx.curva([0.0, 0.0, 0.3, 1.0, 1.0, 0.0])
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(p)
 
 ## Caixa das malhas do modelo, no espaço do próprio modelo.

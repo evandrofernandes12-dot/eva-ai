@@ -173,6 +173,17 @@ func golpe_melee(ao_errar: Callable) -> void:
 	t.create_timer(HIT_DESLIGA).timeout.connect(anim_disable_hitbox)
 	t.create_timer(GOLPE_FIM).timeout.connect(anim_finish_attack)
 
+## Rastro da lâmina durante o golpe todo.
+const RASTRO_FIM := 0.46
+func rastro_golpe() -> void:
+	if principal == null or not is_instance_valid(principal) or principal.trail == null:
+		return
+	principal.rastro(true)
+	var w := principal
+	dono.get_tree().create_timer(RASTRO_FIM).timeout.connect(func():
+		if is_instance_valid(w):
+			w.rastro(false))
+
 ## Ponto de onde sai a flecha (arco) ou a magia (cajado): o MuzzlePoint da arma.
 func ponto_disparo() -> Variant:
 	var w := secundaria if classe == "arqueiro" else principal
@@ -237,11 +248,19 @@ func anim_trigger_skill() -> void:
 		SkillData.SkillType.RADIAL_SLAM:
 			var f := dono.global_basis.z
 			f.y = 0.0
-			var c := dono.global_position + f.normalized() * s.forward_offset
-			_zona(s, dano, c, "corte" if s.forward_offset > 0.0 else "onda")
-			Som.efeito("pedra" if s.forward_offset <= 0.0 else "espada", c)
-			if jogo != null:
-				jogo.flash(c + Vector3(0, 0.5, 0), s.buff_color, s.area_radius * 0.6, 0.25)
+			f = f.normalized()
+			var c := dono.global_position
+			if s.forward_offset > 0.0:   # guerreiro: meia-lua sai do herói e corre forward_offset metros
+				var z := _zona(s, dano, c, "corte")
+				z.alcance = s.forward_offset
+				z.look_at(c + f, Vector3.UP)
+				Som.efeito("espada", c)
+				Som.efeito("corte", c)
+			else:   # lanceiro: terremoto onde a lança bate
+				c += f * 0.8
+				_zona(s, dano, c, "onda")
+				Som.efeito("pedra", c)
+				Som.efeito("trovao", c, -6.0)
 
 ## Mago: no inimigo mais perto (até 14 m); sem inimigo, 6 m à frente.
 func _ponto_conjuracao(s: SkillData) -> Vector3:
@@ -259,7 +278,7 @@ func _ponto_conjuracao(s: SkillData) -> Vector3:
 	f.y = 0.0
 	return p + f.normalized() * (6.0 if s.forward_offset == 0.0 else s.forward_offset)
 
-func _zona(s: SkillData, dano: int, centro: Vector3, estilo: String) -> void:
+func _zona(s: SkillData, dano: int, centro: Vector3, estilo: String) -> AoEZone3D:
 	var z := AoEZone3D.new()
 	z.conjurador = dono
 	z.alvos = jogo.enemies if jogo != null else []
@@ -272,8 +291,13 @@ func _zona(s: SkillData, dano: int, centro: Vector3, estilo: String) -> void:
 	z.tremor = s.camera_trauma
 	if s.spawn_scene != null:
 		z.visual = s.spawn_scene.instantiate() as Node3D
-	(jogo if jogo != null else dono.get_parent()).add_child(z)
+	if estilo == "corte":
+		z.alcance = s.forward_offset
+	var pai: Node3D = jogo if jogo != null else dono.get_parent()
+	z.position = pai.global_transform.affine_inverse() * centro   # antes de entrar na árvore: o visual nasce no lugar certo
+	pai.add_child(z)
 	z.global_position = centro
+	return z
 
 ## Projétil encantado (arco em chamas): devolve as mudanças para o próximo tiro, ou {} sem encanto.
 func buff_projetil() -> Dictionary:
@@ -312,7 +336,9 @@ func _acertou(alvo: Node, hb: Hurtbox3D) -> void:
 	else:
 		alvo.hurt(int(dono.get("damage")))
 	if jogo != null:
-		jogo.flash(alvo.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.6), 0.6, 0.2)
+		var pt: Vector3 = alvo.global_position + Vector3(0, 1.0, 0)
+		jogo.flash(pt, Color(1.0, 0.85, 0.55), 0.7, 0.18)
+		Vfx.faiscas(jogo, pt, Color(1.0, 0.7, 0.3), 18, 1.0)
 		Som.efeito("espada", alvo.global_position)
 		if Som.eu != null:
 			Som.eu.em_batalha()

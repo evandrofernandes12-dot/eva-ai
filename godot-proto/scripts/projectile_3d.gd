@@ -77,6 +77,17 @@ func _ready() -> void:
 		mi.mesh = sph
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		add_child(Vfx.bola_luz(sph.radius * 7.0, Color(cor.r, cor.g, cor.b, 0.85)))   # halo suave
+		var rastro := Vfx.orbes(0.05, cor, 20)   # rastro de brilhos que ficam para trás
+		rastro.local_coords = false
+		rastro.lifetime = 0.45
+		rastro.initial_velocity_min = 0.1
+		rastro.initial_velocity_max = 0.4
+		rastro.tangential_accel_min = 0.0
+		rastro.tangential_accel_max = 0.0
+		rastro.scale_amount_min = 1.2
+		rastro.scale_amount_max = 2.0
+		add_child(rastro)
 		var luz := OmniLight3D.new()
 		luz.light_color = cor
 		luz.light_energy = 1.6
@@ -84,36 +95,15 @@ func _ready() -> void:
 		luz.shadow_enabled = false
 		add_child(luz)
 
-## Brasa na ponta + rastro de faíscas (quads aditivos; sem luz para poupar a GPU).
+## Flecha em chamas: bola de fogo suave na ponta + chamas e brasas que ficam para trás (sem luz dinâmica).
 func _brasa() -> void:
-	var mi := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.12
-	sph.height = 0.24
-	sph.radial_segments = 8
-	sph.rings = 4
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = cor
-	sph.material = m
-	mi.mesh = sph
+	var mi := Vfx.bola_luz(0.55, Color(1.0, 0.6, 0.2))
 	mi.position = Vector3(0, 0, -0.45)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	var p := CPUParticles3D.new()
-	p.amount = 14
-	p.lifetime = 0.35
-	p.local_coords = false
-	p.gravity = Vector3(0, 1.0, 0)
-	p.initial_velocity_max = 0.3
-	var q := QuadMesh.new()
-	q.size = Vector2(0.1, 0.1)
-	var mq := m.duplicate() as StandardMaterial3D
-	mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	q.material = mq
-	p.mesh = q
-	add_child(p)
+	var ch := Vfx.chamas(Vector3(0.05, 0.05, 0.25), 0.22, 36, cor)
+	ch.position = Vector3(0, 0, -0.25)
+	add_child(ch)
 
 ## Velocidade inicial: direto no alvo; a flecha sobe o bastante para a gravidade trazê-la de volta.
 func mirar() -> void:
@@ -186,6 +176,10 @@ func _impacto(quem: Node, hb: Hurtbox3D) -> void:
 	if jogo != null:
 		if modo == Modo.MAGIC or fogo:
 			jogo.flash(pos, cor, maxf(0.8, area_dano), 0.3)
+		if fogo:
+			Vfx.explosao_fogo(jogo, pos, maxf(1.0, area_dano))
+		elif modo == Modo.MAGIC:
+			Vfx.faiscas(jogo, pos, cor, 16, 1.0)
 	if area_dano > 0.0:
 		CameraShake3D.shake(get_tree(), 0.35 if modo == Modo.MAGIC else 0.2, pos, 32.0)   # explosão do mago / flecha de fogo
 		for e in alvos:

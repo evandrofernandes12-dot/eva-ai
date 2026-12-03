@@ -1,28 +1,44 @@
 extends Area3D
 class_name AoEZone3D
-## Ataque em área: acerta todas as Hurtbox3D no raio de uma vez (ignora o conjurador e quem não é alvo).
-## - instantâneo (duration = 0): Terremoto do lanceiro, Onda do guerreiro;
-## - persistente (duration > 0): zona no chão com dano a cada tick_interval (Conjuração do mago).
-## Dano + empurrão radial leve (pela Hurtbox3D, a partir do centro). Visual leve: anel/disco aditivo, sem luz
-## dinâmica nem sombra.
+## Ataque em área: acerta as Hurtbox3D no alcance (ignora o conjurador e quem não é alvo).
+## - "onda" (Terremoto do lanceiro): impacto único enorme — onda de choque com fissuras em brasa, pontas de pedra
+##   rompendo o chão, pedras voando, nuvem de poeira, inimigos arremessados para cima e tremor forte;
+## - "corte" (Onda de Espada do guerreiro): meia-lua de energia que corre para a frente e corta quem estiver
+##   no caminho;
+## - "circulo" (Conjuração do mago): zona persistente com dano a cada tick (colunas de energia).
+## Leve para celular: sem luz dinâmica nem sombra; partículas com textura suave compartilhada (Vfx).
 
 var conjurador: Node3D
 var alvos: Array = []            # se não vazio, só fere estes (os inimigos)
 var dano := 10
-var raio := 4.0
+var raio := 4.0                  # "corte": meia largura do caminho
 var duracao := 0.0
 var tick := 0.5
 var cor := Color(1, 1, 1)
-var estilo := "anel"             # "circulo" (zona mágica), "onda" (terremoto), "corte" (projeção da espada)
+var estilo := "anel"
 var tremor := 0.0                # trauma da câmera no impacto (zona persistente: no começo e um pouco a cada tick)
 var raio_tremor := 40.0
-var _tremeu := false
+var alcance := 9.0               # "corte": distância que a meia-lua percorre
 var visual: Node3D               # spawn_scene da habilidade (se vier); senão o jogo cria por código
 
+var _tremeu := false
 var _t := 0.0
 var _prox_tick := 0.0
 var _feito := false
-var _mat: StandardMaterial3D
+var _ja: Array = []
+var _lua: Node3D                 # meia-lua do corte
+
+const SHADER_RUNAS := preload("res://shaders/mage_rune_circle.gdshader")
+const SHADER_TERREMOTO := preload("res://shaders/earthquake_ring.gdshader")
+const SHADER_PILAR := preload("res://shaders/energy_pillar.gdshader")
+const FADE := 0.4                # s do fade-in/fade-out do círculo do mago
+const ONDA_DUR := 0.55           # s da onda do terremoto (progress 0 -> 1)
+const RACHAS_FICAM := 2.2        # s que as fissuras em brasa ficam no chão
+const ARREMESSO := 1.8           # m que o terremoto joga os inimigos para cima
+const CORTE_DUR := 0.42          # s da meia-lua do guerreiro até o fim do alcance
+const COLUNAS_SORTEADAS := 2     # mago: colunas em lugares aleatórios a cada tick (além das sob os atingidos)
+const COLUNAS_MAX := 6           # limite por tick (celular)
+var _shader: ShaderMaterial
 
 func _ready() -> void:
 	collision_layer = 0
@@ -31,7 +47,7 @@ func _ready() -> void:
 	monitoring = true
 	var cs := CollisionShape3D.new()
 	var cil := CylinderShape3D.new()
-	cil.radius = raio
+	cil.radius = (alcance + raio) if estilo == "corte" else raio
 	cil.height = 4.0
 	cs.shape = cil
 	cs.position.y = 1.5
@@ -41,70 +57,164 @@ func _ready() -> void:
 	else:
 		_visual()
 
-const SHADER_RUNAS := preload("res://shaders/mage_rune_circle.gdshader")
-const SHADER_TERREMOTO := preload("res://shaders/earthquake_ring.gdshader")
-const FADE := 0.4                # s do fade-in/fade-out do círculo do mago
-const ONDA_DUR := 0.6            # s da onda do terremoto (progress 0 -> 1)
-
-const COLUNAS_SORTEADAS := 2     # colunas em lugares aleatórios do círculo a cada tick (além das sob os atingidos)
-const COLUNAS_MAX := 6           # limite por tick (celular)
-var _shader: ShaderMaterial      # círculo do mago ou onda do terremoto (shaders procedurais, sem textura)
-
 func _visual() -> void:
 	match estilo:
-		"circulo":   # Mago (GROUND_AOE): círculo de runas com fade-in/fade-out na duração da zona
+		"circulo":   # Mago: círculo de runas + feixe do céu na conjuração + orbes subindo em espiral
+			var sombra := _mancha(Color(cor.r * 0.1, cor.g * 0.05, cor.b * 0.18, 0.85), raio * 2.6)   # chão escurece: a cor das runas aparece de dia
+			var tws := create_tween()
+			tws.tween_property(sombra, "albedo_color:a", 0.85, FADE).from(0.0)
+			tws.tween_interval(maxf(0.0, duracao - FADE * 2.0))
+			tws.tween_property(sombra, "albedo_color:a", 0.0, FADE)
 			_plano(SHADER_RUNAS, raio * 2.0)
 			_shader.set_shader_parameter("rune_color", cor)
+			_shader.set_shader_parameter("emission_strength", 1.25)
 			_shader.set_shader_parameter("fade_alpha", 0.0)
 			var tw := create_tween()
 			tw.tween_property(_shader, "shader_parameter/fade_alpha", 1.0, FADE)
 			tw.tween_interval(maxf(0.0, duracao - FADE * 2.0))
 			tw.tween_property(_shader, "shader_parameter/fade_alpha", 0.0, FADE)
-			var p := CPUParticles3D.new()   # faíscas subindo (poucos quads aditivos)
-			p.amount = 12
-			p.lifetime = 1.0
-			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-			p.emission_sphere_radius = raio * 0.8
-			p.direction = Vector3.UP
-			p.gravity = Vector3(0, 1.5, 0)
-			p.initial_velocity_max = 0.6
-			var q := QuadMesh.new()
-			q.size = Vector2(0.09, 0.09)
-			var mq := StandardMaterial3D.new()
-			mq.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mq.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-			mq.albedo_color = cor
-			q.material = mq
-			p.mesh = q
-			p.position.y = 0.3
-			p.scale = Vector3(1, 0.15, 1)
-			add_child(p)
-		"onda":   # Lanceiro (RADIAL_SLAM): onda de choque com fissuras; progress 0 -> 1 a partir do impacto
-			_plano(SHADER_TERREMOTO, raio * 2.2)
+			var o := Vfx.orbes(raio * 0.9, cor, 30)
+			o.position.y = 0.1
+			add_child(o)
+			_feixe_ceu()
+			Vfx.brilho(self, global_position + Vector3(0, 0.4, 0), cor, raio * 0.7, 0.5)
+		"onda":   # Lanceiro: impacto pesado
+			_plano(SHADER_TERREMOTO, raio * 2.3)
 			_shader.set_shader_parameter("shock_color", cor)
 			_shader.set_shader_parameter("progress", 0.0)
+			_shader.set_shader_parameter("crack_fade", 0.0)   # as fissuras agora são a textura de rachaduras
+			_shader.set_shader_parameter("emission_strength", 2.0)
 			create_tween().tween_property(_shader, "shader_parameter/progress", 1.0, ONDA_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_:   # Guerreiro (corte) e outros: anel aditivo que abre rápido
-			_mat = StandardMaterial3D.new()
-			_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			_mat.albedo_color = Color(cor * 0.7, 0.9)
-			var anel := MeshInstance3D.new()
-			var tor := TorusMesh.new()
-			tor.inner_radius = raio * 0.9
-			tor.outer_radius = raio
-			tor.rings = 32
-			tor.ring_segments = 6
-			tor.material = _mat
-			anel.mesh = tor
-			anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			anel.position.y = 0.06
-			anel.scale = Vector3.ONE * 0.2
-			add_child(anel)
-			create_tween().tween_property(anel, "scale", Vector3(1, 1.5, 1), 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			var pai := get_parent()
+			var c := global_position
+			Vfx.rachaduras(pai, c, raio, RACHAS_FICAM)
+			Vfx.espinhos(pai, c, raio)
+			Vfx.detritos(pai, c, raio, 40)
+			Vfx.poeira(pai, c, raio)
+			Vfx.brilho(pai, c + Vector3(0, 0.6, 0), Color(1.0, 0.75, 0.4), raio * 0.55, 0.3)
+			Vfx.faiscas(pai, c + Vector3(0, 0.3, 0), Color(1.0, 0.6, 0.2), 30, 1.6)
+		"corte":   # Guerreiro: meia-lua dupla (cor + núcleo branco) em pé na diagonal, correndo para a frente
+			_lua = Node3D.new()
+			_lua.name = "MeiaLua"
+			_lua.position = Vector3(0, 0.9, 0)
+			_lua.rotation.z = deg_to_rad(-35.0)   # diagonal, como o corte da espada
+			add_child(_lua)
+			_lua.add_child(_arco(raio * 1.1, raio * 0.75, Color(cor.r, cor.g, cor.b, 1.0)))
+			_lua.add_child(_arco(raio * 1.02, raio * 0.3, Color(1, 0.97, 0.9, 1)))
+			_lua.add_child(_arco(raio * 0.86, raio * 0.4, Color(cor.r * 0.8, cor.g * 0.5, cor.b * 0.2, 1.0)))
+			var rastro := Vfx.orbes(0.05, cor, 50)   # faíscas que ficam para trás da meia-lua
+			rastro.local_coords = false
+			rastro.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			rastro.emission_box_extents = Vector3(raio * 0.9, 0.15, 0.2)
+			rastro.position = Vector3(0, 0, -raio * 0.8)
+			rastro.lifetime = 0.5
+			rastro.initial_velocity_min = 0.3
+			rastro.initial_velocity_max = 1.0
+			rastro.tangential_accel_min = 0.0
+			rastro.tangential_accel_max = 0.0
+			_lua.add_child(rastro)
+			_lua.scale = Vector3.ONE * 0.6
+			_sulco()
+
+## Sulco brilhante no chão por onde a meia-lua passa (some em 0,7 s).
+func _sulco() -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.albedo_texture = Vfx.tex_suave()
+	m.albedo_color = Color(cor.r, cor.g * 0.8, cor.b * 0.5, 0.9)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1.0, 1.0)
+	pm.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, 0.04, -0.5)
+	mi.scale = Vector3(0.6, 1, 1.0)
+	add_child(mi)
+	var tw := create_tween()
+	tw.tween_property(mi, "scale:z", alcance, CORTE_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mi, "position:z", -alcance * 0.5, CORTE_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.3)
+
+## Mancha redonda suave no chão (mistura normal): escurece ou tinge por baixo de um efeito aditivo.
+func _mancha(c: Color, lado: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.albedo_texture = Vfx.tex_suave()
+	m.albedo_color = c
+	m.render_priority = -1
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(lado, lado)
+	pm.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position.y = 0.02
+	add_child(mi)
+	return m
+
+## Meia-lua em pé (plano XY, curvada para -Z) com borda externa forte e interna sumindo. Uma malha, aditiva.
+func _arco(r: float, largura: float, c: Color) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var abertura := deg_to_rad(80.0)
+	var n := 24
+	for i in n + 1:
+		var u := float(i) / float(n)
+		var a := lerpf(-abertura, abertura, u)
+		var w := largura * pow(sin(u * PI), 0.8)
+		var dir := Vector3(sin(a), cos(a) * 0.85, -cos(a) * 0.45)   # em pé (de frente para quem está atrás), bojo para a frente
+		var forca := pow(sin(u * PI), 0.5)
+		st.set_color(Color(c.r * forca, c.g * forca, c.b * forca, forca))
+		st.add_vertex(dir * r)
+		st.set_color(Color(0, 0, 0, 0))
+		st.add_vertex(dir * (r - w))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+## Mago: feixe de luz que desce do céu no centro do círculo na hora da conjuração.
+func _feixe_ceu() -> void:
+	var sm := ShaderMaterial.new()
+	sm.shader = SHADER_PILAR
+	sm.set_shader_parameter("pillar_color", cor)
+	sm.set_shader_parameter("emission_strength", 3.0)
+	sm.set_shader_parameter("beam_count", 12.0)
+	sm.set_shader_parameter("rise_speed", -3.0)
+	sm.set_shader_parameter("alpha_fade", 1.0)
+	var cil := CylinderMesh.new()
+	cil.top_radius = raio * 0.35
+	cil.bottom_radius = raio * 0.35
+	cil.height = 14.0
+	cil.radial_segments = 16
+	cil.rings = 1
+	cil.cap_top = false
+	cil.cap_bottom = false
+	cil.material = sm
+	var mi := MeshInstance3D.new()
+	mi.mesh = cil
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position.y = 7.0
+	mi.scale = Vector3(0.2, 1.0, 0.2)
+	add_child(mi)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3(1.0, 1.0, 1.0), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(mi, "scale", Vector3(0.05, 1.0, 0.05), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(mi.queue_free)
 
 ## Plano deitado 3 cm acima do chão com um dos shaders procedurais.
 func _plano(sh: Shader, lado: float) -> void:
@@ -122,21 +232,52 @@ func _plano(sh: Shader, lado: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if estilo == "corte":
+		_correr()
+		return
 	if duracao <= 0.0:
 		if not _feito and _t > 0.02:   # 1 passo de física para a área ver as hurtboxes
 			_feito = true
 			_acertar()
-		if _mat != null:
-			_mat.albedo_color.a = maxf(0.0, 0.9 - _t * 2.2)
-		if _t > (ONDA_DUR + 0.05 if estilo == "onda" else 0.45):
+		if _t > (RACHAS_FICAM if estilo == "onda" else 0.45):
 			queue_free()
 		return
 	if _t >= _prox_tick and _t > 0.02:
 		_prox_tick = _t + tick
 		_acertar()
-	if _t > duracao - 0.4 and _mat != null:
-		_mat.albedo_color.a = maxf(0.0, (duracao - _t) / 0.4 * 0.9)
 	if _t >= duracao:
+		queue_free()
+
+## Meia-lua do guerreiro: anda para a frente (-Z local), cresce, some no fim; corta quem ela alcança.
+func _correr() -> void:
+	var u := clampf(_t / CORTE_DUR, 0.0, 1.0)
+	var d := alcance * (1.0 - pow(1.0 - u, 2.0))
+	if _lua != null:
+		_lua.position.z = -d
+		_lua.scale = Vector3.ONE * lerpf(0.6, 1.25, u)
+		var a := 1.0 - smoothstep(0.65, 1.0, u)
+		for mi in _lua.get_children():
+			if mi is MeshInstance3D:
+				(mi as MeshInstance3D).transparency = 1.0 - a
+	if not _tremeu and tremor > 0.0:
+		_tremeu = true
+		CameraShake3D.shake(get_tree(), tremor, global_position, raio_tremor)
+	if _t > 0.02:
+		for ar in get_overlapping_areas():
+			var h := ar as Hurtbox3D
+			if h == null or not h.vivo() or h.dono == conjurador or h.dono in _ja:
+				continue
+			if not alvos.is_empty() and not (h.dono in alvos):
+				continue
+			var lp := to_local(h.dono.global_position)
+			if -lp.z > d + 0.8 or -lp.z < -0.8 or absf(lp.x) > raio * lerpf(0.6, 1.25, u) + 0.4:
+				continue
+			_ja.append(h.dono)
+			h.receber(dano, global_position + global_basis.z * 2.0, true)
+			var pt := h.dono.global_position + Vector3(0, 1.0, 0)
+			Vfx.faiscas(get_parent(), pt, cor, 18, 1.2)
+			Vfx.brilho(get_parent(), pt, cor, 0.8, 0.2)
+	if _t > CORTE_DUR + 0.15:
 		queue_free()
 
 func _acertar() -> void:
@@ -157,7 +298,9 @@ func _acertar() -> void:
 		if v.length() > raio + 0.6:   # a cápsula pode encostar na borda do cilindro: confere o raio de verdade
 			continue
 		ja.append(h.dono)
-		h.receber(dano, centro, false)
+		h.receber(dano, centro, estilo == "onda")   # terremoto: com hitstop e empurrão forte
+		if estilo == "onda":
+			_arremessar(h.dono, centro)
 		pontos.append(Vector3(h.dono.global_position.x, centro.y, h.dono.global_position.z))
 	if estilo == "circulo" and duracao > 0.0:
 		for i in COLUNAS_SORTEADAS:
@@ -169,3 +312,21 @@ func _acertar() -> void:
 			get_parent().add_child(b)
 			b.global_position = p
 			b.play(cor)
+
+## Terremoto: joga o inimigo para cima e para fora (não vale para chefes e monstros grandes).
+func _arremessar(e: Node3D, centro: Vector3) -> void:
+	if not is_instance_valid(e) or e.get("fase") != null or float(e.get("altura") if e.get("altura") != null else 0.0) > 4.0:
+		return
+	var fora := e.global_position - centro
+	fora.y = 0.0
+	fora = fora.normalized() * 1.4 if fora.length() > 0.05 else Vector3.ZERO
+	var y0 := e.global_position.y
+	e.set_physics_process(false)
+	var tw := e.create_tween()
+	tw.tween_property(e, "global_position", e.global_position + fora * 0.6 + Vector3(0, ARREMESSO, 0), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(e, "rotation:x", deg_to_rad(-25.0), 0.3)
+	tw.tween_property(e, "global_position", Vector3(e.global_position.x, y0, e.global_position.z) + fora, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(e, "rotation:x", 0.0, 0.32)
+	tw.tween_callback(func():
+		e.set_physics_process(true)
+		Vfx.poeira(e.get_parent(), e.global_position, 1.2, Color(0.6, 0.5, 0.4), 8))

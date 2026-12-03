@@ -13,7 +13,13 @@ const TREMOR := 0.06             # tremor de câmera bem sutil por coluna
 @onready var pilar: MeshInstance3D = $Coluna/Pilar
 @onready var faiscas: CPUParticles3D = $Faiscas
 
+static var _malha_faisca: QuadMesh
+
 func play(burst_color: Color) -> void:
+	if _malha_faisca == null:
+		_malha_faisca = Vfx.quad(0.14, true, true)   # faísca redonda (antes: quadrado)
+	faiscas.mesh = _malha_faisca
+	faiscas.scale_amount_curve = Vfx.curva([0.0, 1.0, 1.0, 0.0])
 	var mat := pilar.get_active_material(0) as ShaderMaterial
 	mat.set_shader_parameter("pillar_color", burst_color)
 	mat.set_shader_parameter("alpha_fade", 0.0)

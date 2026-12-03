@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v91"
+const VERSAO := "v92"
 const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
@@ -1043,6 +1043,8 @@ func _spawn_enemy() -> void:
 func _on_player_attack() -> void:
 	var p := player.global_position
 	Som.efeito("magia" if classe == "mago" else ("lamina" if classe == "arqueiro" else "corte"), null, -4.0)
+	if combate != null and (classe == "" or not CLASSES[classe].longe):
+		combate.rastro_golpe()   # rastro da lâmina em todo golpe (acertando ou não)
 	# classes de longe: atira no inimigo mais próximo dentro do alcance
 	if classe != "" and CLASSES[classe].longe:
 		var alvo = null
@@ -2304,23 +2306,7 @@ func _rastro(fwd: Vector3, alc: float) -> void:
 
 ## Clarão que cresce e some (impactos, explosões, brilho do cajado).
 func flash(pos: Vector3, cor: Color, raio: float, dur: float) -> void:
-	var mi := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.5
-	sph.height = 1.0
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(cor.r, cor.g, cor.b, 0.6)
-	sph.material = mat
-	mi.mesh = sph
-	add_child(mi)
-	mi.global_position = pos
-	mi.scale = Vector3.ONE * 0.2
-	var tw := mi.create_tween()
-	tw.tween_property(mi, "scale", Vector3.ONE * raio * 2.0, dur)
-	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, dur)
-	tw.tween_callback(mi.queue_free)
+	Vfx.brilho(self, pos, cor, raio, dur)   # clarão redondo e suave (antes: esfera sólida)
 
 ## Estocada do lanceiro: mira no inimigo mais perto, avança e fura todos em linha à frente.
 func _estocada(p: Vector3) -> bool:
@@ -2502,6 +2488,10 @@ func ferir(e: Node, dano: int, origem: Vector3, corpo_a_corpo: bool) -> void:
 		h.receber(dano, origem, corpo_a_corpo)
 	else:
 		e.hurt(dano)
+	if corpo_a_corpo:   # impacto do golpe: clarão + faíscas
+		var pt: Vector3 = (e as Node3D).global_position + Vector3(0, 1.0, 0)
+		flash(pt, Color(1.0, 0.85, 0.55), 0.7, 0.18)
+		Vfx.faiscas(self, pt, Color(1.0, 0.7, 0.3), 18, 1.0)
 
 ## Vira o jogador para o inimigo mais perto (até `alcance` m), antes de uma habilidade.
 func virar_para_inimigo(alcance: float) -> void:
