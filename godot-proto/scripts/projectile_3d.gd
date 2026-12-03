@@ -24,6 +24,8 @@ var alvo: Node3D
 var alvos: Array = []            # se não vazio, só fere quem está aqui (os inimigos, para os tiros do jogador)
 var jogo: Node
 var fogo := false                # flecha de fogo (arco encantado): brasa na ponta, rastro e explosão em área
+var escala := 1.0                # tamanho do fogo/colisão (flechas grandes da habilidade do arqueiro)
+var guia_depois := 0.0           # s antes de começar a curvar para o alvo (leque abre primeiro)
 
 var _vel := Vector3.ZERO
 var _t := 0.0
@@ -54,7 +56,7 @@ func _ready() -> void:
 	monitorable = false
 	var cs := CollisionShape3D.new()
 	var sp := SphereShape3D.new()
-	sp.radius = 0.25 if modo == Modo.MAGIC else 0.15
+	sp.radius = (0.25 if modo == Modo.MAGIC else 0.15) * escala
 	cs.shape = sp
 	add_child(cs)
 	body_entered.connect(_tocou)
@@ -97,12 +99,12 @@ func _ready() -> void:
 
 ## Flecha em chamas: bola de fogo suave na ponta + chamas e brasas que ficam para trás (sem luz dinâmica).
 func _brasa() -> void:
-	var mi := Vfx.bola_luz(0.55, Color(1.0, 0.6, 0.2))
-	mi.position = Vector3(0, 0, -0.45)
+	var mi := Vfx.bola_luz(0.55 * escala, Color(1.0, 0.6, 0.2))
+	mi.position = Vector3(0, 0, -0.45 * escala)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	var ch := Vfx.chamas(Vector3(0.05, 0.05, 0.25), 0.22, 36, cor)
-	ch.position = Vector3(0, 0, -0.25)
+	var ch := Vfx.chamas(Vector3(0.05, 0.05, 0.25) * escala, 0.22 * escala, int(36 * escala), cor)
+	ch.position = Vector3(0, 0, -0.25 * escala)
 	add_child(ch)
 
 ## Velocidade inicial: direto no alvo; a flecha sobe o bastante para a gravidade trazê-la de volta.
@@ -129,7 +131,7 @@ func _physics_process(delta: float) -> void:
 	if _t > VIDA or global_position.y < -3.0:
 		queue_free()
 		return
-	if guia > 0.0 and alvo != null and is_instance_valid(alvo) and alvo.get("_dead") != true:
+	if guia > 0.0 and _t > guia_depois and alvo != null and is_instance_valid(alvo) and alvo.get("_dead") != true:
 		var quer := (_ponto_alvo() - global_position).normalized() * _vel.length()
 		_vel = _vel.slerp(quer, clampf(guia * delta, 0.0, 1.0)) if _vel.length() > 0.01 else quer
 	if modo == Modo.ARROW:

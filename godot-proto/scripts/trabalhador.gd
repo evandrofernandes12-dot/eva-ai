@@ -67,6 +67,7 @@ func _ready() -> void:
 	_acessorio(String(info.aces))
 	if oficio == "cacador" and sexo == "f":   # caçadora: lança e corda
 		Heroi._prender(_sk, Heroi.LANCA)
+	Fundir.personagem(model)   # roupas lisas numa malha só (menos chamadas de desenho no tablet)
 	_carrinho = Construcoes.carrinho()
 	# carrinho levantado pelos pegadores (roda no chão): pegadores na altura das mãos com os braços quase esticados
 	var incl := atan2(0.98 - 0.64, 1.12 + 0.72)

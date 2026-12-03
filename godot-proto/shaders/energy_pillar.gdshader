@@ -2,7 +2,7 @@
 // UV.x dá a volta no cilindro, UV.y vai de uma ponta à outra. Feixes finos sobem (UV.x + TIME) e as pontas
 // somem suave (sin(UV.y * PI)). Sem texturas, sem luz: só soma de cor (barato no celular).
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 
 uniform vec4 pillar_color : source_color = vec4(0.7, 0.4, 1.0, 1.0);
 uniform float emission_strength = 2.0;

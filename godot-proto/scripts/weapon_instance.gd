@@ -118,6 +118,7 @@ func apply_weapon_buff(duracao: float, cor: Color, override_proj: PackedScene = 
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 	m.albedo_color = Color(cor.r * 0.22, cor.g * 0.16, cor.b * 0.1)
 	for mi: MeshInstance3D in get_parent().find_children("*", "MeshInstance3D", true, false):
 		mi.material_overlay = m
@@ -151,6 +152,7 @@ func brilho_defesa(ligado: bool) -> void:
 		_mat_defesa = StandardMaterial3D.new()
 		_mat_defesa.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_mat_defesa.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_mat_defesa.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 		_mat_defesa.albedo_color = Color(0.25, 0.45, 0.7)
 	for mi: MeshInstance3D in get_parent().find_children("*", "MeshInstance3D", true, false):
 		mi.material_overlay = _mat_defesa
@@ -167,6 +169,7 @@ func aplicar_refino() -> void:
 		mat = StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		var forca := 0.08 + 0.05 * (r - 4)   # +4 = 0,08 · +9 = 0,33 (leve para GPU de celular)
 		var c := data.custom_glow_color

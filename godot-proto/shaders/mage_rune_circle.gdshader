@@ -2,7 +2,7 @@
 // UV (0,5; 0,5) = centro, borda do círculo = borda do plano. Leve para celular: poucos anéis,
 // 6 segmentos da estrela e no máximo 8 traços por runa (laço com limite fixo).
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 
 uniform vec4 rune_color : source_color = vec4(0.7, 0.4, 1.0, 1.0);
 uniform float emission_strength = 1.6;

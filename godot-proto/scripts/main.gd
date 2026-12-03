@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v92"
+const VERSAO := "v93"
 const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
@@ -408,6 +408,17 @@ func _ready() -> void:
 	add_child(ab)
 	if heroi == "" and sexo_inicial != "":
 		_vestir_aldeao()
+	if OTIMIZAR_CENA:
+		get_tree().create_timer(0.3).timeout.connect(_otimizar_cena)
+
+## Junta as peças paradas da aldeia em poucas malhas (scripts/fundir.gd): ~3000 -> poucas centenas de chamadas
+## de desenho por quadro no tablet. Prédios ficam como grupos próprios (evoluir/trocar continua funcionando).
+const OTIMIZAR_CENA := true
+func _otimizar_cena() -> void:
+	var n := Fundir.estatico(get_node_or_null("Detalhes") as Node3D, false, true)   # enfeites: nada é achado por nome lá
+	for nome: String in ["Vila", "Aldeia", "Lotes", "Lago"]:
+		n += Fundir.estatico(get_node_or_null(nome) as Node3D, true)
+	print("Fundir: %d peças juntadas" % n)
 
 ## Castelo: duas torres redondas de pedra nas laterais da frente e dois guardas na porta.
 func _castelo_extra(b: Node3D) -> void:

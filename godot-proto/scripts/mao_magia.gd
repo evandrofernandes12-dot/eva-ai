@@ -125,6 +125,7 @@ static func criar_chama() -> Node3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 	m.vertex_color_use_as_albedo = true
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	var g := GradientTexture2D.new()   # ponto macio (redondo, borda transparente)

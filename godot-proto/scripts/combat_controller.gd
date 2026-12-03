@@ -140,6 +140,43 @@ func set_blocking(active: bool) -> void:
 	blocking = active and tem_escudo()
 	if blocking != antes and tem_escudo():
 		secundaria.brilho_defesa(blocking)
+	if not tem_escudo():
+		_defesa_classe(active)
+
+## Defesa sem escudo, por classe: mago bate o cajado e ergue a redoma; arqueiro segura o arco com as
+## duas mãos à frente (arco_ik.gd). Os dois continuam com 75% de redução (player.hurt_de).
+const REDOMA := preload("res://scripts/redoma.gd")
+var _redoma: Node3D
+
+func tem_defesa() -> bool:
+	return tem_escudo() or classe in ["mago", "arqueiro"]
+
+func _defesa_classe(active: bool) -> void:
+	if dono == null:
+		return
+	dono.set("sem_bolha", classe in ["mago", "arqueiro"])
+	if classe == "arqueiro":
+		var ik := _arco_ik()
+		if ik != null:
+			ik.set("defesa", active)
+	elif classe == "mago":
+		if active and (_redoma == null or not is_instance_valid(_redoma)):
+			_redoma = REDOMA.new()
+			dono.add_child(_redoma)
+			var m: Variant = dono.get("model")
+			if m is Node3D:   # o corpo desce um pouco junto com o cajado batendo no chão
+				var y0: float = (m as Node3D).position.y
+				var tw := (m as Node3D).create_tween()
+				tw.tween_property(m, "position:y", y0 - 0.1, 0.1).set_ease(Tween.EASE_OUT)
+				tw.tween_property(m, "position:y", y0, 0.25).set_ease(Tween.EASE_OUT)
+		elif not active and _redoma != null and is_instance_valid(_redoma):
+			_redoma.fechar()
+			_redoma = null
+
+## O jogador segurou um golpe em defesa (player.hurt_de).
+func defesa_segurou() -> void:
+	if _redoma != null and is_instance_valid(_redoma):
+		_redoma.pulso()
 
 ## O golpe veio da frente do personagem? (origem desconhecida conta como de frente)
 func de_frente(origem) -> bool:
@@ -214,6 +251,10 @@ func use_skill(slot_index: int) -> float:
 		jogo.virar_para_inimigo(maxf(8.0, s.area_radius * 3.0))
 	if dono.has_method("tocar_skill"):
 		dono.tocar_skill(s.animation_name, s.trigger_delay + 0.35)
+	if classe == "arqueiro":
+		var ik := _arco_ik()
+		if ik != null:
+			ik.disparar()
 	# a biblioteca de animações é compartilhada: o "frame do impacto" é o trigger_delay da habilidade
 	dono.get_tree().create_timer(s.trigger_delay).timeout.connect(anim_trigger_skill)
 	return 0.01 if sem_recarga else s.cooldown
@@ -242,6 +283,8 @@ func anim_trigger_skill() -> void:
 				w.set_meta("explosao", s.explosion_radius)
 				_buff_mult = s.damage_multiplier
 			Som.efeito("fogo", dono.global_position)
+			if classe == "arqueiro":
+				_flecha_mae(s, dano)
 		SkillData.SkillType.GROUND_AOE:
 			_zona(s, dano, _ponto_conjuracao(s), "circulo")
 			Som.efeito("magia", dono.global_position)
@@ -261,6 +304,80 @@ func anim_trigger_skill() -> void:
 				_zona(s, dano, c, "onda")
 				Som.efeito("pedra", c)
 				Som.efeito("trovao", c, -6.0)
+
+# ---------- arqueiro: uma flecha de fogo sai do arco e se divide em várias flechas grandes ----------
+const DIVIDE_EM := 6              # flechas grandes depois da divisão
+const DIVIDE_DIST := 7.0          # m que a flecha-mãe voa antes de se dividir
+const DIVIDE_TEMPO := 0.3         # s até a divisão
+const LEQUE := 70.0               # graus de abertura do leque (total)
+const ALCANCE_FLECHAS := 38.0     # m: inimigos que as flechas procuram
+
+func _arco_ik() -> Node:
+	var m: Variant = dono.get("model")
+	return (m as Node).find_child("ArcoIK", true, false) if m is Node else null
+
+func _frente() -> Vector3:
+	var f := dono.global_basis.z
+	f.y = 0.0
+	return f.normalized() if f.length() > 0.01 else Vector3.BACK
+
+func _flecha_mae(s: SkillData, dano: int) -> void:
+	if jogo == null:
+		return
+	var f := _frente()
+	var de := dono.global_position + Vector3(0, 1.35, 0) + f * 0.6
+	var pd: Variant = ponto_disparo()
+	if pd != null:
+		de = pd
+	var mae := Node3D.new()
+	if jogo.has_method("_flecha"):
+		var v: Node3D = jogo._flecha()
+		v.scale = Vector3.ONE * 1.6
+		mae.add_child(v)
+	var bola := Vfx.bola_luz(2.2, Color(1.0, 0.55, 0.15))
+	bola.position = Vector3(0, 0, -0.7)
+	mae.add_child(bola)
+	var ch := Vfx.chamas(Vector3(0.1, 0.1, 0.5), 0.45, 120, s.buff_color)
+	ch.position = Vector3(0, 0, -0.3)
+	mae.add_child(ch)
+	jogo.add_child(mae)
+	var fim := de + f * DIVIDE_DIST + Vector3.UP * 1.3
+	mae.global_position = de
+	mae.look_at(fim, Vector3.UP)
+	jogo.flash(de, s.buff_color, 1.2, 0.2)
+	var tw := mae.create_tween()
+	tw.tween_property(mae, "global_position", fim, DIVIDE_TEMPO).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(_dividir.bind(mae, s, dano, f))
+
+func _dividir(mae: Node3D, s: SkillData, dano: int, f: Vector3) -> void:
+	var pos := mae.global_position
+	mae.queue_free()
+	if not is_instance_valid(dono):
+		return
+	jogo.flash(pos, Color(1.0, 0.6, 0.2), 4.5, 0.4)
+	Vfx.faiscas(jogo, pos, Color(1.0, 0.65, 0.25), 70, 2.8)
+	Vfx.explosao_fogo(jogo, pos, 1.6)
+	Som.efeito("fogo", pos)
+	CameraShake3D.shake(dono.get_tree(), 0.3, pos, 40.0)
+	# alvos: os inimigos vivos mais perto (repete se houver menos que DIVIDE_EM)
+	var vivos: Array = []
+	var lista: Array = jogo.get("enemies") if jogo.get("enemies") != null else []
+	for e in lista:
+		if is_instance_valid(e) and e.get("_dead") != true and (e as Node3D).global_position.distance_to(pos) < ALCANCE_FLECHAS:
+			vivos.append(e)
+	vivos.sort_custom(func(a, b): return (a as Node3D).global_position.distance_squared_to(pos) < (b as Node3D).global_position.distance_squared_to(pos))
+	for i in DIVIDE_EM:
+		var ang := deg_to_rad(lerpf(-LEQUE * 0.5, LEQUE * 0.5, float(i) / float(DIVIDE_EM - 1)))
+		var dir := f.rotated(Vector3.UP, ang) + Vector3.UP * 0.25
+		var alvo: Node3D = vivos[i % vivos.size()] if not vivos.is_empty() else null
+		var vis: Node3D = jogo._flecha() if jogo.has_method("_flecha") else null
+		if vis != null:
+			vis.scale = Vector3.ONE * 2.6
+		var cfg := {"atirador": dono, "alvos": lista, "jogo": jogo, "area_dano": s.explosion_radius, "cor": s.buff_color,
+			"fogo": true, "escala": 2.6, "guia": 7.0, "guia_depois": 0.12, "velocidade": 30.0, "gravidade": 1.5}
+		var p := Projectile3D.lancar(jogo, pos, alvo, Projectile3D.Modo.ARROW, dano, vis, cfg)
+		p._vel = dir.normalized() * p.velocidade   # abre em leque; depois curva até o alvo
+		p._alinhar()
 
 ## Mago: no inimigo mais perto (até 14 m); sem inimigo, 6 m à frente.
 func _ponto_conjuracao(s: SkillData) -> Vector3:

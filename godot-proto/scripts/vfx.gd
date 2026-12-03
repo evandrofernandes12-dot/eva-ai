@@ -43,6 +43,7 @@ static func mat_particula(aditivo := true, nucleo := false) -> StandardMaterial3
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if aditivo else BaseMaterial3D.BLEND_MODE_MIX
+	m.disable_fog = aditivo   # aditivo: a neblina somada deixava o brilho leitoso de dia
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
@@ -66,6 +67,7 @@ static func bola_luz(tamanho: float, cor: Color) -> MeshInstance3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.billboard_keep_scale = true
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -171,6 +173,7 @@ static func rachaduras(pai: Node, pos: Vector3, raio: float, dura := 2.2) -> voi
 			2:
 				m.albedo_texture = tex_rachaduras(true)
 				m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				m.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 				m.albedo_color = Color(1.0, 0.38, 0.06, 1.0)
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(lado, lado)
@@ -271,6 +274,7 @@ static func brilho(pai: Node, pos: Vector3, cor: Color, raio: float, dur: float)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.billboard_keep_scale = true
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED

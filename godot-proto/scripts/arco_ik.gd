@@ -9,8 +9,13 @@ const GIRO_TRONCO := 55.0 # graus que o tronco vira para a direita (ombro esquer
 const COMPRIMENTO := 1.15 # tamanho do arco em metros (escala do herói)
 const DESCANSO := Vector3(0.12, 0.66, 0.4)   # mão esquerda parada: lado, abaixo do ombro, à frente (x braço)
 const INCLINA_DESCANSO := 0.22               # arco parado: quase em pé, ponta de cima um pouco para a frente
+const DEFESA_FRENTE := 0.92                  # defesa: mãos à frente do peito (x braço)
+const DEFESA_ABRE := 0.24                    # defesa: meia distância entre as mãos (x braço)
+const DEFESA_VEL := 7.0                      # rapidez para entrar/sair da pose de defesa
 
 var arco: Node3D          # modelo do arco (top_level, posicionado aqui a cada quadro)
+var defesa := false       # botão DEFESA: segura o arco deitado com as duas mãos à frente do peito
+var _d := 0.0             # quanto está na pose de defesa (0..1)
 var flecha: Node3D        # flecha encaixada na corda durante a puxada
 var _t := FIM             # tempo desde o último disparo
 var _ok := false
@@ -24,6 +29,7 @@ func disparar() -> void:
 
 func _process(delta: float) -> void:
 	_t = minf(_t + delta, FIM)
+	_d = move_toward(_d, 1.0 if defesa else 0.0, DEFESA_VEL * delta)
 
 func _preparar(sk: Skeleton3D) -> bool:
 	for n in ["upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "spine_01", "spine_03", "head", "thigh_l", "thigh_r", "pelvis"]:
@@ -57,7 +63,19 @@ func _process_modification() -> void:
 	var l_e := _comp(sk, "upperarm_l", "lowerarm_l") + _comp(sk, "lowerarm_l", "hand_l")
 	var alvo_e := o_e + _frente * l_e * 0.97 + _cima * l_e * 0.04
 	var descanso := o_e - _cima * l_e * DESCANSO.y + _frente * l_e * DESCANSO.z + _esq * l_e * DESCANSO.x
-	_ik(sk, "upperarm_l", "lowerarm_l", "hand_l", descanso.lerp(alvo_e, w), (-_cima - _frente * 0.7 + _esq * 0.25).lerp(-_cima + _esq * 0.3, w))
+	var alvo_mao_e := descanso.lerp(alvo_e, w)
+	var polo_e := (-_cima - _frente * 0.7 + _esq * 0.25).lerp(-_cima + _esq * 0.3, w)
+	var d := smoothstep(0.0, 1.0, _d) * (1.0 - w)
+	var centro := Vector3.ZERO
+	if d > 0.001:   # defesa: as duas mãos à frente do peito, arco deitado entre elas
+		var meio := (o_e + sk.get_bone_global_pose(_i.upperarm_r).origin) * 0.5
+		centro = meio + _frente * l_e * DEFESA_FRENTE - _cima * l_e * 0.04
+		alvo_mao_e = alvo_mao_e.lerp(centro + _esq * l_e * DEFESA_ABRE, d)
+		polo_e = polo_e.lerp(-_cima + _esq * 0.7, d)
+	_ik(sk, "upperarm_l", "lowerarm_l", "hand_l", alvo_mao_e, polo_e)
+	if d > 0.001 and w <= 0.001:
+		var mao := sk.get_bone_global_pose(_i.hand_r).origin
+		_ik(sk, "upperarm_r", "lowerarm_r", "hand_r", mao.lerp(centro - _esq * l_e * DEFESA_ABRE, d), -_cima - _esq * 0.7)
 	if w > 0.001:
 		var cabeca := sk.get_bone_global_pose(_i.head).origin
 		var corda := alvo_e - _frente * l_e * 0.2
@@ -132,7 +150,15 @@ func _posicionar(sk: Skeleton3D, w: float, puxa: float) -> void:
 	var z := x.cross(y).normalized()
 	x = y.cross(z).normalized()
 	var s := COMPRIMENTO * esc
-	arco.global_transform = Transform3D(Basis(x * s, y * s, z * s), punho)
+	var b := Basis(x, y, z)
+	var d := smoothstep(0.0, 1.0, _d) * (1.0 - w)
+	if d > 0.001:   # defesa: limbos na horizontal (para o lado), corda virada para o peito, entre as duas mãos
+		var esq := (gt.basis * _esq).normalized()
+		var mao_d := gt * sk.get_bone_global_pose(_i.hand_r).origin
+		var bd := Basis(frente, esq, frente.cross(esq).normalized())
+		b = Basis(b.get_rotation_quaternion().slerp(bd.get_rotation_quaternion(), d))
+		punho = punho.lerp((pulso + mao_d) * 0.5, d)
+	arco.global_transform = Transform3D(Basis(b.x * s, b.y * s, b.z * s), punho)
 	if flecha == null:
 		return
 	var nocada := w > 0.6 and _t < SOLTA

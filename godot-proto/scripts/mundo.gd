@@ -1030,6 +1030,10 @@ func _process(delta: float) -> void:
 		var d := Vector2(pj.x - info.centro.x, pj.z - info.centro.z).length()
 		var r: Node3D = regioes[id]
 		r.visible = fora and d < float(info.raio) + LONGE
+		# longe: a região inteira para de processar (monstros, animações, IA) — era o maior gasto de CPU no tablet
+		var modo := Node.PROCESS_MODE_INHERIT if (r.visible or d < float(info.raio) + LONGE) else Node.PROCESS_MODE_DISABLED
+		if r.process_mode != modo:
+			r.process_mode = modo
 		var w := 1.0 - smoothstep(float(info.raio) * 0.6, float(info.raio) * 1.05, d)
 		if w > peso:
 			peso = w

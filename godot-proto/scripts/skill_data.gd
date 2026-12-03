@@ -57,17 +57,17 @@ static func da_classe(classe: String) -> SkillData:
 			s.forward_offset = 10.0
 			s.buff_color = Color(1.0, 0.8, 0.35)
 			s.trigger_delay = 0.4
-			s.camera_trauma = 0.45
+			s.camera_trauma = 0.75
 		"arqueiro":
 			s.skill_name = "Flechas de Fogo"
-			s.skill_type = SkillType.WEAPON_BUFF
-			s.animation_name = "Spell_Simple_Enter"
+			s.skill_type = SkillType.WEAPON_BUFF   # + a flecha que se divide (combat_controller._flecha_mae)
+			s.animation_name = ""                  # puxa a corda do arco (arco_ik.gd) em vez de animação
 			s.cooldown = 15.0
 			s.damage_multiplier = 1.3
 			s.duration = 8.0
 			s.buff_color = Color(1.0, 0.45, 0.1)
 			s.explosion_radius = 2.5
-			s.trigger_delay = 0.35
+			s.trigger_delay = 0.4                  # = SOLTA do arco_ik.gd
 		_:
 			return null
 	return s

@@ -27,6 +27,9 @@ var _prox_tick := 0.0
 var _feito := false
 var _ja: Array = []
 var _lua: Node3D                 # meia-lua do corte
+var _lua2: Node3D                # segunda meia-lua, cruzada (X)
+var _rasgo := 0.0                # "corte": até onde o chão já foi rasgado (m)
+var _fim_corte := false
 
 const SHADER_RUNAS := preload("res://shaders/mage_rune_circle.gdshader")
 const SHADER_TERREMOTO := preload("res://shaders/earthquake_ring.gdshader")
@@ -36,6 +39,8 @@ const ONDA_DUR := 0.55           # s da onda do terremoto (progress 0 -> 1)
 const RACHAS_FICAM := 2.2        # s que as fissuras em brasa ficam no chão
 const ARREMESSO := 1.8           # m que o terremoto joga os inimigos para cima
 const CORTE_DUR := 0.42          # s da meia-lua do guerreiro até o fim do alcance
+const RASGO_PASSO := 1.6         # m entre cada pedaço de chão rasgado pela meia-lua
+const LUA_ESCALA := Vector2(0.8, 1.5)   # tamanho da meia-lua no começo e no fim do caminho
 const COLUNAS_SORTEADAS := 2     # mago: colunas em lugares aleatórios a cada tick (além das sob os atingidos)
 const COLUNAS_MAX := 6           # limite por tick (celular)
 var _shader: ShaderMaterial
@@ -93,28 +98,42 @@ func _visual() -> void:
 			Vfx.poeira(pai, c, raio)
 			Vfx.brilho(pai, c + Vector3(0, 0.6, 0), Color(1.0, 0.75, 0.4), raio * 0.55, 0.3)
 			Vfx.faiscas(pai, c + Vector3(0, 0.3, 0), Color(1.0, 0.6, 0.2), 30, 1.6)
-		"corte":   # Guerreiro: meia-lua dupla (cor + núcleo branco) em pé na diagonal, correndo para a frente
-			_lua = Node3D.new()
-			_lua.name = "MeiaLua"
-			_lua.position = Vector3(0, 0.9, 0)
-			_lua.rotation.z = deg_to_rad(-35.0)   # diagonal, como o corte da espada
-			add_child(_lua)
-			_lua.add_child(_arco(raio * 1.1, raio * 0.75, Color(cor.r, cor.g, cor.b, 1.0)))
-			_lua.add_child(_arco(raio * 1.02, raio * 0.3, Color(1, 0.97, 0.9, 1)))
-			_lua.add_child(_arco(raio * 0.86, raio * 0.4, Color(cor.r * 0.8, cor.g * 0.5, cor.b * 0.2, 1.0)))
-			var rastro := Vfx.orbes(0.05, cor, 50)   # faíscas que ficam para trás da meia-lua
-			rastro.local_coords = false
-			rastro.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-			rastro.emission_box_extents = Vector3(raio * 0.9, 0.15, 0.2)
-			rastro.position = Vector3(0, 0, -raio * 0.8)
-			rastro.lifetime = 0.5
-			rastro.initial_velocity_min = 0.3
-			rastro.initial_velocity_max = 1.0
-			rastro.tangential_accel_min = 0.0
-			rastro.tangential_accel_max = 0.0
-			_lua.add_child(rastro)
-			_lua.scale = Vector3.ONE * 0.6
+		"corte":   # Guerreiro: duas meias-luas cruzadas (X) correndo para a frente, rasgando o chão
+			var pai := get_parent()
+			var c := global_position
+			Vfx.brilho(pai, c + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 2.0, 0.3)   # explosão de poder no herói
+			Vfx.faiscas(pai, c + Vector3(0, 0.8, 0), cor, 40, 2.0)
+			Vfx.poeira(pai, c, 2.2, Color(0.4, 0.34, 0.27), 24)
+			Vfx.rachaduras(pai, c, 1.8, 1.6)
+			_lua = _meia_lua(-35.0)
+			_lua2 = _meia_lua(35.0)
+			_lua2.scale = Vector3.ONE * LUA_ESCALA.x * 0.85
 			_sulco()
+
+## Meia-lua do guerreiro (três arcos: cor, núcleo branco, borda escura) inclinada `inclina` graus, com rastro.
+func _meia_lua(inclina: float) -> Node3D:
+	var lua := Node3D.new()
+	lua.name = "MeiaLua"
+	lua.position = Vector3(0, 0.9, 0)
+	lua.rotation.z = deg_to_rad(inclina)   # diagonal, como o corte da espada
+	add_child(lua)
+	lua.add_child(_arco(raio * 1.14, raio * 0.6, Color(0.75, 0.25, 0.02, 0.9), false))   # contorno (aparece de dia)
+	lua.add_child(_arco(raio * 1.1, raio * 0.75, Color(cor.r, cor.g * 0.7, cor.b * 0.25, 1.0)))
+	lua.add_child(_arco(raio * 1.02, raio * 0.18, Color(0.75, 0.7, 0.6, 1)))
+	lua.add_child(_arco(raio * 0.86, raio * 0.4, Color(cor.r * 0.8, cor.g * 0.4, cor.b * 0.1, 1.0)))
+	var rastro := Vfx.orbes(0.05, cor, 50)   # faíscas que ficam para trás da meia-lua
+	rastro.local_coords = false
+	rastro.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rastro.emission_box_extents = Vector3(raio * 0.9, 0.15, 0.2)
+	rastro.position = Vector3(0, 0, -raio * 0.8)
+	rastro.lifetime = 0.5
+	rastro.initial_velocity_min = 0.3
+	rastro.initial_velocity_max = 1.0
+	rastro.tangential_accel_min = 0.0
+	rastro.tangential_accel_max = 0.0
+	lua.add_child(rastro)
+	lua.scale = Vector3.ONE * LUA_ESCALA.x
+	return lua
 
 ## Sulco brilhante no chão por onde a meia-lua passa (some em 0,7 s).
 func _sulco() -> void:
@@ -122,6 +141,7 @@ func _sulco() -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	m.albedo_texture = Vfx.tex_suave()
 	m.albedo_color = Color(cor.r, cor.g * 0.8, cor.b * 0.5, 0.9)
@@ -159,7 +179,7 @@ func _mancha(c: Color, lado: float) -> StandardMaterial3D:
 	return m
 
 ## Meia-lua em pé (plano XY, curvada para -Z) com borda externa forte e interna sumindo. Uma malha, aditiva.
-func _arco(r: float, largura: float, c: Color) -> MeshInstance3D:
+func _arco(r: float, largura: float, c: Color, aditivo := true) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var abertura := deg_to_rad(80.0)
@@ -170,14 +190,18 @@ func _arco(r: float, largura: float, c: Color) -> MeshInstance3D:
 		var w := largura * pow(sin(u * PI), 0.8)
 		var dir := Vector3(sin(a), cos(a) * 0.85, -cos(a) * 0.45)   # em pé (de frente para quem está atrás), bojo para a frente
 		var forca := pow(sin(u * PI), 0.5)
-		st.set_color(Color(c.r * forca, c.g * forca, c.b * forca, forca))
+		if aditivo:
+			st.set_color(Color(c.r * forca, c.g * forca, c.b * forca, forca))
+		else:
+			st.set_color(Color(c.r, c.g, c.b, c.a * forca))
 		st.add_vertex(dir * r)
-		st.set_color(Color(0, 0, 0, 0))
+		st.set_color(Color(c.r, c.g, c.b, 0) if not aditivo else Color(0, 0, 0, 0))
 		st.add_vertex(dir * (r - w))
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if aditivo else BaseMaterial3D.BLEND_MODE_MIX
+	m.disable_fog = aditivo   # aditivo: a neblina somada deixava o brilho leitoso de dia
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -252,13 +276,28 @@ func _physics_process(delta: float) -> void:
 func _correr() -> void:
 	var u := clampf(_t / CORTE_DUR, 0.0, 1.0)
 	var d := alcance * (1.0 - pow(1.0 - u, 2.0))
-	if _lua != null:
-		_lua.position.z = -d
-		_lua.scale = Vector3.ONE * lerpf(0.6, 1.25, u)
-		var a := 1.0 - smoothstep(0.65, 1.0, u)
-		for mi in _lua.get_children():
+	var esc := lerpf(LUA_ESCALA.x, LUA_ESCALA.y, u)
+	var a := 1.0 - smoothstep(0.65, 1.0, u)
+	for lua: Node3D in [_lua, _lua2]:
+		if lua == null:
+			continue
+		lua.position.z = -d if lua == _lua else -d * 0.92   # a segunda vem logo atrás
+		lua.scale = Vector3.ONE * esc * (1.0 if lua == _lua else 0.85)
+		for mi in lua.get_children():
 			if mi is MeshInstance3D:
 				(mi as MeshInstance3D).transparency = 1.0 - a
+	while _rasgo + RASGO_PASSO <= d:   # o chão rasga atrás da meia-lua: fissuras, pedras e poeira
+		_rasgo += RASGO_PASSO
+		var pt := to_global(Vector3(0, 0, -_rasgo))
+		var pai := get_parent()
+		Vfx.rachaduras(pai, pt, 1.1 + _rasgo * 0.05, 1.4)
+		Vfx.detritos(pai, pt, 0.7, 6)
+		Vfx.poeira(pai, pt, 1.0, Color(0.4, 0.34, 0.27), 8)
+	if u >= 1.0 and not _fim_corte:   # estouro no fim do caminho
+		_fim_corte = true
+		var pf := to_global(Vector3(0, 1.0, -d))
+		Vfx.brilho(get_parent(), pf, cor, 3.0, 0.3)
+		Vfx.faiscas(get_parent(), pf, cor, 36, 2.2)
 	if not _tremeu and tremor > 0.0:
 		_tremeu = true
 		CameraShake3D.shake(get_tree(), tremor, global_position, raio_tremor)
@@ -270,13 +309,15 @@ func _correr() -> void:
 			if not alvos.is_empty() and not (h.dono in alvos):
 				continue
 			var lp := to_local(h.dono.global_position)
-			if -lp.z > d + 0.8 or -lp.z < -0.8 or absf(lp.x) > raio * lerpf(0.6, 1.25, u) + 0.4:
+			if -lp.z > d + 0.8 or -lp.z < -0.8 or absf(lp.x) > raio * esc + 0.4:
 				continue
 			_ja.append(h.dono)
 			h.receber(dano, global_position + global_basis.z * 2.0, true)
 			var pt := h.dono.global_position + Vector3(0, 1.0, 0)
-			Vfx.faiscas(get_parent(), pt, cor, 18, 1.2)
-			Vfx.brilho(get_parent(), pt, cor, 0.8, 0.2)
+			Vfx.faiscas(get_parent(), pt, cor, 30, 1.8)
+			Vfx.brilho(get_parent(), pt, Color(1.0, 0.6, 0.2), 1.0, 0.2)
+			Vfx.explosao_fogo(get_parent(), pt, 0.9)
+			CameraShake3D.shake(get_tree(), 0.25, pt, 30.0)
 	if _t > CORTE_DUR + 0.15:
 		queue_free()
 

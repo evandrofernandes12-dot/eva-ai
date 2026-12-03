@@ -9,6 +9,7 @@ const CENA := preload("res://scenes/ui/CombatHUD.tscn")
 var combat_controller: CombatController
 var seguir: Node                  # some junto com este (o HUD principal, nas cenas e menus)
 var jogo: Node
+var _era_escudo := true
 
 @onready var cluster: Control = $ActionCluster
 @onready var basic_attack_btn: Button = $ActionCluster/BasicAttackBtn
@@ -64,9 +65,18 @@ func _process(_d: float) -> void:
 	var cc := combat_controller
 	var ok := cc != null and is_instance_valid(cc)
 	var escudo := ok and cc.has_shield_equipped()
-	if not escudo and shield_btn.visible:   # trocou para classe sem escudo segurando o botão: solta a guarda
+	var defesa := ok and cc.tem_defesa()   # mago (redoma) e arqueiro (arco à frente) também defendem
+	if not defesa and shield_btn.visible:   # trocou para classe sem defesa segurando o botão: solta a guarda
 		_bloquear(false)
-	shield_btn.visible = escudo
+	shield_btn.visible = defesa
+	if defesa and escudo != _era_escudo:
+		_era_escudo = escudo
+		for c in shield_btn.get_children():
+			if c is SubViewportContainer:
+				(c as Control).visible = escudo   # ícone do escudo só para quem tem escudo
+			elif c is Label:
+				(c as Label).text = "ESCUDO" if escudo else ""
+		shield_btn.text = "" if escudo else "DEFESA"
 	for i in slots.size():
 		var s: SkillButtonSlot = slots[i]
 		var sk: SkillData = cc.skill(i) if ok else null

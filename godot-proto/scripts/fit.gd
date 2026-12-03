@@ -52,10 +52,20 @@ static func to_height(model: Node3D, height: float) -> void:
 	model.position.y -= b.position.y * s
 
 ## Procura uma animação cujo nome contenha uma das palavras (na ordem de preferência).
+static var _anim_cache := {}   # "player|quantas animações|nomes" -> animação achada (aldeões pedem toda hora)
+
 static func find_anim(ap: AnimationPlayer, keys: Array) -> StringName:
 	if ap == null:
 		return &""
 	var names := ap.get_animation_list()
+	var ck := "%d|%d|%s" % [ap.get_instance_id(), names.size(), ",".join(keys)]
+	if _anim_cache.has(ck):
+		return _anim_cache[ck]
+	var achou := _achar_anim(names, keys)
+	_anim_cache[ck] = achou
+	return achou
+
+static func _achar_anim(names: PackedStringArray, keys: Array) -> StringName:
 	for k: String in keys:
 		for n in names:
 			var short := String(n).get_slice("|", String(n).get_slice_count("|") - 1).to_lower()

@@ -29,6 +29,7 @@ func _ready() -> void:
 	model.position.y += 0.05
 	_ap = Fit.find_node_of(model, "AnimationPlayer") as AnimationPlayer
 	_arco = model.find_child("ArcoIK", true, false)
+	Fundir.personagem(model)   # roupas lisas numa malha só (menos chamadas de desenho no tablet)
 	posto = global_position
 	_passeio = posto
 	var tag := Label3D.new()

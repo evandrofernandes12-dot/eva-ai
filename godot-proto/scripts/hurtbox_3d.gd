@@ -81,6 +81,7 @@ func _piscar() -> void:
 		_mat_flash = StandardMaterial3D.new()
 		_mat_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_mat_flash.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_mat_flash.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 		_mat_flash.albedo_color = Color(0.85, 0.75, 0.6)
 	if _malhas.is_empty():
 		for mi in dono.find_children("*", "MeshInstance3D", true, false):

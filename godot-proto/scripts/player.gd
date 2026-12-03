@@ -30,6 +30,7 @@ const GASTO_GOLPE := 6.0
 const RECUPERA := 14.0           # por segundo
 var defendendo := false          # botão DEFESA (ou Q): recebe 1/4 do dano e anda devagar
 var em_guarda := false
+var sem_bolha := false           # mago/arqueiro têm defesa própria (redoma / arco à frente): sem a bolha azul
 var imortal := false             # área de desenvolvedor: não perde vida
 var avanco := 0.0                # velocidade do avanço ao golpear (lanceiro: estocada)
 var _lunge := 0.0
@@ -112,7 +113,7 @@ func _physics_process(delta: float) -> void:
 	elif _busy <= 0.0:
 		energia = minf(max_energia, energia + RECUPERA * delta)
 	var mult := 0.35 if em_guarda else (1.7 if corre else 1.0)
-	_bolha.visible = em_guarda
+	_bolha.visible = em_guarda and not sem_bolha
 	velocity.x = dir.x * speed * mult
 	velocity.z = dir.z * speed * mult
 	if _lunge > 0.0:   # avanço do golpe (estocada do lanceiro)
@@ -177,6 +178,8 @@ func hurt_de(amount: int, origem = null) -> void:
 		else:
 			amount = maxi(1, int(amount * 0.25))
 			bloqueou = true
+			if cc != null:
+				cc.defesa_segurou()
 	if bloqueou:
 		Som.efeito("metal", global_position)
 	else:

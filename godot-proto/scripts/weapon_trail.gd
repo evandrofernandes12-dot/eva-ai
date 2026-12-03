@@ -24,6 +24,7 @@ func _ready() -> void:
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_mat.disable_fog = true   # aditivo: a neblina somada deixava o brilho leitoso de dia
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.vertex_color_use_as_albedo = true
 	_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED

@@ -1,7 +1,7 @@
 // Onda de choque do Terremoto do lanceiro, 100% procedural. PlaneMesh deitado no chão (centro em UV 0,5).
 // progress 0 -> 1: o anel abre do centro até a borda e some; atrás dele ficam fissuras radiais denteadas.
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 shock_color : source_color = vec4(0.95, 0.7, 0.35, 1.0);
