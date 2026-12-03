@@ -1,0 +1,73 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/mage_tick_burst.gd" id="1_burst"]
+[ext_resource type="Shader" path="res://shaders/energy_pillar.gdshader" id="2_pilar"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pilar"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_pilar")
+shader_parameter/pillar_color = Color(0.7, 0.4, 1, 1)
+shader_parameter/emission_strength = 2.6
+shader_parameter/alpha_fade = 0.0
+shader_parameter/beam_count = 18.0
+shader_parameter/rise_speed = 2.2
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pilar"]
+material = SubResource("ShaderMaterial_pilar")
+top_radius = 0.5
+bottom_radius = 0.5
+height = 3.0
+radial_segments = 16
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_faisca"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_faisca"]
+material = SubResource("StandardMaterial3D_faisca")
+size = Vector2(0.1, 0.1)
+
+[sub_resource type="Gradient" id="Gradient_some"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[node name="MageTickBurst" type="Node3D"]
+script = ExtResource("1_burst")
+
+[node name="Coluna" type="Node3D" parent="."]
+
+[node name="Pilar" type="MeshInstance3D" parent="Coluna"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_pilar")
+
+[node name="Faiscas" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+cast_shadow = 0
+emitting = false
+amount = 18
+lifetime = 0.7
+one_shot = true
+explosiveness = 0.85
+mesh = SubResource("QuadMesh_faisca")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.05
+emission_ring_radius = 0.55
+emission_ring_inner_radius = 0.35
+direction = Vector3(0, 1, 0)
+spread = 12.0
+gravity = Vector3(0, 0.5, 0)
+initial_velocity_min = 2.5
+initial_velocity_max = 4.5
+damping_min = 1.5
+damping_max = 2.5
+scale_amount_min = 0.6
+scale_amount_max = 1.2
+color_ramp = SubResource("Gradient_some")

@@ -46,6 +46,8 @@ const SHADER_TERREMOTO := preload("res://shaders/earthquake_ring.gdshader")
 const FADE := 0.4                # s do fade-in/fade-out do círculo do mago
 const ONDA_DUR := 0.6            # s da onda do terremoto (progress 0 -> 1)
 
+const COLUNAS_SORTEADAS := 2     # colunas em lugares aleatórios do círculo a cada tick (além das sob os atingidos)
+const COLUNAS_MAX := 6           # limite por tick (celular)
 var _shader: ShaderMaterial      # círculo do mago ou onda do terremoto (shaders procedurais, sem textura)
 
 func _visual() -> void:
@@ -139,9 +141,10 @@ func _physics_process(delta: float) -> void:
 
 func _acertar() -> void:
 	var centro := global_position
-	if tremor > 0.0:
+	if tremor > 0.0 and not (_tremeu and estilo == "circulo"):   # mago: nos ticks quem treme são as colunas
 		CameraShake3D.shake(get_tree(), tremor * 0.25 if _tremeu else tremor, centro, raio_tremor)
-		_tremeu = true
+	_tremeu = true
+	var pontos: Array = []   # mago: colunas de energia sob os atingidos e em lugares sorteados
 	var ja := []
 	for a in get_overlapping_areas():
 		var h := a as Hurtbox3D
@@ -155,3 +158,14 @@ func _acertar() -> void:
 			continue
 		ja.append(h.dono)
 		h.receber(dano, centro, false)
+		pontos.append(Vector3(h.dono.global_position.x, centro.y, h.dono.global_position.z))
+	if estilo == "circulo" and duracao > 0.0:
+		for i in COLUNAS_SORTEADAS:
+			var a := randf() * TAU
+			var d := sqrt(randf()) * raio * 0.9
+			pontos.append(centro + Vector3(cos(a) * d, 0.0, sin(a) * d))
+		for p: Vector3 in pontos.slice(0, COLUNAS_MAX):
+			var b := MageTickBurst.CENA.instantiate() as MageTickBurst
+			get_parent().add_child(b)
+			b.global_position = p
+			b.play(cor)
