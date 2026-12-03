@@ -30,6 +30,7 @@ const GASTO_GOLPE := 6.0
 const RECUPERA := 14.0           # por segundo
 var defendendo := false          # botão DEFESA (ou Q): recebe 1/4 do dano e anda devagar
 var em_guarda := false
+var imortal := false             # área de desenvolvedor: não perde vida
 var avanco := 0.0                # velocidade do avanço ao golpear (lanceiro: estocada)
 var _lunge := 0.0
 var _def: StringName = &""
@@ -164,7 +165,7 @@ func hurt(amount: int) -> void:
 ## Dano sabendo de onde veio (origem = posição do atacante; null = desconhecida, conta como de frente).
 ## Com escudo em guarda: bloqueia 65% (mais com refino) só de frente; sem escudo (bolha): 75% de qualquer lado.
 func hurt_de(amount: int, origem = null) -> void:
-	if _dead:
+	if _dead or imortal:
 		return
 	var bloqueou := false
 	if em_guarda:

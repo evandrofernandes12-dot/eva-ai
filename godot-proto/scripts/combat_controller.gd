@@ -27,7 +27,8 @@ var _ao_errar: Callable
 var skills: Array = []           # SkillData por slot (slot 0 = habilidade da classe)
 var _cd: Array = []              # cooldown restante por slot
 var _skill_pendente: SkillData   # disparada no anim_trigger_skill (impacto/conjuração)
-var _buff_mult := 1.0            # dano extra dos projéteis enquanto a arma está encantada          # golpe que não acertou nada pela hitbox: o jogo usa a checagem por distância
+var _buff_mult := 1.0
+var sem_recarga := false         # área de desenvolvedor: habilidades sem recarga            # dano extra dos projéteis enquanto a arma está encantada          # golpe que não acertou nada pela hitbox: o jogo usa a checagem por distância
 
 ## Monta a partir do modelo do personagem (armas já presas por Heroi._prender).
 func preparar(modelo: Node3D, a_classe: String, refino_main: int, refino_off: int) -> void:
@@ -196,7 +197,7 @@ func use_skill(slot_index: int) -> float:
 	var s := skill(slot_index)
 	if s == null or cooldown_restante(slot_index) > 0.0 or dono.get("_dead") == true:
 		return 0.0
-	_cd[slot_index] = s.cooldown
+	_cd[slot_index] = 0.0 if sem_recarga else s.cooldown
 	_skill_pendente = s
 	if s.skill_type != SkillData.SkillType.WEAPON_BUFF and jogo != null and jogo.has_method("virar_para_inimigo"):
 		jogo.virar_para_inimigo(maxf(8.0, s.area_radius * 3.0))
@@ -204,7 +205,7 @@ func use_skill(slot_index: int) -> float:
 		dono.tocar_skill(s.animation_name, s.trigger_delay + 0.35)
 	# a biblioteca de animações é compartilhada: o "frame do impacto" é o trigger_delay da habilidade
 	dono.get_tree().create_timer(s.trigger_delay).timeout.connect(anim_trigger_skill)
-	return s.cooldown
+	return 0.01 if sem_recarga else s.cooldown
 
 ## Ataque básico (botão ATACAR do CombatHUD): o mesmo golpe do jogador (player.attack -> main._on_player_attack).
 func trigger_attack() -> void:

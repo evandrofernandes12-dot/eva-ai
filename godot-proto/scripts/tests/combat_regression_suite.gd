@@ -14,6 +14,10 @@ class Alvo extends CharacterBody3D:
 	func hurt(a: int) -> void:
 		hp -= a
 
+signal terminou(linhas: Array, falhas: int)
+
+var sair := true                 # false: roda dentro do jogo (área de desenvolvedor) sem fechar o jogo
+var origem := Vector3.ZERO       # onde o mundo de teste fica (no jogo: bem alto, longe de tudo)
 var _linhas: Array[String] = []
 var _falhas := 0
 var _mundo: Node3D
@@ -22,6 +26,7 @@ func _ready() -> void:
 	_mundo = Node3D.new()
 	_mundo.name = "MundoTeste"
 	add_child(_mundo)
+	_mundo.position = origem
 	_rodar.call_deferred()
 
 func _rodar() -> void:
@@ -38,7 +43,11 @@ func _rodar() -> void:
 		f.store_string("\n".join(_linhas) + "\n")
 		f.close()
 		_log("Relatório salvo em " + ProjectSettings.globalize_path(RELATORIO))
-	get_tree().quit(1 if _falhas > 0 else 0)
+	terminou.emit(_linhas, _falhas)
+	if sair:
+		get_tree().quit(1 if _falhas > 0 else 0)
+	else:
+		queue_free()
 
 func _cabecalho() -> void:
 	_log("=== Regressão do combate · %s · Godot %s ===" % [Time.get_datetime_string_from_system(), Engine.get_version_info().string])
@@ -73,6 +82,7 @@ func _id_da_classe(cl: String) -> String:
 func _heroi(cl: String) -> Array:
 	var dono := Alvo.new()
 	_mundo.add_child(dono)
+	dono.global_position = origem
 	var m := Heroi.montar(_id_da_classe(cl), true, false, {})
 	dono.add_child(m)
 	var cc := CombatController.new()
@@ -139,6 +149,7 @@ func _r003() -> String:
 func _r004() -> String:
 	var atirador := Alvo.new()
 	_mundo.add_child(atirador)
+	atirador.global_position = origem
 	var alvo := Alvo.new()
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -146,8 +157,8 @@ func _r004() -> String:
 	cs.position.y = 1.0
 	alvo.add_child(cs)
 	_mundo.add_child(alvo)
-	alvo.global_position = Vector3(0, 0, -6)
-	var p := Projectile3D.lancar(_mundo, Vector3(0, 1.2, 0), alvo, Projectile3D.Modo.ARROW, 13, null, {"atirador": atirador, "alvos": [alvo]})
+	alvo.global_position = origem + Vector3(0, 0, -6)
+	var p := Projectile3D.lancar(_mundo, origem + Vector3(0, 1.2, 0), alvo, Projectile3D.Modo.ARROW, 13, null, {"atirador": atirador, "alvos": [alvo]})
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		return "não entrou na cena"
 	if p.collision_mask & Hurtbox3D.CAMADA == 0:
@@ -170,15 +181,16 @@ func _r005() -> String:
 	for x: float in [-1.5, 1.5]:
 		var a := Alvo.new()
 		_mundo.add_child(a)
-		a.global_position = Vector3(x, 0, 0)
+		a.global_position = origem + Vector3(x, 0, 0)
 		Hurtbox3D.em(a, 0.45, 1.8)
 		dentro.append(a)
 	var fora := Alvo.new()
 	_mundo.add_child(fora)
-	fora.global_position = Vector3(12, 0, 0)
+	fora.global_position = origem + Vector3(12, 0, 0)
 	Hurtbox3D.em(fora, 0.45, 1.8)
 	var conj := Alvo.new()
 	_mundo.add_child(conj)
+	conj.global_position = origem
 	Hurtbox3D.em(conj, 0.45, 1.8)
 	var z := AoEZone3D.new()
 	z.conjurador = conj
@@ -186,6 +198,7 @@ func _r005() -> String:
 	z.raio = 4.0
 	z.estilo = "corte"
 	_mundo.add_child(z)
+	z.global_position = origem
 	await _quadros(6)
 	for a: Alvo in dentro:
 		if a.hp != 75:
