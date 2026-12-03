@@ -41,52 +41,25 @@ func _ready() -> void:
 	else:
 		_visual()
 
+const SHADER_RUNAS := preload("res://shaders/mage_rune_circle.gdshader")
+const SHADER_TERREMOTO := preload("res://shaders/earthquake_ring.gdshader")
+const FADE := 0.4                # s do fade-in/fade-out do círculo do mago
+const ONDA_DUR := 0.6            # s da onda do terremoto (progress 0 -> 1)
+
+var _shader: ShaderMaterial      # círculo do mago ou onda do terremoto (shaders procedurais, sem textura)
+
 func _visual() -> void:
-	_mat = StandardMaterial3D.new()
-	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mat.albedo_color = Color(cor * 0.7, 0.9)
-	var anel := MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = raio * 0.9
-	tor.outer_radius = raio
-	tor.rings = 32
-	tor.ring_segments = 6
-	tor.material = _mat
-	anel.mesh = tor
-	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	anel.position.y = 0.06
-	add_child(anel)
 	match estilo:
-		"circulo":   # disco translúcido + anel interno girando
-			var disco := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = raio
-			cm.bottom_radius = raio
-			cm.height = 0.02
-			cm.radial_segments = 32
-			var md := _mat.duplicate() as StandardMaterial3D
-			md.albedo_color = Color(cor * 0.35, 0.12)
-			cm.material = md
-			disco.mesh = cm
-			disco.position.y = 0.04
-			disco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(disco)
-			var dentro := MeshInstance3D.new()
-			var t2 := TorusMesh.new()
-			t2.inner_radius = raio * 0.55
-			t2.outer_radius = raio * 0.6
-			t2.rings = 6   # hexágono: parece um selo mágico
-			t2.ring_segments = 4
-			t2.material = _mat
-			dentro.mesh = t2
-			dentro.name = "Selo"
-			dentro.position.y = 0.07
-			add_child(dentro)
-			var p := CPUParticles3D.new()   # faíscas subindo
-			p.amount = 16
+		"circulo":   # Mago (GROUND_AOE): círculo de runas com fade-in/fade-out na duração da zona
+			_plano(SHADER_RUNAS, raio * 2.0)
+			_shader.set_shader_parameter("rune_color", cor)
+			_shader.set_shader_parameter("fade_alpha", 0.0)
+			var tw := create_tween()
+			tw.tween_property(_shader, "shader_parameter/fade_alpha", 1.0, FADE)
+			tw.tween_interval(maxf(0.0, duracao - FADE * 2.0))
+			tw.tween_property(_shader, "shader_parameter/fade_alpha", 0.0, FADE)
+			var p := CPUParticles3D.new()   # faíscas subindo (poucos quads aditivos)
+			p.amount = 12
 			p.lifetime = 1.0
 			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 			p.emission_sphere_radius = raio * 0.8
@@ -95,30 +68,65 @@ func _visual() -> void:
 			p.initial_velocity_max = 0.6
 			var q := QuadMesh.new()
 			q.size = Vector2(0.09, 0.09)
-			var mq := _mat.duplicate() as StandardMaterial3D
+			var mq := StandardMaterial3D.new()
+			mq.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mq.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			mq.albedo_color = cor
 			q.material = mq
 			p.mesh = q
 			p.position.y = 0.3
 			p.scale = Vector3(1, 0.15, 1)
 			add_child(p)
-		"onda", "corte":   # o anel nasce pequeno e abre rápido
+		"onda":   # Lanceiro (RADIAL_SLAM): onda de choque com fissuras; progress 0 -> 1 a partir do impacto
+			_plano(SHADER_TERREMOTO, raio * 2.2)
+			_shader.set_shader_parameter("shock_color", cor)
+			_shader.set_shader_parameter("progress", 0.0)
+			create_tween().tween_property(_shader, "shader_parameter/progress", 1.0, ONDA_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_:   # Guerreiro (corte) e outros: anel aditivo que abre rápido
+			_mat = StandardMaterial3D.new()
+			_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_mat.albedo_color = Color(cor * 0.7, 0.9)
+			var anel := MeshInstance3D.new()
+			var tor := TorusMesh.new()
+			tor.inner_radius = raio * 0.9
+			tor.outer_radius = raio
+			tor.rings = 32
+			tor.ring_segments = 6
+			tor.material = _mat
+			anel.mesh = tor
+			anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			anel.position.y = 0.06
 			anel.scale = Vector3.ONE * 0.2
-			var tw := create_tween()
-			tw.tween_property(anel, "scale", Vector3(1, 3 if estilo == "onda" else 1.5, 1), 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			add_child(anel)
+			create_tween().tween_property(anel, "scale", Vector3(1, 1.5, 1), 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+## Plano deitado 3 cm acima do chão com um dos shaders procedurais.
+func _plano(sh: Shader, lado: float) -> void:
+	_shader = ShaderMaterial.new()
+	_shader.shader = sh
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(lado, lado)
+	pm.material = _shader
+	var mi := MeshInstance3D.new()
+	mi.name = "Chao"
+	mi.mesh = pm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position.y = 0.03
+	add_child(mi)
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	var sel := get_node_or_null("Selo") as Node3D
-	if sel != null:
-		sel.rotation.y += delta * 1.5
 	if duracao <= 0.0:
 		if not _feito and _t > 0.02:   # 1 passo de física para a área ver as hurtboxes
 			_feito = true
 			_acertar()
 		if _mat != null:
 			_mat.albedo_color.a = maxf(0.0, 0.9 - _t * 2.2)
-		if _t > 0.45:
+		if _t > (ONDA_DUR + 0.05 if estilo == "onda" else 0.45):
 			queue_free()
 		return
 	if _t >= _prox_tick and _t > 0.02:
