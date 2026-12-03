@@ -1,11 +1,12 @@
 # Histórico e controle de rotação (não repetir)
 
 ## Controle de rotação
-- proximo_tema_psicanalise: 19  (ver temas-psicanalise.md; os nº 4 a 14, 16 e 18 já foram feitos; os nº 15 e 17 foram pulados)
-- pular_na_rotacao: 15, 17  (nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
+- proximo_tema_psicanalise: 21  (ver temas-psicanalise.md; os nº 4 a 14, 16, 18 e 20 já foram feitos; os nº 15, 17 e 19 foram pulados)
+- pular_na_rotacao: 15, 17, 19  (nº 19 'Falta e desejo' (Lacan): pulado em 04/12 por vir logo após 'O desejo do Outro' (03/12); retomar daqui a algumas semanas. nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
 - proximo_tema_fe: 8            (ver temas-fe.md)
 
 ## Já publicados
+- 2026-12-04 (sexta, comum, sem reel): "Continente e conteúdo" (temas-psicanalise.md nº 20, Bion; nº 19 pulado por ser Lacan logo após 03/12). Pacote (ZIP) entregue na noite de 03/12 para postagem manual.
 - 2026-12-03 (quinta, comum, com reel): "O desejo do Outro" (temas-psicanalise.md nº 18, Lacan; os nº 15 e 17 foram pulados por serem Winnicott, já em 25/11 e 01/12). Pacote (ZIP) entregue na noite de 02/12 para postagem manual.
 - 2026-12-02 (quarta, fé, sem reel): "Gratidão e inveja" (temas-fe.md nº 7, Klein). Pacote (ZIP) entregue na noite de 01/12 para postagem manual. Versículo: Provérbios 14:30 (NVI), 'O coração em paz dá vida ao corpo, mas a inveja apodrece os ossos.' (a NVI diz 'em paz', não 'tranquilo', que é Almeida; conferido por busca em biblestudytools). Salmos 107:1 descartado: edições da NVI variam ('amor' x 'amor leal').
 - 2026-12-01 (terça, comum, com reel): "Brincar e criatividade" (temas-psicanalise.md nº 16; o nº 15 foi pulado por repetir 'Solidão e presença' de 25/11). Pacote (ZIP) entregue na noite de 30/11 para postagem manual.
