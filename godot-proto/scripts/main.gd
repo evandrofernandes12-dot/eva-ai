@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v89"
+const VERSAO := "v90"
 const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
@@ -192,6 +192,7 @@ var _rei_b: Button
 var _fade_r: ColorRect
 var _rei_l: Label
 var _botoes: BotoesAcao
+var hud_combate: CombatHUD        # ATACAR, ESCUDO e 2 habilidades (scenes/ui/CombatHUD.tscn) no lugar dos botões antigos
 var som: Som                     # música, ambientes e efeitos (scripts/som.gd)
 var _status: PainelStatus         # retrato, vida e energia (scripts/painel_status.gd)
 var _menu_b: Array = []        # botões que o MENU mostra/esconde
@@ -358,6 +359,7 @@ func _ready() -> void:
 	_botoes = BotoesAcao.new()   # botões redondos com ícone e animação (scripts/botoes_acao.gd)
 	add_child(_botoes)
 	_botoes.montar(self, $HUD/Atacar, _def_b, _corre_b)
+	_montar_hud_combate()
 	_ent_b = _botao_acao("ENTRAR", -260.0, -440.0, false, 70.0)
 	_ent_b.pressed.connect(_porta)
 	botao_contexto(_ent_b, 1)
@@ -1279,6 +1281,10 @@ func _toque_livre(pos: Vector2) -> bool:
 		var c := b as Control
 		if c.is_visible_in_tree() and c.get_global_rect().grow(6).has_point(pos):
 			return false
+	if hud_combate != null:
+		for c: Control in hud_combate.botoes():
+			if c.is_visible_in_tree() and c.get_global_rect().grow(6).has_point(pos):
+				return false
 	return true
 
 # ---------- pinça (zoom) ----------
@@ -2443,6 +2449,33 @@ func escolher_classe(c: String) -> void:
 	_save()
 
 ## Põe no jogador um dos 16 personagens.
+## HUD de combate novo: esconde ATACAR/DEFESA/HABILIDADE antigos, põe o ícone 3D da arma e do escudo nos
+## botões novos e move o CORRER para a esquerda do cluster.
+func _montar_hud_combate() -> void:
+	hud_combate = CombatHUD.CENA.instantiate() as CombatHUD
+	hud_combate.jogo = self
+	hud_combate.seguir = $HUD
+	add_child(hud_combate)
+	for velho: Control in [$HUD/Atacar, _def_b]:
+		velho.visible = false
+		for c in velho.get_children():   # para de desenhar os ícones 3D escondidos
+			if c is SubViewportContainer:
+				c.queue_free()
+	var atk := hud_combate.basic_attack_btn
+	var esc := hud_combate.shield_btn
+	atk.text = ""
+	esc.text = ""
+	_botoes._vp_arma = _botoes._icone_3d(atk, "", 0.95)
+	_botoes._icone_3d(esc, "res://models/armas/Shield_Heater.glb", 0.7)
+	_botoes._rotulo(atk, "ATACAR")
+	_botoes._rotulo(esc, "ESCUDO")
+	_botoes.atualizar_arma()
+	_botoes._redondo(_corre_b, 110.0, Vector2(-500, -215), Color(0.55, 1.0, 0.45))
+	if not has_node("/root/Telemetria"):   # o autoload não vale para quem atualiza por patch (project.godot da base)
+		var t := TelemetryHUD.new()
+		t.name = "Telemetria"
+		get_tree().root.add_child.call_deferred(t)
+
 ## Liga as armas do modelo atual ao CombatController. Refino (0 a 9) = nível do item equipado / 10:
 ## arma da loja -> mão principal; artefato (ou armadura) -> mão secundária (escudo, arco, orbe/chama).
 func _preparar_combate() -> void:
@@ -2458,6 +2491,8 @@ func _preparar_combate() -> void:
 	var off_id: String = equipado.get("Artefatos", equipado.get("Armaduras", ""))
 	var r_off := WeaponData.refino_de_nivel(int(nivel_item.get(off_id, 0)))
 	combate.preparar(player.model, classe_loja(), r_main, r_off)
+	if hud_combate != null:
+		hud_combate.combat_controller = combate
 
 ## Dano num inimigo pela hurtbox dele (flash, empurrão e, de perto, hitstop); sem hurtbox, hurt direto.
 func ferir(e: Node, dano: int, origem: Vector3, corpo_a_corpo: bool) -> void:
@@ -2483,7 +2518,7 @@ func virar_para_inimigo(alcance: float) -> void:
 func usar_habilidade() -> void:
 	if combate == null or heroi == "" or classe == "":
 		return
-	if not combate.use_skill(0):
+	if combate.use_skill(0) <= 0.0:
 		var s := combate.skill(0)
 		if s != null:
 			say("%s recarregando: %d s" % [s.skill_name, ceili(combate.cooldown_restante(0))], 1.5)

@@ -1,0 +1,63 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="1_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SkillButtonSlot.tscn" id="2_slot"]
+
+[node name="CombatHUD" type="CanvasLayer"]
+layer = 0
+script = ExtResource("1_hud")
+
+[node name="ActionCluster" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -440.0
+offset_top = -440.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="BasicAttackBtn" type="Button" parent="ActionCluster"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 230.0
+offset_right = 420.0
+offset_bottom = 420.0
+focus_mode = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "ATACAR"
+vertical_icon_alignment = 0
+
+[node name="ShieldBtn" type="Button" parent="ActionCluster"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 285.0
+offset_right = 200.0
+offset_bottom = 405.0
+focus_mode = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 15
+text = "ESCUDO"
+
+[node name="Skill0" parent="ActionCluster" instance=ExtResource("2_slot")]
+offset_left = 120.0
+offset_top = 125.0
+offset_right = 240.0
+offset_bottom = 245.0
+slot_index = 0
+
+[node name="Skill1" parent="ActionCluster" instance=ExtResource("2_slot")]
+offset_left = 270.0
+offset_top = 75.0
+offset_right = 390.0
+offset_bottom = 195.0
+slot_index = 1
+cor = Color(0.55, 0.85, 1, 1)

@@ -22,6 +22,10 @@ boot_splash/stretch_mode=4
 boot_splash/image="res://logo.png"
 config/icon="res://icone.png"
 
+[autoload]
+
+Telemetria="*res://scripts/debug/telemetry_hud.gd"
+
 [display]
 
 window/size/viewport_width=1280

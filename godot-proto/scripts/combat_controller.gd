@@ -130,8 +130,11 @@ func _instancia(modelo: Node3D, d: WeaponData) -> WeaponInstance:
 func tem_escudo() -> bool:
 	return secundaria != null and is_instance_valid(secundaria) and secundaria.data != null and secundaria.data.attack_type == WeaponData.AttackType.SHIELD
 
-## Postura de bloqueio: com escudo, liga o brilho defensivo e o bloqueio frontal.
+## Postura de bloqueio: com escudo, liga o brilho defensivo e o bloqueio frontal (o jogador também entra
+## em guarda: anda devagar e o player.gd passa a reduzir o dano de frente).
 func set_blocking(active: bool) -> void:
+	if dono != null and dono.get("defendendo") != null and bool(dono.defendendo) != active:
+		dono.defendendo = active
 	var antes := blocking
 	blocking = active and tem_escudo()
 	if blocking != antes and tem_escudo():
@@ -188,11 +191,11 @@ func skill(slot: int) -> SkillData:
 func cooldown_restante(slot: int) -> float:
 	return float(_cd[slot]) if slot >= 0 and slot < _cd.size() else 0.0
 
-## Usa a habilidade do slot. Devolve false se não existe ou ainda está recarregando.
-func use_skill(slot_index: int) -> bool:
+## Usa a habilidade do slot. Devolve a recarga (s) se foi usada, ou 0.0 se não existe / ainda recarrega.
+func use_skill(slot_index: int) -> float:
 	var s := skill(slot_index)
 	if s == null or cooldown_restante(slot_index) > 0.0 or dono.get("_dead") == true:
-		return false
+		return 0.0
 	_cd[slot_index] = s.cooldown
 	_skill_pendente = s
 	if s.skill_type != SkillData.SkillType.WEAPON_BUFF and jogo != null and jogo.has_method("virar_para_inimigo"):
@@ -201,7 +204,16 @@ func use_skill(slot_index: int) -> bool:
 		dono.tocar_skill(s.animation_name, s.trigger_delay + 0.35)
 	# a biblioteca de animações é compartilhada: o "frame do impacto" é o trigger_delay da habilidade
 	dono.get_tree().create_timer(s.trigger_delay).timeout.connect(anim_trigger_skill)
-	return true
+	return s.cooldown
+
+## Ataque básico (botão ATACAR do CombatHUD): o mesmo golpe do jogador (player.attack -> main._on_player_attack).
+func trigger_attack() -> void:
+	if dono != null and dono.has_method("attack"):
+		dono.attack()
+
+## Tem escudo na mão secundária? (o botão ESCUDO só aparece nesse caso)
+func has_shield_equipped() -> bool:
+	return tem_escudo()
 
 ## Efeito da habilidade no instante do impacto no chão / conjuração (Call Method Track da animação).
 func anim_trigger_skill() -> void:
