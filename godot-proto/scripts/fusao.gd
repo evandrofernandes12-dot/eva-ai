@@ -23,6 +23,10 @@ var _asas: Array = []
 var _pecas: Array = []
 var _mats := {}                # MeshInstance3D -> material_override de antes
 var _aura: Array = []
+var _vis := {}                 # MeshInstance3D -> visible de antes (armadura de malha esconde o corpo)
+
+## Armaduras de malha inteira (feitas a partir da arte), com pele nos ossos do herói (bake: models/fusao/).
+const PELE := {"arqueiro": "lobo"}
 
 ## Cor da luz da fusão por classe.
 const AURA := {"lanceiro": Color(0.75, 0.85, 1.0), "arqueiro": Color(0.55, 0.5, 0.9), "guerreiro": Color(1.0, 0.82, 0.35), "mago": Color(1.0, 0.45, 0.1)}
@@ -129,14 +133,29 @@ func _vestir() -> void:
 	var sk := Fit.find_node_of(_modelo, "Skeleton3D") as Skeleton3D
 	if sk == null:
 		return
-	_asas = ARM.heroi(sk, j.classe)
-	_pecas = ARM.pecas.duplicate()
-	var m := ARM.mat_corpo(j.classe)
 	_mats.clear()
-	for ch in sk.get_children():   # o corpo inteiro vira metal (roupa, mãos e rosto ficam por baixo da armadura)
-		if ch is MeshInstance3D:
-			_mats[ch] = (ch as MeshInstance3D).material_override
-			(ch as MeshInstance3D).material_override = m
+	_vis.clear()
+	if PELE.has(j.classe):
+		var nome: String = PELE[j.classe]
+		for ch in sk.get_children():   # a armadura cobre tudo: esconde o corpo e as roupas
+			if ch is MeshInstance3D:
+				_vis[ch] = (ch as MeshInstance3D).visible
+				(ch as MeshInstance3D).visible = false
+		var mi := MeshInstance3D.new()
+		mi.name = "ArmaduraFusao"
+		mi.mesh = load("res://models/fusao/%s_pele.res" % nome)
+		mi.skin = load("res://models/fusao/%s_skin.tres" % nome)
+		sk.add_child(mi)
+		mi.skeleton = mi.get_path_to(sk)
+		_pecas = [mi]
+	else:
+		_asas = ARM.heroi(sk, j.classe)
+		_pecas = ARM.pecas.duplicate()
+		var m := ARM.mat_corpo(j.classe)
+		for ch in sk.get_children():   # o corpo inteiro vira metal (roupa, mãos e rosto ficam por baixo da armadura)
+			if ch is MeshInstance3D:
+				_mats[ch] = (ch as MeshInstance3D).material_override
+				(ch as MeshInstance3D).material_override = m
 	var luz := OmniLight3D.new()   # aura da fusão
 	luz.light_color = cor()
 	luz.light_energy = 1.4
@@ -159,6 +178,10 @@ func _desvestir() -> void:
 		if is_instance_valid(mi):
 			(mi as MeshInstance3D).material_override = _mats[mi]
 	_mats.clear()
+	for mi in _vis:
+		if is_instance_valid(mi):
+			(mi as MeshInstance3D).visible = _vis[mi]
+	_vis.clear()
 	for n in _aura:
 		if is_instance_valid(n):
 			n.queue_free()
