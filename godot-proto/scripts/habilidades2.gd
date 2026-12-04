@@ -274,14 +274,18 @@ static func _chuva_flechas(cc: CombatController, s: SkillData, dano: int) -> voi
 	var pd: Variant = cc.ponto_disparo()
 	if pd != null:
 		de = pd
-	# flecha brilhante sobe
+	# flecha brilhante sai do arco na direção da mira (para o céu, MIRA_CHUVA graus)
+	var ang := deg_to_rad(CombatController.MIRA_CHUVA)
+	var dir := (cc._frente() * cos(ang) + Vector3.UP * sin(ang)).normalized()
 	var sobe := _flecha(s.buff_color)
 	pai.add_child(sobe)
 	sobe.global_position = de
-	sobe.rotation.x = PI   # ponta para cima
+	sobe.global_basis = Basis(Quaternion(Vector3.DOWN, dir)).scaled(Vector3.ONE * FLECHA_ESCALA)   # ponta (-Y) para onde voa
 	var tw := sobe.create_tween()
-	tw.tween_property(sobe, "global_position", de + Vector3(0, 14, 0), 0.3)
+	tw.tween_property(sobe, "global_position", de + dir * 22.0, 0.4).set_ease(Tween.EASE_IN)
 	tw.tween_callback(sobe.queue_free)
+	Vfx.brilho(pai, de, s.buff_color, 0.9, 0.2)
+	Vfx.faiscas(pai, de, s.buff_color, 14, 1.0)
 	Som.efeito("flecha", de)
 	_marca(pai, c, s.area_radius, s.buff_color, 0.3 + s.duration + 0.3)
 	# chuva: um nó que vive `duration` segundos e solta flechas

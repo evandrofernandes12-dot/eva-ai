@@ -259,8 +259,8 @@ func use_skill(slot_index: int) -> float:
 		dono.tocar_skill(s.animation_name, s.trigger_delay + 0.35)
 	if classe == "arqueiro":
 		var ik := _arco_ik()
-		if ik != null:
-			ik.disparar()
+		if ik != null:   # Chuva de Flechas: mira para o céu
+			ik.disparar(MIRA_CHUVA if s.skill_type == SkillData.SkillType.ARROW_RAIN else 0.0)
 	# a biblioteca de animações é compartilhada: o "frame do impacto" é o trigger_delay da habilidade
 	dono.get_tree().create_timer(s.trigger_delay).timeout.connect(anim_trigger_skill)
 	return 0.01 if sem_recarga else s.cooldown
@@ -314,6 +314,7 @@ func anim_trigger_skill() -> void:
 			HAB2.usar(self, s, dano)
 
 # ---------- arqueiro: uma flecha de fogo sai do arco e se divide em várias flechas grandes ----------
+const MIRA_CHUVA := 70.0          # graus para cima: o arqueiro atira a flecha da Chuva de Flechas para o céu
 const DIVIDE_EM := 6              # flechas grandes depois da divisão
 const DIVIDE_DIST := 7.0          # m que a flecha-mãe voa antes de se dividir
 const DIVIDE_TEMPO := 0.3         # s até a divisão

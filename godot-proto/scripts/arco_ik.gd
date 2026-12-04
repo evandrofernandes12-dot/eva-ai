@@ -14,6 +14,7 @@ const DEFESA_ABRE := 0.24                    # defesa: meia distância entre as 
 const DEFESA_VEL := 7.0                      # rapidez para entrar/sair da pose de defesa
 
 var arco: Node3D          # modelo do arco (top_level, posicionado aqui a cada quadro)
+var mira_cima := 0.0      # rad: quanto a mira sobe (flecha para o céu)
 var defesa := false       # botão DEFESA: segura o arco deitado com as duas mãos à frente do peito
 var _d := 0.0             # quanto está na pose de defesa (0..1)
 var flecha: Node3D        # flecha encaixada na corda durante a puxada
@@ -24,8 +25,10 @@ var _esq := Vector3.RIGHT # eixos do esqueleto (pose de descanso): esquerda, cim
 var _cima := Vector3.UP
 var _frente := Vector3.BACK
 
-func disparar() -> void:
+## inclina_graus: mira para cima (0 = reto para a frente; Chuva de Flechas: MIRA_CHUVA do combat_controller).
+func disparar(inclina_graus := 0.0) -> void:
 	_t = 0.1 if (_t > 0.1 and _t < FIM) else 0.0   # já mirando: só puxa de novo
+	mira_cima = deg_to_rad(inclina_graus)
 
 func _process(delta: float) -> void:
 	_t = minf(_t + delta, FIM)
@@ -54,14 +57,19 @@ func _process_modification() -> void:
 		return
 	var w := smoothstep(0.0, 0.12, _t) * (1.0 - smoothstep(0.55, FIM, _t))   # quanto está mirando
 	var puxa := smoothstep(0.1, SOLTA - 0.02, _t)
+	var inc := mira_cima * w
+	var fm := (_frente * cos(inc) + _cima * sin(inc)).normalized()   # direção da mira (sobe com mira_cima)
 	if w > 0.001:
 		_girar(sk, _i.spine_01, -GIRO_TRONCO * 0.5 * w)
 		_girar(sk, _i.spine_03, -GIRO_TRONCO * 0.5 * w)
 		_girar(sk, _i.head, GIRO_TRONCO * 0.8 * w)   # a cabeça continua olhando o alvo
+		if inc > 0.01:   # mirando para o céu: tronco inclina para trás e a cabeça olha para cima
+			_inclinar(sk, _i.spine_03, -inc * 0.25)
+			_inclinar(sk, _i.head, -inc * 0.45)
 	# braço esquerdo sempre guiado: descansando, cotovelo dobrado e arco em pé ao lado do corpo; mirando, braço esticado
 	var o_e := sk.get_bone_global_pose(_i.upperarm_l).origin
 	var l_e := _comp(sk, "upperarm_l", "lowerarm_l") + _comp(sk, "lowerarm_l", "hand_l")
-	var alvo_e := o_e + _frente * l_e * 0.97 + _cima * l_e * 0.04
+	var alvo_e := o_e + fm * l_e * 0.97 + _cima * l_e * 0.04
 	var descanso := o_e - _cima * l_e * DESCANSO.y + _frente * l_e * DESCANSO.z + _esq * l_e * DESCANSO.x
 	var alvo_mao_e := descanso.lerp(alvo_e, w)
 	var polo_e := (-_cima - _frente * 0.7 + _esq * 0.25).lerp(-_cima + _esq * 0.3, w)
@@ -78,12 +86,19 @@ func _process_modification() -> void:
 		_ik(sk, "upperarm_r", "lowerarm_r", "hand_r", mao.lerp(centro - _esq * l_e * DEFESA_ABRE, d), -_cima - _esq * 0.7)
 	if w > 0.001:
 		var cabeca := sk.get_bone_global_pose(_i.head).origin
-		var corda := alvo_e - _frente * l_e * 0.2
+		var corda := alvo_e - fm * l_e * 0.2
 		var queixo := cabeca + _frente * l_e * 0.12 - _esq * l_e * 0.08 - _cima * l_e * 0.02
 		var mao_d := sk.get_bone_global_pose(_i.hand_r).origin
 		var alvo_d := corda.lerp(queixo, puxa)
 		_ik(sk, "upperarm_r", "lowerarm_r", "hand_r", mao_d.lerp(alvo_d, w), -_esq - _frente * 0.4 + _cima * 0.3)
 	_posicionar(sk, w, puxa)
+
+## Inclina o osso para trás/para a frente (gira em volta do eixo esquerda-direita).
+func _inclinar(sk: Skeleton3D, osso: int, ang: float) -> void:
+	var g := sk.get_bone_global_pose(osso)
+	g.basis = Basis(_esq, ang) * g.basis
+	sk.set_bone_global_pose(osso, g)
+	sk.force_update_bone_child_transform(osso)
 
 func _comp(sk: Skeleton3D, a: String, b: String) -> float:
 	return sk.get_bone_global_pose(_i[a]).origin.distance_to(sk.get_bone_global_pose(_i[b]).origin)
