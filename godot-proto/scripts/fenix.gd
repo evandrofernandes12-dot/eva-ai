@@ -29,6 +29,8 @@ var _asas: Array = []     # [pivô, lado]
 var _cauda: Node3D
 var _corpo: Node3D
 var _anim: AnimationPlayer
+var _modelo: Node3D          # o .glb (null no corpo de código)
+var _armadura: Node3D        # armadura do lendário (nível 100), scripts/armaduras.gd
 
 func _ready() -> void:
 	_corpo = Node3D.new()
@@ -38,6 +40,7 @@ func _ready() -> void:
 		giro.rotation.y = PI   # o .glb olha para +Z
 		_corpo.add_child(giro)
 		var m: Node3D = load("res://models/pets/fenix.glb").instantiate()
+		_modelo = m
 		giro.add_child(m)
 		var bb := Fit.bounds(m)
 		var s := 2.4 / maxf(bb.size.x, bb.size.z)   # inclui a cauda longa
@@ -216,6 +219,7 @@ func _virar(dir: Vector3) -> void:
 ## Filhote: pequena, no ombro do mago; nível 10: voa (pequena); nível 20: começa a atacar.
 func aplicar_nivel() -> void:
 	_corpo.scale = Vector3.ONE * _escala()
+	_vestir_lendario()
 
 func _process(delta: float) -> void:
 	if not vitrine and (dono == null or not is_instance_valid(dono)):
@@ -287,3 +291,13 @@ func _process(delta: float) -> void:
 				estado = "paira"
 			else:
 				global_position += to2.normalized() * minf(to2.length(), 18.0 * delta)
+
+const ARMADURAS := preload("res://scripts/armaduras.gd")
+
+## Nível 100 (lendário): veste as penas de metal douradas e a coroa de chamas com rubi; abaixo disso, tira.
+func _vestir_lendario() -> void:
+	if nivel >= 100 and _armadura == null and is_inside_tree():
+		_armadura = ARMADURAS.pet("fenix", _corpo, _modelo)
+	elif nivel < 100 and _armadura != null:
+		ARMADURAS.tirar(_armadura)
+		_armadura = null

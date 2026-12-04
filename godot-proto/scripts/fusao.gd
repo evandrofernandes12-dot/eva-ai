@@ -1,0 +1,188 @@
+extends Node
+## FUSÃO do herói com o pet lendário (os dois no nível 100), durante uma caçada do Rei.
+## O pet voa para dentro do herói numa espiral de luz e vira armadura (scripts/armaduras.gd):
+## lanceiro + urso = prata com capacete de urso; arqueiro + lobo = negra com capacete de lobo;
+## guerreiro + cavalo alado = branca e dourada com asas; mago + fênix = de fogo com asas e penas douradas.
+## Fundidos, os golpes ficam FORCA vezes mais fortes (main._recalc). Dura até a fera da caçada cair
+## (ou DURA_TESTE segundos no teste da área DEV, sem missão). O botão FUNDIR fica em botoes_acao.gd.
+
+const FORCA := 10              # multiplicador de dano enquanto fundidos
+const DURA_TESTE := 60.0       # segundos de fusão no teste sem missão (MENU > DEV > Pet)
+const VOO := 0.75              # segundos do pet voando para dentro do herói
+const ARM := preload("res://scripts/armaduras.gd")
+const NOME := {"cavalo": "cavalo alado", "urso": "urso", "lobo": "lobo", "fenix": "fênix"}
+
+var j: Node                    # main.gd
+var ativa := false
+var livre := false             # área DEV: pode fundir sem caçada do Rei
+var resta := -1.0              # segundos que faltam (< 0: até a fera cair)
+var _transf := false
+var _t := 0.0
+var _modelo: Node3D
+var _asas: Array = []
+var _pecas: Array = []
+var _mats := {}                # MeshInstance3D -> material_override de antes
+var _aura: Array = []
+
+## Cor da luz da fusão por classe.
+const AURA := {"lanceiro": Color(0.75, 0.85, 1.0), "arqueiro": Color(0.55, 0.5, 0.9), "guerreiro": Color(1.0, 0.82, 0.35), "mago": Color(1.0, 0.45, 0.1)}
+
+func cor() -> Color:
+	return AURA.get(j.classe, Color(1.0, 0.82, 0.35))
+
+static func fera_viva(jogo: Node) -> bool:
+	var f = jogo._fera
+	return f != null and is_instance_valid(f) and not f._dead
+
+## Herói e pet lendários (o botão aparece numa caçada, ou sempre no teste DEV).
+func lendarios() -> bool:
+	return j.classe != "" and j.pet_obtido and j.pet_nivel >= 100 and j.nivel_jog >= 100
+
+func mostrar_botao() -> bool:
+	return ativa or (lendarios() and (livre or fera_viva(j)))
+
+## "" se pode fundir agora; senão, o motivo.
+func motivo() -> String:
+	if j.classe == "" or not j.pet_obtido:
+		return "Você ainda não tem um pet."
+	if j.pet_nivel < 100:
+		return "Seu pet precisa chegar ao nível 100 (lendário)."
+	if j.nivel_jog < 100:
+		return "Você precisa chegar ao nível 100 (lendário)."
+	if not livre and not fera_viva(j):
+		return "A fusão só acontece numa caçada do Rei, enquanto a fera estiver viva."
+	if j.pet == null or not is_instance_valid(j.pet):
+		return "Seu pet não está por perto."
+	return ""
+
+## Botão FUNDIR: funde; já fundido, separa.
+func botao() -> void:
+	if _transf:
+		return
+	if ativa:
+		separar("Vocês se separaram.")
+		return
+	var m := motivo()
+	if m != "":
+		j.say(m, 3.5)
+		return
+	fundir()
+
+func fundir() -> void:
+	_transf = true
+	var p: Node3D = j.player
+	var pet: Node3D = j.pet
+	var c := cor()
+	var alvo := p.global_position + Vector3(0, 1.2, 0)
+	pet.set_process(false)
+	var tw := pet.create_tween()   # o pet voa para dentro do herói, encolhendo
+	tw.tween_property(pet, "global_position", alvo, VOO).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(pet, "scale", Vector3.ONE * 0.15, VOO)
+	var orb := Vfx.orbes(0.9, c, 48)   # espiral de luz subindo em volta do herói
+	p.add_child(orb)
+	orb.position.y = 0.1
+	orb.emitting = true
+	get_tree().create_timer(2.5).timeout.connect(orb.queue_free)
+	Vfx.brilho(j, alvo, c, 1.4, VOO)
+	Som.efeito("magia", alvo)
+	await get_tree().create_timer(VOO).timeout
+	if not is_instance_valid(p):
+		_transf = false
+		return
+	if is_instance_valid(pet):
+		pet.visible = false
+		pet.scale = Vector3.ONE
+	_vestir()
+	alvo = p.global_position + Vector3(0, 1.2, 0)
+	Vfx.brilho(j, alvo, c.lerp(Color.WHITE, 0.4), 3.2, 0.55)
+	Vfx.faiscas(j, alvo, c, 48, 2.2)
+	if j.classe == "mago":
+		Vfx.explosao_fogo(j, p.global_position + Vector3(0, 0.5, 0), 2.5)
+	CameraShake3D.shake(get_tree(), 0.6, alvo, 60.0)
+	Som.efeito("trovao", alvo, -6.0)
+	ativa = true
+	_transf = false
+	resta = -1.0 if fera_viva(j) else DURA_TESTE
+	j._recalc()
+	j.say("FUSÃO LENDÁRIA! Você e seu %s agora são um só: golpes %dx mais fortes!" % [NOME.get(j._pet_tipo, "pet"), FORCA], 5.0)
+
+func separar(msg := "") -> void:
+	if not ativa:
+		return
+	ativa = false
+	_desvestir()
+	var p: Node3D = j.player
+	var pet: Node3D = j.pet
+	var pos := p.global_position + Vector3(0, 1.0, 0)
+	if pet != null and is_instance_valid(pet):
+		pet.visible = true
+		pet.set_process(true)
+		pet.global_position = p.global_position + p.global_transform.basis.x * 1.6 + Vector3(0, 3.0 if j._pet_tipo == "fenix" else 0.0, 0)
+	Vfx.brilho(j, pos, cor(), 2.0, 0.4)
+	Vfx.faiscas(j, pos, cor(), 24, 1.4)
+	j._recalc()
+	if msg != "":
+		j.say(msg, 4.0)
+
+func _vestir() -> void:
+	_modelo = j.player.model
+	var sk := Fit.find_node_of(_modelo, "Skeleton3D") as Skeleton3D
+	if sk == null:
+		return
+	_asas = ARM.heroi(sk, j.classe)
+	_pecas = ARM.pecas.duplicate()
+	var m := ARM.mat_corpo(j.classe)
+	_mats.clear()
+	for ch in sk.get_children():   # o corpo inteiro vira metal (roupa, mãos e rosto ficam por baixo da armadura)
+		if ch is MeshInstance3D:
+			_mats[ch] = (ch as MeshInstance3D).material_override
+			(ch as MeshInstance3D).material_override = m
+	var luz := OmniLight3D.new()   # aura da fusão
+	luz.light_color = cor()
+	luz.light_energy = 1.4
+	luz.omni_range = 5.0
+	luz.position = Vector3(0, 1.4, 0)
+	j.player.add_child(luz)
+	var orb := Vfx.orbes(0.7, cor(), 20)
+	orb.position.y = 0.1
+	j.player.add_child(orb)
+	orb.emitting = true
+	_aura = [luz, orb]
+
+func _desvestir() -> void:
+	for n in _pecas:
+		if is_instance_valid(n):
+			n.queue_free()
+	_pecas.clear()
+	_asas.clear()
+	for mi in _mats:
+		if is_instance_valid(mi):
+			(mi as MeshInstance3D).material_override = _mats[mi]
+	_mats.clear()
+	for n in _aura:
+		if is_instance_valid(n):
+			n.queue_free()
+	_aura.clear()
+
+func _process(delta: float) -> void:
+	if not ativa or j == null:
+		return
+	_t += delta
+	if j.player.model != _modelo:   # trocou de roupa/arma: veste de novo
+		_desvestir()
+		_vestir()
+	if j.pet != null and is_instance_valid(j.pet) and j.pet.visible:   # pet recriado: continua dentro do herói
+		j.pet.visible = false
+		j.pet.set_process(false)
+	for a in _asas:   # as asas batem devagar
+		if is_instance_valid(a):
+			var s: float = a.get_meta("lado", 1.0)
+			(a as Node3D).rotation.y = (-0.35 + 0.22 * sin(_t * 2.4)) * s
+	if j.player.hp <= 0:
+		separar("A fusão se desfez.")
+	elif resta >= 0.0:
+		resta -= delta
+		if resta <= 0.0:
+			separar("O tempo da fusão acabou.")
+	elif not fera_viva(j):
+		separar("A fera caiu! A fusão terminou — volte ao Rei.")

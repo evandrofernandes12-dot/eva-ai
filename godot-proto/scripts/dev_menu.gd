@@ -142,6 +142,8 @@ static func pet(j: Node) -> void:
 	for n: int in [1, 10, 20, 50, 100]:
 		var nn := n
 		rows.append({"t": "Pet no nível %d" % n, "off": not j.pet_obtido, "cb": func(): _pet_nivel(j, nn)})
+	rows.append({"t": "Fusão: herói e pet no nível 100", "off": not j.pet_obtido, "cb": func(): _pet_nivel(j, 100); _nivel(j, Niveis.MAX); pet(j)})
+	rows.append({"t": "Fusão sem missão (teste, %d s): %s" % [int(j.fusao.DURA_TESTE), _s(j.fusao.livre)], "cb": func(): j.fusao.livre = not j.fusao.livre; pet(j)})
 	j._abrir("Pet", "Pet: %s · nível %d" % ["sim" if j.pet_obtido else "não", j.pet_nivel] + ("" if j.classe != "" else "\nEscolha uma classe primeiro (cada classe tem o seu pet)."), rows)
 
 static func _pet_nivel(j: Node, n: int) -> void:

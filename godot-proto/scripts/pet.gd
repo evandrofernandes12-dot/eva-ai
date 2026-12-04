@@ -34,6 +34,8 @@ var _asas: Array = []     # [pivô, lado]
 var _corpo: Node3D
 var _cauda: Node3D
 var _anim: AnimationPlayer
+var _modelo: Node3D          # o .glb (null no corpo de código)
+var _armadura: Node3D        # armadura do lendário (nível 100), scripts/armaduras.gd
 var _velocidade := 6.5
 var _golpe := 0.0          # tempo restante da animação de ataque
 var _ataque: StringName = &""   # animação de ataque do modelo (urso: levanta nas patas de trás e dá a patada)
@@ -179,6 +181,7 @@ func _ready() -> void:
 	var caminho := "res://models/pets/%s.glb" % tipo
 	if ResourceLoader.exists(caminho):   # modelo .glb (feito no Blender por scripts/pets/fazer_pets.py)
 		var m: Node3D = load(caminho).instantiate()
+		_modelo = m
 		_corpo.add_child(m)
 		m.rotation.y = GIRO.get(tipo, PI)   # os pets olham para -Z
 		Fit.to_height(m, {"cavalo": 2.0, "urso": 1.45, "lobo": 1.6}.get(tipo, 1.0))
@@ -225,6 +228,7 @@ func _ready() -> void:
 ## Filhote: pequeno, o cavalo ainda sem asas; nível 10: ataca (cavalo ganha as asas); nível 20: o cavalo voa.
 func aplicar_nivel() -> void:
 	_corpo.scale = Vector3.ONE * _escala()
+	_vestir_lendario()
 	for a in _asas:
 		(a[0] as Node3D).visible = nivel >= 10
 	_voa = tipo == "cavalo" and nivel >= 20
@@ -511,3 +515,13 @@ func _animar(delta: float) -> void:
 		_corpo.rotation.x = -0.05 - anda * 0.08
 	else:
 		_corpo.position.y = absf(sin(_ciclo)) * 0.03 * anda
+
+const ARMADURAS := preload("res://scripts/armaduras.gd")
+
+## Nível 100 (lendário): veste a armadura; abaixo disso, tira.
+func _vestir_lendario() -> void:
+	if nivel >= 100 and _armadura == null and is_inside_tree():
+		_armadura = ARMADURAS.pet(tipo, _corpo, _modelo)
+	elif nivel < 100 and _armadura != null:
+		ARMADURAS.tirar(_armadura)
+		_armadura = null

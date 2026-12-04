@@ -11,6 +11,8 @@ var _correr: Button
 var _hab: Button                 # HABILIDADE da classe (fica escuro com os segundos enquanto recarrega)
 var _hab_l: Label
 var _hab_cd: Label
+var _fundir: Button              # FUNDIR com o pet lendário (scripts/fusao.gd): só aparece na caçada do Rei
+var _fundir_l: Label
 var _vp_arma: SubViewport
 var _arma: Node3D
 var _id_arma := ""
@@ -62,7 +64,28 @@ func montar(j: Node, atacar: Button, defesa: Button, correr: Button) -> void:
 	_hab_cd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hab.add_child(_hab_cd)
 	_hab.pressed.connect(func(): jogo.usar_habilidade())
-	for b: Button in [_atacar, _defesa, _correr, _hab]:
+	_fundir = Button.new()
+	_fundir.name = "Fundir"
+	_fundir.focus_mode = Control.FOCUS_NONE
+	_fundir.anchor_left = _atacar.anchor_left
+	_fundir.anchor_right = _atacar.anchor_right
+	_fundir.anchor_top = _atacar.anchor_top
+	_fundir.anchor_bottom = _atacar.anchor_bottom
+	_atacar.get_parent().add_child(_fundir)
+	_redondo(_fundir, 135.0, Vector2(-175, -560), Color(1.0, 0.82, 0.3))
+	_fundir_l = Label.new()
+	_fundir_l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fundir_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fundir_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_fundir_l.add_theme_font_size_override("font_size", 24)
+	_fundir_l.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
+	_fundir_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_fundir_l.add_theme_constant_override("outline_size", 8)
+	_fundir_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fundir.add_child(_fundir_l)
+	_fundir.visible = false
+	_fundir.pressed.connect(func(): jogo.fusao.botao())
+	for b: Button in [_atacar, _defesa, _correr, _hab, _fundir]:
 		b.button_down.connect(_pular.bind(b, 0.82))
 		b.button_up.connect(_pular.bind(b, 1.0))
 	atualizar_arma()
@@ -222,6 +245,17 @@ func _process(delta: float) -> void:
 			_hab.modulate = Color(0.55, 0.55, 0.6) if falta > 0.0 else Color(1, 1, 1).lerp(Color(1.0, 0.75, 0.4), 0.2 + 0.2 * sin(_t * 4.0))
 			if _hab_l != null:
 				_hab_l.text = sk.skill_name.to_upper()
+	if _fundir != null:
+		var fu = jogo.fusao
+		_fundir.visible = fu != null and _atacar.visible and fu.mostrar_botao()
+		if _fundir.visible:
+			if fu.ativa:
+				_fundir_l.text = "SEPARAR" + ("\n%d s" % ceili(fu.resta) if fu.resta >= 0.0 else "")
+				_fundir.modulate = Color(1, 1, 1).lerp(fu.cor(), 0.3 + 0.2 * sin(_t * 3.0))
+			else:
+				_fundir_l.text = "FUNDIR"
+				_fundir.modulate = Color(1, 1, 1).lerp(Color(1.0, 0.8, 0.3), 0.35 + 0.3 * sin(_t * 5.0))
+				_fundir.scale = Vector2.ONE * (1.0 + 0.05 * sin(_t * 5.0))
 	if _arma != null and is_instance_valid(_arma):
 		_arma.position.y = sin(_t * 2.0) * 0.04   # flutua de leve
 	for b: Button in [_defesa, _correr]:   # ligado: o botão pulsa

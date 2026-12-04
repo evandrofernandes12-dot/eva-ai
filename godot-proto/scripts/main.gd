@@ -204,6 +204,8 @@ var _trans := false
 var _cam_antes := 0
 var pet: Node3D                  # pet da classe (cavalo alado, urso, lobo ou fênix)
 var _pet_tipo := ""
+const FUSAO := preload("res://scripts/fusao.gd")
+var fusao: Node                  # fusão herói + pet lendário (scripts/fusao.gd)
 var _interiores := {}
 var rei_q := 0                   # próxima missão do Rei
 var rei_extra := {}              # missão gerada depois das fixas (sem fim: caçadas, inimigos, entregas, níveis)
@@ -357,6 +359,9 @@ func _ready() -> void:
 	_def_b.toggled.connect(func(v): player.defendendo = v)
 	_corre_b = _botao_acao("CORRER", -400.0, -130.0, true)
 	_corre_b.toggled.connect(func(v): player.correndo = v)
+	fusao = FUSAO.new()
+	fusao.j = self
+	add_child(fusao)
 	_botoes = BotoesAcao.new()   # botões redondos com ícone e animação (scripts/botoes_acao.gd)
 	add_child(_botoes)
 	_botoes.montar(self, $HUD/Atacar, _def_b, _corre_b)
@@ -998,6 +1003,8 @@ func _recalc() -> void:
 		player.avanco = CLASSES[classe].get("avanco", 0.0)
 	var b := _bonus_loja()
 	player.damage += int(b.get("dano", 0))
+	if fusao != null and fusao.ativa:   # fundido com o pet lendário: golpes 10x mais fortes
+		player.damage *= FUSAO.FORCA
 	player.max_energia = 100.0 + float(b.get("energia", 0))
 	player.energia = minf(player.energia, player.max_energia)
 	player.max_hp = base + 5 * _lvl("vida") + 4 * (nivel_jog - 1) + int(b.get("vida", 0))
@@ -1829,6 +1836,8 @@ func _aceitar_rei() -> void:
 	if q.tipo == "caca":
 		_soltar_fera(q)
 		say("A fera está marcada no MAPA (canto da tela).", 5.0)
+		if fusao != null and fusao.lendarios():
+			say("Você e seu pet são LENDÁRIOS: nesta caçada podem se FUNDIR (botão FUNDIR)!", 6.0)
 	_fechar()
 	say("Missão do Rei aceita!", 3.0)
 	_save()
