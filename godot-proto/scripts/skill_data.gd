@@ -3,7 +3,7 @@ class_name SkillData
 ## Habilidade especial (botão HABILIDADE). O efeito sai no instante do impacto/conjuração (anim_trigger_skill).
 ## Campos vazios (spawn_scene, override_projectile) = o jogo usa o visual feito por código (leve para celular).
 
-enum SkillType { GROUND_AOE, RADIAL_SLAM, WEAPON_BUFF }
+enum SkillType { GROUND_AOE, RADIAL_SLAM, WEAPON_BUFF, LEAP_SLAM, SPEAR_RAIN, ARROW_RAIN, METEOR }   # os 4 últimos: 2ª habilidade (habilidades2.gd)
 
 @export var skill_name := ""
 @export var cooldown := 10.0
@@ -68,6 +68,53 @@ static func da_classe(classe: String) -> SkillData:
 			s.buff_color = Color(1.0, 0.45, 0.1)
 			s.explosion_radius = 2.5
 			s.trigger_delay = 0.4                  # = SOLTA do arco_ik.gd
+		_:
+			return null
+	return s
+
+## Segunda habilidade de cada classe (2º botão; efeito em habilidades2.gd).
+static func segunda_da_classe(classe: String) -> SkillData:
+	var s := SkillData.new()
+	match classe:
+		"guerreiro":
+			s.skill_name = "Salto Esmagador"
+			s.skill_type = SkillType.LEAP_SLAM
+			s.animation_name = "NinjaJump_Start"
+			s.cooldown = 14.0
+			s.damage_multiplier = 3.0
+			s.area_radius = 4.5
+			s.buff_color = Color(1.0, 0.75, 0.3)
+			s.trigger_delay = 0.15
+			s.camera_trauma = 0.85
+		"lanceiro":
+			s.skill_name = "Chuva de Lanças"
+			s.skill_type = SkillType.SPEAR_RAIN
+			s.animation_name = "OverhandThrow"
+			s.cooldown = 16.0
+			s.damage_multiplier = 1.6       # por lança (cada uma fere em 1,8 m)
+			s.area_radius = 5.5
+			s.buff_color = Color(0.45, 0.75, 1.0)
+			s.trigger_delay = 0.35
+		"arqueiro":
+			s.skill_name = "Chuva de Flechas"
+			s.skill_type = SkillType.ARROW_RAIN
+			s.animation_name = ""            # puxa o arco (arco_ik.gd)
+			s.cooldown = 14.0
+			s.damage_multiplier = 0.55      # a cada 0,4 s na área
+			s.area_radius = 4.5
+			s.duration = 3.0
+			s.buff_color = Color(1.0, 0.85, 0.45)
+			s.trigger_delay = 0.4
+		"mago":
+			s.skill_name = "Meteoro"
+			s.skill_type = SkillType.METEOR
+			s.animation_name = "Spell_Simple_Shoot"
+			s.cooldown = 18.0
+			s.damage_multiplier = 4.0
+			s.area_radius = 5.0
+			s.buff_color = Color(1.0, 0.45, 0.1)
+			s.trigger_delay = 0.45
+			s.camera_trauma = 1.0
 		_:
 			return null
 	return s

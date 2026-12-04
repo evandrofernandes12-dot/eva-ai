@@ -35,7 +35,12 @@ func preparar(modelo: Node3D, a_classe: String, refino_main: int, refino_off: in
 	if a_classe != classe or skills.is_empty():   # habilidades da classe (cooldown zera ao trocar de classe)
 		var sk0 := SkillData.da_classe(a_classe)
 		skills = [sk0] if sk0 != null else []
-		_cd = [0.0] if sk0 != null else []
+		var sk1 := SkillData.segunda_da_classe(a_classe)
+		if sk1 != null:
+			skills.append(sk1)
+		_cd = []
+		for i in skills.size():
+			_cd.append(0.0)
 	classe = a_classe
 	principal = null
 	secundaria = null
@@ -146,6 +151,7 @@ func set_blocking(active: bool) -> void:
 ## Defesa sem escudo, por classe: mago bate o cajado e ergue a redoma; arqueiro segura o arco com as
 ## duas mãos à frente (arco_ik.gd). Os dois continuam com 75% de redução (player.hurt_de).
 const REDOMA := preload("res://scripts/redoma.gd")
+const HAB2 := preload("res://scripts/habilidades2.gd")
 var _redoma: Node3D
 
 func tem_defesa() -> bool:
@@ -304,6 +310,8 @@ func anim_trigger_skill() -> void:
 				_zona(s, dano, c, "onda")
 				Som.efeito("pedra", c)
 				Som.efeito("trovao", c, -6.0)
+		_:   # 2ª habilidade (Salto Esmagador, Chuva de Lanças, Chuva de Flechas, Meteoro)
+			HAB2.usar(self, s, dano)
 
 # ---------- arqueiro: uma flecha de fogo sai do arco e se divide em várias flechas grandes ----------
 const DIVIDE_EM := 6              # flechas grandes depois da divisão
