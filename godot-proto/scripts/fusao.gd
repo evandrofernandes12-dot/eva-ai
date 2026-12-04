@@ -23,13 +23,13 @@ var _asas: Array = []
 var _pecas: Array = []
 var _mats := {}                # MeshInstance3D -> material_override de antes
 var _aura: Array = []
-var _vis := {}                 # MeshInstance3D -> visible de antes (armadura de malha esconde o corpo)
+var _vis := {}                 # Node3D -> visible de antes (armadura de malha esconde o corpo e as armas da classe)
 
 ## Armaduras de malha inteira (feitas a partir da arte), com pele nos ossos do herói (bake: models/fusao/).
 const PELE := {"arqueiro": "lobo"}
 
 ## Cor da luz da fusão por classe.
-const AURA := {"lanceiro": Color(0.75, 0.85, 1.0), "arqueiro": Color(0.55, 0.5, 0.9), "guerreiro": Color(1.0, 0.82, 0.35), "mago": Color(1.0, 0.45, 0.1)}
+const AURA := {"lanceiro": Color(0.75, 0.85, 1.0), "arqueiro": Color(0.72, 0.76, 1.0), "guerreiro": Color(1.0, 0.82, 0.35), "mago": Color(1.0, 0.45, 0.1)}
 
 func cor() -> Color:
 	return AURA.get(j.classe, Color(1.0, 0.82, 0.35))
@@ -137,17 +137,32 @@ func _vestir() -> void:
 	_vis.clear()
 	if PELE.has(j.classe):
 		var nome: String = PELE[j.classe]
-		for ch in sk.get_children():   # a armadura cobre tudo: esconde o corpo e as roupas
-			if ch is MeshInstance3D:
-				_vis[ch] = (ch as MeshInstance3D).visible
-				(ch as MeshInstance3D).visible = false
+		for ch in sk.get_children():   # a armadura cobre tudo: esconde o corpo, as roupas e as peças presas nos ossos
+			if ch is MeshInstance3D or ch is BoneAttachment3D:
+				_vis[ch] = (ch as Node3D).visible
+				(ch as Node3D).visible = false
+		var ik := sk.get_node_or_null("ArcoIK")
+		if ik != null and ik.arco != null and ResourceLoader.exists("res://models/fusao/%s_arco.res" % nome):
+			for ch in ik.arco.get_children():   # o arco da arte entra no lugar do arco do herói (mesma mira do arco_ik)
+				_vis[ch] = (ch as Node3D).visible
+				(ch as Node3D).visible = false
+			var am := MeshInstance3D.new()
+			am.mesh = load("res://models/fusao/%s_arco.res" % nome)
+			var mt := StandardMaterial3D.new()   # metal escuro polido, dos dois lados (a malha do arco é fina)
+			mt.albedo_color = Color(0.17, 0.17, 0.2)
+			mt.metallic = 0.85
+			mt.roughness = 0.32
+			mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+			am.material_override = mt
+			ik.arco.add_child(am)
+			_pecas.append(am)
 		var mi := MeshInstance3D.new()
 		mi.name = "ArmaduraFusao"
 		mi.mesh = load("res://models/fusao/%s_pele.res" % nome)
 		mi.skin = load("res://models/fusao/%s_skin.tres" % nome)
 		sk.add_child(mi)
 		mi.skeleton = mi.get_path_to(sk)
-		_pecas = [mi]
+		_pecas.append(mi)
 	else:
 		_asas = ARM.heroi(sk, j.classe)
 		_pecas = ARM.pecas.duplicate()
@@ -180,7 +195,7 @@ func _desvestir() -> void:
 	_mats.clear()
 	for mi in _vis:
 		if is_instance_valid(mi):
-			(mi as MeshInstance3D).visible = _vis[mi]
+			(mi as Node3D).visible = _vis[mi]
 	_vis.clear()
 	for n in _aura:
 		if is_instance_valid(n):

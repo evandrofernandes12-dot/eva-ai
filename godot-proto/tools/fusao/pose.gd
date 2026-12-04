@@ -1,7 +1,7 @@
 extends SceneTree
 # Pose do esqueleto do arqueiro para casar com a malha do lobo; imprime juntas em coords da malha.
-const S := 0.962
-const OFF := Vector3(0.09, -1.0, 0.06)
+const S := 0.986
+const OFF := Vector3(0.0, -1.0, 0.04)
 var POSE := {}
 func girar(sk: Skeleton3D, osso: String, eixo: Vector3, ang: float) -> void:
 	var i := sk.find_bone(osso)
