@@ -3,9 +3,10 @@
 ## Controle de rotação
 - proximo_tema_psicanalise: 22  (ver temas-psicanalise.md; os nº 4 a 14, 16, 18, 20 e 21 já foram feitos; os nº 15, 17 e 19 foram pulados)
 - pular_na_rotacao: 15, 17, 19  (nº 19 'Falta e desejo' (Lacan): pulado em 04/12 por vir logo após 'O desejo do Outro' (03/12); retomar daqui a algumas semanas. nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
-- proximo_tema_fe: 8            (ver temas-fe.md)
+- proximo_tema_fe: 9            (ver temas-fe.md)
 
 ## Já publicados
+- 2026-12-06 (domingo, fé, sem reel): "Raiva e mansidão" (temas-fe.md nº 8). Pacote (ZIP) entregue na noite de 05/12 para postagem manual. SEM versículo: não foi possível confirmar a redação exata da NVI (Efésios 4:26: páginas misturam versões; Provérbios 15:1: busca só ecoou o texto digitado). Candidato para confirmar com o usuário: Provérbios 15:1.
 - 2026-12-05 (sábado, comum, com reel): "Afeto e consciência" (temas-psicanalise.md nº 21, Solms, neuropsicanálise; linguagem cautelosa, 'hipótese em debate'). Pacote (ZIP) entregue na noite de 04/12 para postagem manual.
 - 2026-12-04 (sexta, comum, sem reel): "Continente e conteúdo" (temas-psicanalise.md nº 20, Bion; nº 19 pulado por ser Lacan logo após 03/12). Pacote (ZIP) entregue na noite de 03/12 para postagem manual.
 - 2026-12-03 (quinta, comum, com reel): "O desejo do Outro" (temas-psicanalise.md nº 18, Lacan; os nº 15 e 17 foram pulados por serem Winnicott, já em 25/11 e 01/12). Pacote (ZIP) entregue na noite de 02/12 para postagem manual.
