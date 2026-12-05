@@ -72,7 +72,7 @@ func montar(j: Node, atacar: Button, defesa: Button, correr: Button) -> void:
 	_fundir.anchor_top = _atacar.anchor_top
 	_fundir.anchor_bottom = _atacar.anchor_bottom
 	_atacar.get_parent().add_child(_fundir)
-	_redondo(_fundir, 135.0, Vector2(-175, -560), Color(1.0, 0.82, 0.3))
+	_redondo(_fundir, 135.0, Vector2(-470, -480), Color(1.0, 0.82, 0.3))   # à esquerda das habilidades (em cima ficava atrás do minimapa)
 	_fundir_l = Label.new()
 	_fundir_l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fundir_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -247,7 +247,9 @@ func _process(delta: float) -> void:
 				_hab_l.text = sk.skill_name.to_upper()
 	if _fundir != null:
 		var fu = jogo.fusao
-		_fundir.visible = fu != null and _atacar.visible and fu.mostrar_botao()
+		var hc = jogo.get("hud_combate")   # o ATACAR de verdade é o do HUD de combate (o antigo fica escondido)
+		var atk_vis: bool = hc.basic_attack_btn.is_visible_in_tree() if hc != null and is_instance_valid(hc) else _atacar.visible
+		_fundir.visible = fu != null and atk_vis and fu.mostrar_botao()
 		if _fundir.visible:
 			if fu.ativa:
 				_fundir_l.text = "SEPARAR" + ("\n%d s" % ceili(fu.resta) if fu.resta >= 0.0 else "")
