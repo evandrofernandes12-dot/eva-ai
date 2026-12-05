@@ -31,6 +31,8 @@ const PECAS := {"arqueiro": "lobo"}
 const PECA_OSSO := {"capacete": "Head", "manto": "spine_03"}
 const ESCONDER := ["Eyes", "Eyebrows", "Capuz", "Capuz_Borda", "Ombreira_l", "Ombreira_r", "Couraca", "Tira_X", "Tira_X_001", "Tunica",
 	"Calca", "Botas", "Joelheira_l", "Joelheira_r", "Saiote", "Tabardo", "Tabardo_Faixa", "Cinto", "Capa", "Capa_Borda"]   # pernas e quadril: malha da arte com pele (models/fusao/*_pernas.res)
+const ENCHE_TAM := Vector3(0.3, 0.42, 0.2)    # tamanho do enchimento do peito (m, espaço do esqueleto)
+const ENCHE_POS := Vector3(0, 0.06, 0.0)      # posição em relação ao osso spine_03
 const ESCURO := Color(0.2, 0.2, 0.24)   # quanto a roupa escurece na fusão com peças
 var _sup := {}                 # MeshInstance3D -> materiais de superfície de antes
 
@@ -171,6 +173,26 @@ func _vestir() -> void:
 			pm.mesh = load("res://models/fusao/%s_%s.res" % [nome, peca])
 			ba.add_child(pm)
 			_pecas.append(ba)
+		var io := sk.find_bone("spine_03")
+		if io >= 0:   # enchimento escuro dentro do manto: o corpo do herói não tem peito por baixo da roupa (senão fica um buraco)
+			var bf := BoneAttachment3D.new()
+			bf.bone_name = "spine_03"
+			sk.add_child(bf)
+			var fm := MeshInstance3D.new()
+			var es := SphereMesh.new()
+			es.radius = 0.5
+			es.height = 1.0
+			var me := StandardMaterial3D.new()
+			me.albedo_color = Color(0.07, 0.07, 0.09)
+			me.metallic = 0.5
+			me.roughness = 0.5
+			es.material = me
+			fm.mesh = es
+			var po := sk.get_bone_global_pose(io)
+			var alvo := Transform3D(Basis.from_scale(ENCHE_TAM), po.origin + ENCHE_POS)
+			fm.transform = po.affine_inverse() * alvo
+			bf.add_child(fm)
+			_pecas.append(bf)
 		if ResourceLoader.exists("res://models/fusao/%s_pernas.res" % nome):   # pernas, botas, saia e rabo de pelo: seguem os ossos
 			var mp := MeshInstance3D.new()
 			mp.mesh = load("res://models/fusao/%s_pernas.res" % nome)
