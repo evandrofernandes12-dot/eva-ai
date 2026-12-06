@@ -17,8 +17,9 @@ const CORES := {
 }
 const CABECA := {"arqueiro": "lobo", "lanceiro": "urso"}   # classe -> cabeça do pet usada como elmo e nos ombros
 const GIRO_CABECA := {"lobo": PI / 2.0, "urso": 0.0}      # giro para a cabeça olhar para a frente (+Z)
+const NUCA_COR := {"lobo": Color(0.2, 0.2, 0.23), "urso": Color(0.93, 0.93, 0.95)}   # cor da nuca se a cabeça não tiver material
 const ELMO_TAM := 0.38     # comprimento da máscara de cabeça (frente-trás, m)
-const MASCARA_POS := {"lobo": Vector3(0, 0.02, 0.07), "urso": Vector3(0, 0.06, 0.06)}   # centro da máscara em relação ao osso Head (m)
+const MASCARA_POS := {"lobo": Vector3(0, -0.03, 0.07), "urso": Vector3(0, 0.06, 0.06)}   # centro da máscara em relação ao osso Head (m)
 const OMBRO_TAM := 0.2     # comprimento das cabeças nos ombros (m)
 const ASA_COMP := 1.05   # comprimento das penas maiores das asas (m)
 
@@ -40,6 +41,9 @@ static func cil(pai: Node3D, pos: Vector3, r: float, h: float, m: Material, eixo
 	return ARM._mi(pai, _cil, pos, Vector3(r * 2.0, h, r * 2.0), m, rot)
 
 ## Cabeça do pet (models/fusao/cabeca_<tipo>.res, comprimento 1) com o centro em `pos` e comprimento `t` (m).
+static func cabeca_pet_mesh(tipo: String) -> Mesh:
+	return load("res://models/fusao/cabeca_%s.res" % tipo) as Mesh
+
 static func cabeca_pet(pai: Node3D, tipo: String, pos: Vector3, t: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load("res://models/fusao/cabeca_%s.res" % tipo)
@@ -82,6 +86,18 @@ static func montar(sk: Skeleton3D, classe: String) -> Array:
 	var cab := ARM.no_osso(sk, "Head")
 	if cab != null and CABECA.has(classe):   # elmo = cabeça do pet do jogo (recortada de models/pets/*.glb)
 		cabeca_pet(cab, CABECA[classe], MASCARA_POS[CABECA[classe]], ELMO_TAM)   # máscara: a cabeça do herói fica dentro
+		var mm := cabeca_pet_mesh(CABECA[classe])
+		var pelo := ARM.mat(NUCA_COR[CABECA[classe]], 0.0, 0.9)
+		var sm := -1   # superfície com mais vértices = o pelo da própria cabeça
+		var nv := 0
+		for i in (mm.get_surface_count() if mm != null else 0):
+			var q: int = mm.surface_get_array_len(i)
+			if q > nv and mm.surface_get_material(i) is StandardMaterial3D:
+				nv = q
+				sm = i
+		if sm >= 0 and CABECA[classe] == "lobo":   # urso: branco liso (a textura dele tem partes escuras)
+			pelo = (mm.surface_get_material(sm) as StandardMaterial3D).duplicate() as StandardMaterial3D
+		ARM.esf(cab, Vector3(0, 0.1, -0.03), Vector3(0.27, 0.29, 0.27), pelo)                         # nuca: a máscara é aberta atrás
 	elif cab != null:
 		ARM.esf(cab, Vector3(0, 0.1, 0.0), Vector3(0.25, 0.28, 0.27), corpo)
 		ARM.esf(cab, Vector3(0, 0.07, 0.07), Vector3(0.19, 0.14, 0.15), visor)
@@ -161,7 +177,7 @@ static func _asas(p3: Node3D, c0: Color, c1: Color, brilho: float) -> Array:
 		return r
 	var mp := ARM.mat_pena(0.5, brilho)
 	for s: float in [-1.0, 1.0]:
-		var a := ARM.asa(p3, Vector3(0.07 * s, 0.14, -0.15), s, 9, ASA_COMP, 0.14, c0, c1, mp, -35.0, -88.0)
+		var a := ARM.asa(p3, Vector3(0.07 * s, 0.14, -0.15), s, 9, ASA_COMP, 0.14, c0, c1, mp, 35.0, 88.0)
 		a.set_meta("lado", s)
 		r.append(a)
 	return r
