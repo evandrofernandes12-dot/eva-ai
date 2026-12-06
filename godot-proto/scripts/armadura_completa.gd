@@ -44,6 +44,11 @@ static func cabeca_urso(pai: Node3D, pos: Vector3, t: float, branco: Material, p
 	ARM.esf(pai, pos + Vector3(0, -0.04, 0.64) * t, Vector3(0.17, 0.12, 0.1) * t, preto)              # nariz
 
 ## Monta a armadura no esqueleto. Devolve as asas (para baterem); as peças ficam em `ARM.pecas`.
+## Material das mãos: o corpo do herói fica visível com este material (luvas de metal com dedos).
+static func mat_mao(classe: String) -> StandardMaterial3D:
+	var c: Array = CORES.get(classe, CORES.guerreiro)
+	return ARM.mat(c[1] if classe in ["mago", "guerreiro"] else c[0], 0.9, 0.3)
+
 static func montar(sk: Skeleton3D, classe: String) -> Array:
 	var c: Array = CORES.get(classe, CORES.guerreiro)
 	var corpo: StandardMaterial3D
@@ -63,26 +68,26 @@ static func montar(sk: Skeleton3D, classe: String) -> Array:
 	if cab != null and classe != "lanceiro":   # o urso tem o elmo em forma de cabeça de urso
 		ARM.esf(cab, Vector3(0, 0.1, 0.0), Vector3(0.25, 0.28, 0.27), corpo)
 		ARM.esf(cab, Vector3(0, 0.07, 0.07), Vector3(0.19, 0.14, 0.15), visor)
-		ARM.caixa(cab, Vector3(0, 0.17, 0.115), Vector3(0.2, 0.025, 0.03), det)                      # aba do visor
+		ARM.esf(cab, Vector3(0, 0.165, 0.1), Vector3(0.21, 0.035, 0.07), det)                         # aba do visor
 	var pe := ARM.no_osso(sk, "neck_01")
 	if pe != null:
 		cil(pe, Vector3(0, 0.04, 0.02), 0.07, 0.12, corpo)
 	# ---- tronco ----
 	var p3 := ARM.no_osso(sk, "spine_03")
 	if p3 != null:
-		ARM.caixa(p3, Vector3(0, 0.07, 0.02), Vector3(0.4, 0.3, 0.25), corpo)                        # peitoral
+		ARM.esf(p3, Vector3(0, 0.06, 0.0), Vector3(0.42, 0.36, 0.27), corpo)                          # peitoral (arredondado)
 		ARM.esf(p3, Vector3(0, 0.07, 0.07), Vector3(0.38, 0.28, 0.24), corpo)                        # peito arredondado
-		ARM.caixa(p3, Vector3(0, -0.08, 0.02), Vector3(0.41, 0.025, 0.26), det)                      # friso
+		ARM.anel(p3, Vector3(0, -0.08, 0.01), 0.2, 0.025, det).scale.z *= 0.68                       # friso
 	var p2 := ARM.no_osso(sk, "spine_02")
 	if p2 != null:
-		ARM.caixa(p2, Vector3(0, 0.0, 0.02), Vector3(0.32, 0.18, 0.22), corpo)                       # abdômen
+		ARM.esf(p2, Vector3(0, 0.0, 0.015), Vector3(0.33, 0.24, 0.23), corpo)                         # abdômen
 		for k in 3:
-			ARM.caixa(p2, Vector3(0, -0.05 + 0.05 * k, 0.025), Vector3(0.335, 0.016, 0.225), det)   # faixas
+			ARM.anel(p2, Vector3(0, -0.05 + 0.05 * k, 0.015), 0.16 - absf(k - 1) * 0.008, 0.016, det).scale.z *= 0.72   # faixas
 	var pv := ARM.no_osso(sk, "pelvis")
 	if pv != null:
-		ARM.caixa(pv, Vector3(0, 0.03, 0.03), Vector3(0.34, 0.14, 0.24), corpo)                      # quadril
-		ARM.caixa(pv, Vector3(0, 0.11, 0.03), Vector3(0.36, 0.05, 0.25), det)                        # cinto
-		ARM.caixa(pv, Vector3(0, 0.11, 0.16), Vector3(0.07, 0.06, 0.02), det)                        # fivela
+		ARM.esf(pv, Vector3(0, 0.03, 0.02), Vector3(0.35, 0.2, 0.25), corpo)                          # quadril
+		ARM.anel(pv, Vector3(0, 0.1, 0.02), 0.178, 0.05, det).scale.z *= 0.72                         # cinto
+		ARM.esf(pv, Vector3(0, 0.1, 0.15), Vector3(0.07, 0.06, 0.03), det)                            # fivela
 	# ---- braços e pernas ----
 	for lado: String in ["l", "r"]:
 		var s := 1.0 if lado == "l" else -1.0
@@ -98,7 +103,7 @@ static func montar(sk: Skeleton3D, classe: String) -> Array:
 			ARM.anel(ab, Vector3(0.19 * s, 0, 0), 0.064, 0.025, det, Vector3(0, 0, PI / 2.0))
 		var mao := ARM.no_osso(sk, "hand_" + lado)
 		if mao != null:
-			ARM.esf(mao, Vector3(0.05 * s, 0, 0), Vector3(0.11, 0.08, 0.09), corpo)                 # manopla
+			ARM.anel(mao, Vector3(0.0, 0, 0), 0.055, 0.04, det, Vector3(0, 0, PI / 2.0))               # punho da luva
 		var co := ARM.no_osso(sk, "thigh_" + lado)
 		if co != null:
 			cil(co, Vector3(0, -0.21, 0.01), 0.078, 0.38, corpo)                                    # coxa
@@ -106,10 +111,10 @@ static func montar(sk: Skeleton3D, classe: String) -> Array:
 		if ca != null:
 			ARM.esf(ca, Vector3(0, 0, 0.025), Vector3(0.13, 0.13, 0.13), det)                        # joelho
 			cil(ca, Vector3(0, -0.21, 0.01), 0.066, 0.36, corpo)                                    # canela
-			ARM.caixa(ca, Vector3(0, -0.2, 0.065), Vector3(0.07, 0.26, 0.02), det)                   # placa da canela
+			ARM.esf(ca, Vector3(0, -0.2, 0.06), Vector3(0.07, 0.28, 0.035), det)                       # placa da canela
 		var pd := ARM.no_osso(sk, "foot_" + lado)
 		if pd != null:
-			ARM.caixa(pd, Vector3(0, -0.04, 0.04), Vector3(0.12, 0.09, 0.24), corpo)                 # bota
+			ARM.esf(pd, Vector3(0, -0.035, 0.04), Vector3(0.13, 0.11, 0.27), corpo)                    # bota
 			ARM.cone(pd, Vector3(0, -0.04, 0.15), 0.045, 0.07, det, Vector3(PI / 2.0, 0, 0))         # bico
 	match classe:
 		"mago":
@@ -199,7 +204,7 @@ static func _urso(sk: Skeleton3D, cab: Node3D, p3: Node3D, pv: Node3D, c: Array)
 		if om != null:
 			cabeca_urso(om, Vector3(0.03 * s, 0.1, 0.0), 0.17, branco, preto)
 	if p3 != null:
-		ARM.caixa(p3, Vector3(0, 0.06, 0.15), Vector3(0.28, 0.22, 0.02), cinza)                      # placa do peito
+		ARM.esf(p3, Vector3(0, 0.06, 0.12), Vector3(0.3, 0.24, 0.06), cinza)                         # placa do peito
 		for s: float in [-1.0, 1.0]:
 			ARM.esf(p3, Vector3(0.08 * s, 0.1, 0.165), Vector3(0.05, 0.05, 0.02), branco)            # rebites
 	if pv != null:

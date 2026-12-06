@@ -217,10 +217,18 @@ func _vestir() -> void:
 			ik.arco.add_child(am)
 			_pecas.append(am)
 	else:
-		for ch in sk.get_children():   # o corpo do herói some por baixo da armadura completa
-			if ch is MeshInstance3D:
+		var corpo_h: MeshInstance3D = null   # o corpo (a malha mais alta) fica, com luvas de metal: são as mãos com dedos
+		for ch in sk.get_children():
+			if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
+				if corpo_h == null or (ch as MeshInstance3D).mesh.get_aabb().size.y > corpo_h.mesh.get_aabb().size.y:
+					corpo_h = ch
+		for ch in sk.get_children():   # roupas, olhos e cabelo somem por baixo da armadura completa
+			if ch is MeshInstance3D and ch != corpo_h:
 				_vis[ch] = (ch as MeshInstance3D).visible
 				(ch as MeshInstance3D).visible = false
+		if corpo_h != null:
+			_mats[corpo_h] = corpo_h.material_override
+			corpo_h.material_override = COMPLETA.mat_mao(j.classe)
 		_asas = COMPLETA.montar(sk, j.classe)
 		_pecas = ARM.pecas.duplicate()
 	var luz := OmniLight3D.new()   # aura da fusão
