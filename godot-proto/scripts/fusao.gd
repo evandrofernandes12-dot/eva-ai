@@ -218,17 +218,17 @@ func _vestir() -> void:
 			ik.arco.add_child(am)
 			_pecas.append(am)
 	else:
-		var corpo_h: MeshInstance3D = null   # o corpo nu (SuperHero_*) fica, com luvas de metal: são as mãos com dedos
-		for ch in sk.get_children():
-			if ch is MeshInstance3D and String(ch.name).begins_with("SuperHero"):
-				corpo_h = ch
-		for ch in sk.get_children():   # roupas, olhos e cabelo somem por baixo da armadura completa
-			if ch is MeshInstance3D and ch != corpo_h:
+		var mao_m := COMPLETA.mat_mao(j.classe)
+		for ch in sk.get_children():   # roupas, olhos e cabelo somem; o corpo e as manoplas ficam de metal (as mãos com dedos)
+			if not ch is MeshInstance3D:
+				continue
+			var nm := String(ch.name)
+			if nm.begins_with("SuperHero") or nm.begins_with("Manoplas"):
+				_mats[ch] = (ch as MeshInstance3D).material_override
+				(ch as MeshInstance3D).material_override = mao_m
+			else:
 				_vis[ch] = (ch as MeshInstance3D).visible
 				(ch as MeshInstance3D).visible = false
-		if corpo_h != null:
-			_mats[corpo_h] = corpo_h.material_override
-			corpo_h.material_override = COMPLETA.mat_mao(j.classe)
 		_asas = COMPLETA.montar(sk, j.classe)
 		_pecas = ARM.pecas.duplicate()
 		var cc: CombatController = j.get("combate")

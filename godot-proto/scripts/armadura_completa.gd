@@ -17,7 +17,8 @@ const CORES := {
 }
 const CABECA := {"arqueiro": "lobo", "lanceiro": "urso"}   # classe -> cabeça do pet usada como elmo e nos ombros
 const GIRO_CABECA := {"lobo": PI / 2.0, "urso": 0.0}      # giro para a cabeça olhar para a frente (+Z)
-const ELMO_TAM := 0.34     # comprimento do elmo de cabeça (frente-trás, m)
+const ELMO_TAM := 0.38     # comprimento da máscara de cabeça (frente-trás, m)
+const MASCARA_POS := {"lobo": Vector3(0, 0.02, 0.07), "urso": Vector3(0, 0.06, 0.06)}   # centro da máscara em relação ao osso Head (m)
 const OMBRO_TAM := 0.2     # comprimento das cabeças nos ombros (m)
 const ASA_COMP := 1.05   # comprimento das penas maiores das asas (m)
 
@@ -80,7 +81,7 @@ static func montar(sk: Skeleton3D, classe: String) -> Array:
 	# ---- cabeça: elmo com visor escuro ----
 	var cab := ARM.no_osso(sk, "Head")
 	if cab != null and CABECA.has(classe):   # elmo = cabeça do pet do jogo (recortada de models/pets/*.glb)
-		cabeca_pet(cab, CABECA[classe], Vector3(0, 0.1, 0.03), ELMO_TAM)
+		cabeca_pet(cab, CABECA[classe], MASCARA_POS[CABECA[classe]], ELMO_TAM)   # máscara: a cabeça do herói fica dentro
 	elif cab != null:
 		ARM.esf(cab, Vector3(0, 0.1, 0.0), Vector3(0.25, 0.28, 0.27), corpo)
 		ARM.esf(cab, Vector3(0, 0.07, 0.07), Vector3(0.19, 0.14, 0.15), visor)
@@ -169,10 +170,6 @@ static func _asas(p3: Node3D, c0: Color, c1: Color, brilho: float) -> Array:
 static func _fenix(cab: Node3D, p3: Node3D, pv: Node3D, corpo: Material, det: Material, c: Array) -> Array:
 	if cab != null:
 		ARM.cone(cab, Vector3(0, 0.22, 0.0), 0.045, 0.16, det)                                       # crista
-		var mp := ARM.mat_pena(0.6, 0.3)
-		for s: float in [-1.0, 1.0]:   # asinhas da fênix dos lados do elmo
-			var a := ARM.asa(cab, Vector3(0.12 * s, 0.12, -0.03), s, 5, 0.16, 0.045, c[1].lightened(0.3), c[0], mp, -10.0, -70.0)
-			a.rotation.y = -0.5 * s
 	if p3 != null:
 		for s: float in [-1.0, 1.0]:
 			ARM.esf(p3, Vector3(0.07 * s, 0.1, 0.19), Vector3(0.13, 0.04, 0.02), det, Vector3(0, 0, 0.5 * s))   # folhas
