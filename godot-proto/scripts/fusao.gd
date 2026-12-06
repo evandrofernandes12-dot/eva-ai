@@ -88,6 +88,7 @@ func fundir() -> void:
 	var c := cor()
 	var alvo := p.global_position + Vector3(0, 1.2, 0)
 	pet.set_process(false)
+	var esc0 := pet.scale   # tamanho do pet pelo nível (volta igual depois)
 	var tw := pet.create_tween()   # o pet voa para dentro do herói, encolhendo
 	tw.tween_property(pet, "global_position", alvo, VOO).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(pet, "scale", Vector3.ONE * 0.15, VOO)
@@ -104,7 +105,7 @@ func fundir() -> void:
 		return
 	if is_instance_valid(pet):
 		pet.visible = false
-		pet.scale = Vector3.ONE
+		pet.scale = esc0
 	_vestir()
 	alvo = p.global_position + Vector3(0, 1.2, 0)
 	Vfx.brilho(j, alvo, c.lerp(Color.WHITE, 0.4), 3.2, 0.55)
@@ -217,11 +218,10 @@ func _vestir() -> void:
 			ik.arco.add_child(am)
 			_pecas.append(am)
 	else:
-		var corpo_h: MeshInstance3D = null   # o corpo (a malha mais alta) fica, com luvas de metal: são as mãos com dedos
+		var corpo_h: MeshInstance3D = null   # o corpo nu (SuperHero_*) fica, com luvas de metal: são as mãos com dedos
 		for ch in sk.get_children():
-			if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
-				if corpo_h == null or (ch as MeshInstance3D).mesh.get_aabb().size.y > corpo_h.mesh.get_aabb().size.y:
-					corpo_h = ch
+			if ch is MeshInstance3D and String(ch.name).begins_with("SuperHero"):
+				corpo_h = ch
 		for ch in sk.get_children():   # roupas, olhos e cabelo somem por baixo da armadura completa
 			if ch is MeshInstance3D and ch != corpo_h:
 				_vis[ch] = (ch as MeshInstance3D).visible
@@ -231,6 +231,36 @@ func _vestir() -> void:
 			corpo_h.material_override = COMPLETA.mat_mao(j.classe)
 		_asas = COMPLETA.montar(sk, j.classe)
 		_pecas = ARM.pecas.duplicate()
+		var cc: CombatController = j.get("combate")
+		var arma: Node3D = null   # arco (negro) ou escudo (da cor da armadura) também viram lendários
+		var ik := sk.get_node_or_null("ArcoIK")
+		if ik != null and ik.get("arco") != null:
+			arma = ik.arco
+		elif cc != null and is_instance_valid(cc) and cc.tem_escudo() and cc.off_hand_mount != null:
+			arma = cc.off_hand_mount
+		if arma != null:
+			var cor_arma: Color = COMPLETA.CORES[j.classe][0]
+			for mi in arma.find_children("*", "MeshInstance3D", true, false):
+				var mo := (mi as MeshInstance3D).material_override as StandardMaterial3D
+				if mo != null:   # malha com material_override (brilho do refino): escurece/pinta também
+					_mats[mi] = mo
+					var mo2 := mo.duplicate() as StandardMaterial3D
+					mo2.albedo_color = Color(cor_arma, mo.albedo_color.a)
+					mo2.emission_enabled = false
+					(mi as MeshInstance3D).material_override = mo2
+					continue
+				var antes := []
+				for i in (mi as MeshInstance3D).get_surface_override_material_count():
+					antes.append((mi as MeshInstance3D).get_surface_override_material(i))
+					var base := (mi as MeshInstance3D).get_active_material(i)
+					if base is StandardMaterial3D:
+						var md := (base as StandardMaterial3D).duplicate() as StandardMaterial3D
+						md.albedo_color = cor_arma * (0.5 if j.classe == "arqueiro" else 1.0)
+						md.metallic = 0.9
+						md.roughness = 0.3
+						md.emission_enabled = false
+						(mi as MeshInstance3D).set_surface_override_material(i, md)
+				_sup[mi] = antes
 	var luz := OmniLight3D.new()   # aura da fusão
 	luz.light_color = cor()
 	luz.light_energy = 1.4

@@ -15,6 +15,10 @@ const CORES := {
 	"arqueiro": [Color(0.13, 0.13, 0.15), Color(0.62, 0.62, 0.66), Color(0.02, 0.02, 0.03)],
 	"lanceiro": [Color(0.86, 0.9, 0.95), Color(0.42, 0.46, 0.52), Color(0.03, 0.03, 0.04)],
 }
+const CABECA := {"arqueiro": "lobo", "lanceiro": "urso"}   # classe -> cabeça do pet usada como elmo e nos ombros
+const GIRO_CABECA := {"lobo": PI / 2.0, "urso": 0.0}      # giro para a cabeça olhar para a frente (+Z)
+const ELMO_TAM := 0.34     # comprimento do elmo de cabeça (frente-trás, m)
+const OMBRO_TAM := 0.2     # comprimento das cabeças nos ombros (m)
 const ASA_COMP := 1.05   # comprimento das penas maiores das asas (m)
 
 static var _cil: CylinderMesh
@@ -33,6 +37,16 @@ static func cil(pai: Node3D, pos: Vector3, r: float, h: float, m: Material, eixo
 	elif eixo == 2:
 		rot = Vector3(PI / 2.0, 0, 0)
 	return ARM._mi(pai, _cil, pos, Vector3(r * 2.0, h, r * 2.0), m, rot)
+
+## Cabeça do pet (models/fusao/cabeca_<tipo>.res, comprimento 1) com o centro em `pos` e comprimento `t` (m).
+static func cabeca_pet(pai: Node3D, tipo: String, pos: Vector3, t: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://models/fusao/cabeca_%s.res" % tipo)
+	mi.position = pos
+	mi.rotation.y = GIRO_CABECA.get(tipo, 0.0)
+	mi.scale = Vector3.ONE * t
+	pai.add_child(mi)
+	return mi
 
 ## Cabeça de urso (crânio, orelhas, focinho, nariz e olhos) com o centro em `pos` e tamanho `t` (m).
 static func cabeca_urso(pai: Node3D, pos: Vector3, t: float, branco: Material, preto: Material) -> void:
@@ -65,7 +79,9 @@ static func montar(sk: Skeleton3D, classe: String) -> Array:
 	ARM.pecas = []
 	# ---- cabeça: elmo com visor escuro ----
 	var cab := ARM.no_osso(sk, "Head")
-	if cab != null and classe != "lanceiro":   # o urso tem o elmo em forma de cabeça de urso
+	if cab != null and CABECA.has(classe):   # elmo = cabeça do pet do jogo (recortada de models/pets/*.glb)
+		cabeca_pet(cab, CABECA[classe], Vector3(0, 0.1, 0.03), ELMO_TAM)
+	elif cab != null:
 		ARM.esf(cab, Vector3(0, 0.1, 0.0), Vector3(0.25, 0.28, 0.27), corpo)
 		ARM.esf(cab, Vector3(0, 0.07, 0.07), Vector3(0.19, 0.14, 0.15), visor)
 		ARM.esf(cab, Vector3(0, 0.165, 0.1), Vector3(0.21, 0.035, 0.07), det)                         # aba do visor
@@ -116,15 +132,25 @@ static func montar(sk: Skeleton3D, classe: String) -> Array:
 		if pd != null:
 			ARM.esf(pd, Vector3(0, -0.035, 0.04), Vector3(0.13, 0.11, 0.27), corpo)                    # bota
 			ARM.cone(pd, Vector3(0, -0.04, 0.15), 0.045, 0.07, det, Vector3(PI / 2.0, 0, 0))         # bico
+	asas = _classe_extra(sk, classe, cab, p3, pv, corpo, det, c)
+	for no in ARM.pecas:   # sombra de verdade (penas sem sombra)
+		for g in (no as Node).find_children("*", "GeometryInstance3D", true, false):
+			var gm := (g as GeometryInstance3D).material_override as StandardMaterial3D
+			if gm == null or not gm.vertex_color_use_as_albedo:
+				(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return asas
+
+static func _classe_extra(sk: Skeleton3D, classe: String, cab: Node3D, p3: Node3D, pv: Node3D, corpo: Material, det: Material, c: Array) -> Array:
+	var asas: Array = []
 	match classe:
 		"mago":
 			asas = _fenix(cab, p3, pv, corpo, det, c)
 		"guerreiro":
 			asas = _cavalo(cab, p3, det, c)
 		"arqueiro":
-			_lobo(cab, p3, pv, det)
+			_lobo(sk, p3, pv, det)
 		"lanceiro":
-			_urso(sk, cab, p3, pv, c)
+			_urso(sk, p3, pv, c)
 	return asas
 
 ## Asas grandes nas costas (leques de penas), uma de cada lado.
@@ -134,7 +160,7 @@ static func _asas(p3: Node3D, c0: Color, c1: Color, brilho: float) -> Array:
 		return r
 	var mp := ARM.mat_pena(0.5, brilho)
 	for s: float in [-1.0, 1.0]:
-		var a := ARM.asa(p3, Vector3(0.07 * s, 0.14, -0.15), s, 9, ASA_COMP, 0.14, c0, c1, mp, 20.0, 105.0)
+		var a := ARM.asa(p3, Vector3(0.07 * s, 0.14, -0.15), s, 9, ASA_COMP, 0.14, c0, c1, mp, -35.0, -88.0)
 		a.set_meta("lado", s)
 		r.append(a)
 	return r
@@ -143,8 +169,10 @@ static func _asas(p3: Node3D, c0: Color, c1: Color, brilho: float) -> Array:
 static func _fenix(cab: Node3D, p3: Node3D, pv: Node3D, corpo: Material, det: Material, c: Array) -> Array:
 	if cab != null:
 		ARM.cone(cab, Vector3(0, 0.22, 0.0), 0.045, 0.16, det)                                       # crista
-		for s: float in [-1.0, 1.0]:
-			ARM.cone(cab, Vector3(0.12 * s, 0.14, -0.02), 0.03, 0.14, det, Vector3(0, 0, -0.6 * s))   # asinhas do elmo
+		var mp := ARM.mat_pena(0.6, 0.3)
+		for s: float in [-1.0, 1.0]:   # asinhas da fênix dos lados do elmo
+			var a := ARM.asa(cab, Vector3(0.12 * s, 0.12, -0.03), s, 5, 0.16, 0.045, c[1].lightened(0.3), c[0], mp, -10.0, -70.0)
+			a.rotation.y = -0.5 * s
 	if p3 != null:
 		for s: float in [-1.0, 1.0]:
 			ARM.esf(p3, Vector3(0.07 * s, 0.1, 0.19), Vector3(0.13, 0.04, 0.02), det, Vector3(0, 0, 0.5 * s))   # folhas
@@ -169,12 +197,13 @@ static func _cavalo(cab: Node3D, p3: Node3D, det: Material, c: Array) -> Array:
 	return _asas(p3, Color(1, 1, 1), Color(0.88, 0.88, 0.9), 0.0)
 
 ## Lobo Negro: orelhas no elmo, gola de pelo, tiras em X, cabeça de lobo no cinto, saiote de couro e rabo.
-static func _lobo(cab: Node3D, p3: Node3D, pv: Node3D, det: Material) -> void:
+static func _lobo(sk: Skeleton3D, p3: Node3D, pv: Node3D, det: Material) -> void:
 	var pelo := ARM.mat(Color(0.75, 0.75, 0.78), 0.0, 0.85)
 	var couro := ARM.mat(Color(0.3, 0.24, 0.2), 0.1, 0.7)
-	if cab != null:
-		for s: float in [-1.0, 1.0]:
-			ARM.cone(cab, Vector3(0.08 * s, 0.2, -0.02), 0.04, 0.11, ARM.mat(Color(0.13, 0.13, 0.15), 0.85, 0.32), Vector3(0, 0, -0.3 * s))   # orelhas
+	for lado: String in ["l", "r"]:   # cabeças de lobo nos ombros
+		var om := ARM.no_osso(sk, "upperarm_" + lado)
+		if om != null:
+			cabeca_pet(om, "lobo", Vector3(0.03 * (1.0 if lado == "l" else -1.0), 0.1, 0.02), OMBRO_TAM)
 	if p3 != null:
 		for k in 11:   # gola de pelo em volta do pescoço e dos ombros
 			var a := lerpf(-PI * 0.85, PI * 0.85, k / 10.0)
@@ -192,17 +221,15 @@ static func _lobo(cab: Node3D, p3: Node3D, pv: Node3D, det: Material) -> void:
 
 ## Urso Branco: elmo em forma de cabeça de urso, cabeças de urso nos ombros, peitoral com dois rebites,
 ## urso no cinto e saiote de tiras.
-static func _urso(sk: Skeleton3D, cab: Node3D, p3: Node3D, pv: Node3D, c: Array) -> void:
+static func _urso(sk: Skeleton3D, p3: Node3D, pv: Node3D, c: Array) -> void:
 	var branco := ARM.mat(Color(0.95, 0.96, 0.98), 0.2, 0.45)
 	var preto := ARM.mat(Color(0.03, 0.03, 0.04), 0.5, 0.2)
 	var cinza := ARM.mat(c[1], 0.95, 0.25)
-	if cab != null:
-		cabeca_urso(cab, Vector3(0, 0.1, 0.01), 0.27, branco, preto)
 	for lado: String in ["l", "r"]:
 		var s := 1.0 if lado == "l" else -1.0
 		var om := ARM.no_osso(sk, "upperarm_" + lado)
 		if om != null:
-			cabeca_urso(om, Vector3(0.03 * s, 0.1, 0.0), 0.17, branco, preto)
+			cabeca_pet(om, "urso", Vector3(0.03 * s, 0.1, 0.02), OMBRO_TAM)
 	if p3 != null:
 		ARM.esf(p3, Vector3(0, 0.06, 0.12), Vector3(0.3, 0.24, 0.06), cinza)                         # placa do peito
 		for s: float in [-1.0, 1.0]:
