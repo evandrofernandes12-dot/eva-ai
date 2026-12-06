@@ -10,6 +10,7 @@ const FORCA := 10              # multiplicador de dano enquanto fundidos
 const DURA_TESTE := 60.0       # segundos de fusão no teste sem missão (MENU > DEV > Pet)
 const VOO := 0.75              # segundos do pet voando para dentro do herói
 const ARM := preload("res://scripts/armaduras.gd")
+const COMPLETA := preload("res://scripts/armadura_completa.gd")   # armaduras do documento (peças geométricas nos ossos)
 const NOME := {"cavalo": "cavalo alado", "urso": "urso", "lobo": "lobo", "fenix": "fênix"}
 
 var j: Node                    # main.gd
@@ -27,7 +28,7 @@ var _vis := {}                 # Node3D -> visible de antes (armadura de malha e
 
 ## Armaduras feitas a partir da arte (models/fusao/, gerador em tools/fusao/): peças rígidas presas nos ossos
 ## do herói (o corpo e as animações continuam os dele), a roupa escurece e o arco da arte substitui o da classe.
-const PECAS := {"arqueiro": "lobo"}
+const PECAS := {}   # classe -> peças da arte (models/fusao/), ex.: {"arqueiro": "lobo"}; vazio = armadura de peças geométricas
 const PECA_OSSO := {"capacete": "Head", "manto": "spine_03"}
 const ESCONDER := ["Eyes", "Eyebrows", "Capuz", "Capuz_Borda", "Ombreira_l", "Ombreira_r", "Couraca", "Tira_X", "Tira_X_001", "Tunica",
 	"Calca", "Botas", "Joelheira_l", "Joelheira_r", "Saiote", "Tabardo", "Tabardo_Faixa", "Cinto", "Capa", "Capa_Borda"]   # pernas e quadril: malha da arte com pele (models/fusao/*_pernas.res)
@@ -216,13 +217,12 @@ func _vestir() -> void:
 			ik.arco.add_child(am)
 			_pecas.append(am)
 	else:
-		_asas = ARM.heroi(sk, j.classe)
-		_pecas = ARM.pecas.duplicate()
-		var m := ARM.mat_corpo(j.classe)
-		for ch in sk.get_children():   # o corpo inteiro vira metal (roupa, mãos e rosto ficam por baixo da armadura)
+		for ch in sk.get_children():   # o corpo do herói some por baixo da armadura completa
 			if ch is MeshInstance3D:
-				_mats[ch] = (ch as MeshInstance3D).material_override
-				(ch as MeshInstance3D).material_override = m
+				_vis[ch] = (ch as MeshInstance3D).visible
+				(ch as MeshInstance3D).visible = false
+		_asas = COMPLETA.montar(sk, j.classe)
+		_pecas = ARM.pecas.duplicate()
 	var luz := OmniLight3D.new()   # aura da fusão
 	luz.light_color = cor()
 	luz.light_energy = 1.4
