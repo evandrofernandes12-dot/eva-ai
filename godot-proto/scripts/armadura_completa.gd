@@ -20,7 +20,6 @@ const GIRO_CABECA := {"lobo": PI / 2.0, "urso": 0.0}      # giro para a cabeça 
 const NUCA_COR := {"lobo": Color(0.2, 0.2, 0.23), "urso": Color(0.93, 0.93, 0.95)}   # cor da nuca se a cabeça não tiver material
 const ELMO_TAM := 0.38     # comprimento da máscara de cabeça (frente-trás, m)
 const MASCARA_POS := {"lobo": Vector3(0, -0.03, 0.07), "urso": Vector3(0, 0.06, 0.06)}   # centro da máscara em relação ao osso Head (m)
-const OMBRO_TAM := 0.2     # comprimento das cabeças nos ombros (m)
 const ASA_COMP := 1.05   # comprimento das penas maiores das asas (m)
 
 static var _cil: CylinderMesh
@@ -213,10 +212,6 @@ static func _cavalo(cab: Node3D, p3: Node3D, det: Material, c: Array) -> Array:
 static func _lobo(sk: Skeleton3D, p3: Node3D, pv: Node3D, det: Material) -> void:
 	var pelo := ARM.mat(Color(0.75, 0.75, 0.78), 0.0, 0.85)
 	var couro := ARM.mat(Color(0.3, 0.24, 0.2), 0.1, 0.7)
-	for lado: String in ["l", "r"]:   # cabeças de lobo nos ombros
-		var om := ARM.no_osso(sk, "upperarm_" + lado)
-		if om != null:
-			cabeca_pet(om, "lobo", Vector3(0.03 * (1.0 if lado == "l" else -1.0), 0.1, 0.02), OMBRO_TAM)
 	if p3 != null:
 		for k in 11:   # gola de pelo em volta do pescoço e dos ombros
 			var a := lerpf(-PI * 0.85, PI * 0.85, k / 10.0)
@@ -238,11 +233,6 @@ static func _urso(sk: Skeleton3D, p3: Node3D, pv: Node3D, c: Array) -> void:
 	var branco := ARM.mat(Color(0.95, 0.96, 0.98), 0.2, 0.45)
 	var preto := ARM.mat(Color(0.03, 0.03, 0.04), 0.5, 0.2)
 	var cinza := ARM.mat(c[1], 0.95, 0.25)
-	for lado: String in ["l", "r"]:
-		var s := 1.0 if lado == "l" else -1.0
-		var om := ARM.no_osso(sk, "upperarm_" + lado)
-		if om != null:
-			cabeca_pet(om, "urso", Vector3(0.03 * s, 0.1, 0.02), OMBRO_TAM)
 	if p3 != null:
 		ARM.esf(p3, Vector3(0, 0.06, 0.12), Vector3(0.3, 0.24, 0.06), cinza)                         # placa do peito
 		for s: float in [-1.0, 1.0]:

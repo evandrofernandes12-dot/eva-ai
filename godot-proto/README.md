@@ -15,6 +15,7 @@ Não substitui o jogo da web; é só uma amostra.
 - **Combate v11**: arqueiro dispara flechas de verdade; lanceiro dá estocadas que avançam e atravessam inimigos em linha; botões **DEFESA** (recebe 1/4 do dano, anda devagar; atacar baixa a guarda; tecla Q) e **CORRER** (1,7× mais rápido; Shift) para todas as classes.
 - **Pinça**: dois dedos na tela aproximam/afastam a câmera (bem de perto para ver o personagem); roda do mouse no computador.
 - **Interiores**: perto de Casas, Forja e Salão do Rei aparece **ENTRAR** (e **SAIR** lá dentro). No Salão fale com o **Rei** para pegar as 8 missões do reino (`REI_QUESTS` em `scripts/main.gd`; salas em `scripts/interior.gd`). Os inimigos congelam enquanto você está dentro.
+- **v104**: fusão: sem cabeças de lobo e urso nos ombros do arqueiro e do lanceiro.
 - **v103**: fusão: asas do mago e do guerreiro para baixo, máscaras do lobo e do urso fechadas atrás (nuca de pelo), máscara do lobo mais baixa.
 - **v102**: fusão: cabeças do lobo e do urso viram máscaras (cobrem o rosto), mago sem asinhas na cabeça (só as asas das costas), mãos do guerreiro e do lanceiro (manoplas de metal).
 - **v101**: fusão: elmo e ombros com as cabeças do lobo e do urso do jogo, asinhas da fênix no elmo do mago (sem chifres), asas para cima, mãos com luvas, sombras das armaduras, escudo lendário (guerreiro e lanceiro), arco negro do arqueiro e pet volta no tamanho certo.
