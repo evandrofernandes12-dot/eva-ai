@@ -3,9 +3,10 @@
 ## Controle de rotação
 - proximo_tema_psicanalise: 24  (ver temas-psicanalise.md; os nº 4 a 14, 16, 18, 20, 21, 22 e 23 já foram feitos; os nº 15, 17 e 19 foram pulados)
 - pular_na_rotacao: 15, 17, 19  (nº 19 'Falta e desejo' (Lacan): pulado em 04/12 por vir logo após 'O desejo do Outro' (03/12); retomar daqui a algumas semanas. nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
-- proximo_tema_fe: 9            (ver temas-fe.md)
+- proximo_tema_fe: 10            (ver temas-fe.md)
 
 ## Já publicados
+- 2026-12-09 (quarta, fé, sem reel): "Perfeccionismo e graça" (temas-fe.md nº 9; Karen Horney, imagem idealizada). Pacote (ZIP) entregue na noite de 08/12 para postagem manual. Versículo: Efésios 2:8 (NVI), 'Pois vocês são salvos pela graça, por meio da fé, e isto não vem de vocês, é dom de Deus' (conferido em uma só fonte, bibliaonline nvi+asv; pedir ao usuário para conferir). 2 Coríntios 12:9 descartado (texto da NVI não encontrado).
 - 2026-12-08 (terça, comum, com reel): "Memória e reconsolidação" (temas-psicanalise.md nº 23; linguagem cautelosa: 'estudos sugerem', 'em humanos ainda há debate', 'ninguém apaga lembranças'). Pacote (ZIP) entregue na noite de 07/12 para postagem manual.
 - 2026-12-07 (segunda, comum, sem reel): "O sistema SEEKING" (temas-psicanalise.md nº 22, Panksepp; linguagem cautelosa, 'estudos em animais sugerem'). Pacote (ZIP) entregue na noite de 06/12 para postagem manual.
 - 2026-12-06 (domingo, fé, sem reel): "Raiva e mansidão" (temas-fe.md nº 8). Pacote (ZIP) entregue na noite de 05/12 para postagem manual. SEM versículo: não foi possível confirmar a redação exata da NVI (Efésios 4:26: páginas misturam versões; Provérbios 15:1: busca só ecoou o texto digitado). Candidato para confirmar com o usuário: Provérbios 15:1.
