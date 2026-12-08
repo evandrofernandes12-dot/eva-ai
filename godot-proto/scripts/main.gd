@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v104"
+const VERSAO := "v105"
 const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
@@ -342,7 +342,7 @@ func _ready() -> void:
 	botao_contexto(_loja_b, 2)
 	_menu_b.append(_hud_button("ALDEIA", 340.0, _menu_aldeia))
 	_menu_b.append(_hud_button("MAPA", 394.0, abrir_mapa))
-	_menu_b.append(_hud_button("DEV", 448.0, func(): abrir_menu(false); DevMenu.abrir(self)))   # área de desenvolvedor (scripts/dev_menu.gd)
+	_menu_b.append(_hud_button("DEV", 448.0, func(): abrir_menu(false); DevMenu.pedir_senha(self)))   # área de desenvolvedor (scripts/dev_menu.gd)
 	_minimapa = Mapa.new()   # minimapa no canto (tocar abre o mapa grande)
 	_minimapa.jogo = self
 	$HUD.add_child(_minimapa)

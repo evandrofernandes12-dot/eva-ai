@@ -6,6 +6,67 @@ class_name DevMenu
 
 const CLASSE_NOME := {"guerreiro": "Guerreiro", "lanceiro": "Lanceiro", "arqueiro": "Arqueiro", "mago": "Mago"}
 
+## Senha da área de desenvolvedor: só o hash SHA-256 fica no código (o patch é público no GitHub).
+const SENHA_SHA := "ea819eec76d2aaec14277ed7c525a65da368513a2c6e8437d4d3ee7932ae9eb5"
+static var liberado := false   # senha certa vale até fechar o jogo
+
+## Botão DEV: pede a senha (uma vez por sessão) e abre a área.
+static func pedir_senha(j: Node) -> void:
+	if liberado:
+		abrir(j)
+		return
+	var hud := j.get_node("HUD") as CanvasLayer
+	var fundo := ColorRect.new()   # escurece a tela e bloqueia o toque atrás
+	fundo.color = Color(0, 0, 0, 0.6)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.add_child(fundo)
+	var caixa := PanelContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	caixa.position = Vector2(-300, 120)
+	caixa.custom_minimum_size = Vector2(600, 0)
+	fundo.add_child(caixa)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 18)
+	caixa.add_child(v)
+	var titulo := Label.new()
+	titulo.text = "Área de desenvolvedor: digite a senha"
+	titulo.add_theme_font_size_override("font_size", 30)
+	v.add_child(titulo)
+	var campo := LineEdit.new()
+	campo.secret = true
+	campo.placeholder_text = "Senha"
+	campo.add_theme_font_size_override("font_size", 34)
+	campo.custom_minimum_size = Vector2(0, 70)
+	v.add_child(campo)
+	var aviso := Label.new()
+	aviso.add_theme_font_size_override("font_size", 26)
+	aviso.add_theme_color_override("font_color", Color(1, 0.4, 0.35))
+	v.add_child(aviso)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	v.add_child(h)
+	var cancelar := Button.new()
+	cancelar.text = "Cancelar"
+	var entrar := Button.new()
+	entrar.text = "Entrar"
+	for b: Button in [cancelar, entrar]:
+		b.add_theme_font_size_override("font_size", 30)
+		b.custom_minimum_size = Vector2(0, 70)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(b)
+	var conferir := func(_t := "") -> void:
+		if campo.text.sha256_text() == SENHA_SHA:
+			liberado = true
+			fundo.queue_free()
+			abrir(j)
+		else:
+			aviso.text = "Senha errada."
+			campo.clear()
+	entrar.pressed.connect(conferir)
+	campo.text_submitted.connect(conferir)
+	cancelar.pressed.connect(fundo.queue_free)
+	campo.grab_focus()
+
 static func abrir(j: Node) -> void:
 	var rows: Array = [
 		{"t": "Personagem e classe", "cb": func(): personagens(j)},
