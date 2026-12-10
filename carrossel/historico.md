@@ -1,11 +1,12 @@
 # Histórico e controle de rotação (não repetir)
 
 ## Controle de rotação
-- proximo_tema_psicanalise: 25  (ver temas-psicanalise.md; os nº 4 a 14, 16, 18, 20, 21, 22, 23 e 24 já foram feitos; os nº 15, 17 e 19 foram pulados)
-- pular_na_rotacao: 15, 17, 19  (nº 19 'Falta e desejo' (Lacan): pulado em 04/12 por vir logo após 'O desejo do Outro' (03/12); retomar daqui a algumas semanas. nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
+- proximo_tema_psicanalise: 27  (ver temas-psicanalise.md; os nº 4 a 14, 16, 18, 20 a 24 e 26 já foram feitos; o nº 25 (Damasio) foi pulado em 11/12 por excesso de neurociência seguida; os nº 15, 17 e 19 foram pulados)
+- pular_na_rotacao: 15, 17, 19, 25  (nº 25 'Emoção e decisão' (Damasio): pular por ora, retomar daqui a 2 a 3 semanas. nº 19 'Falta e desejo' (Lacan): pulado em 04/12 por vir logo após 'O desejo do Outro' (03/12); retomar daqui a algumas semanas. nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
 - proximo_tema_fe: 10            (ver temas-fe.md)
 
 ## Já publicados
+- 2026-12-11 (sexta, comum, sem reel): "Narcisismo e vergonha" (temas-psicanalise.md nº 26; Kohut e Helen Block Lewis; nº 25 pulado por excesso de neurociência seguida: Solms 05/12, Panksepp 07/12, memória 08/12, hipervigilância 10/12). Pacote (ZIP) entregue na noite de 10/12 para postagem manual. Atenção: nº 27 (raiva reprimida) tem assunto próximo de 'Raiva e mansidão' (fé, 06/12); avaliar pular.
 - 2026-12-10 (quinta, comum, com reel): "Hipervigilância" (temas-psicanalise.md nº 24; cautela com trauma: 'estudos sugerem', sem diagnóstico, cuidado profissional, CVV 188 na legenda). Pacote (ZIP) entregue na noite de 09/12 para postagem manual.
 - 2026-12-09 (quarta, fé, sem reel): "Perfeccionismo e graça" (temas-fe.md nº 9; Karen Horney, imagem idealizada). Pacote (ZIP) entregue na noite de 08/12 para postagem manual. Versículo: Efésios 2:8 (NVI), 'Pois vocês são salvos pela graça, por meio da fé, e isto não vem de vocês, é dom de Deus' (conferido em uma só fonte, bibliaonline nvi+asv; pedir ao usuário para conferir). 2 Coríntios 12:9 descartado (texto da NVI não encontrado).
 - 2026-12-08 (terça, comum, com reel): "Memória e reconsolidação" (temas-psicanalise.md nº 23; linguagem cautelosa: 'estudos sugerem', 'em humanos ainda há debate', 'ninguém apaga lembranças'). Pacote (ZIP) entregue na noite de 07/12 para postagem manual.
