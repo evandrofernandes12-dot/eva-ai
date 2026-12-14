@@ -2,11 +2,12 @@
 
 ## Controle de rotação
 - pular_na_rotacao_fe: 10  (nº 10 'Vergonha e dignidade' pulado em 13/12 por vir 2 dias após 'Narcisismo e vergonha' (11/12); retomar em janeiro)
-- proximo_tema_psicanalise: 30  (ver temas-psicanalise.md; os nº 4 a 14, 16, 18, 20 a 24, 26, 28 e 29 já foram feitos; o nº 25 (Damasio) foi pulado em 11/12 por excesso de neurociência seguida; os nº 15, 17 e 19 foram pulados)
+- proximo_tema_psicanalise: FIM DO CICLO em 15/12 (nº 30 feito). Próximos dias comuns: usar primeiro os pulados (15, 17, 19, 25, 27, um por vez, com outro ângulo e sem repetir assunto da semana), depois recomeçar do nº 1 com ângulo novo (não repetir o texto de 11/11 a 15/12).
 - pular_na_rotacao: 15, 17, 19, 25, 27  (nº 27 'Raiva reprimida e passividade': pulado em 12/12 por ser parecido com 'Raiva e mansidão' (fé, 06/12); retomar em janeiro. nº 25 'Emoção e decisão' (Damasio): pular por ora, retomar daqui a 2 a 3 semanas. nº 19 'Falta e desejo' (Lacan): pulado em 04/12 por vir logo após 'O desejo do Outro' (03/12); retomar daqui a algumas semanas. nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
 - proximo_tema_fe: 12            (ver temas-fe.md)
 
 ## Já publicados
+- 2026-12-15 (terça, comum, com reel): "Medo de abandono" (temas-psicanalise.md nº 30, último da lista; Freud 1926, Bowlby). Pacote (ZIP) entregue na noite de 14/12 para postagem manual.
 - 2026-12-14 (segunda, comum, sem reel): "Recalque" (temas-psicanalise.md nº 29; Freud 1915 e 1901; destaca que recalque é inconsciente e não é esquecer de propósito). Pacote (ZIP) entregue na noite de 13/12 para postagem manual.
 - 2026-12-13 (domingo, fé, sem reel): "Esperar e paciência" (temas-fe.md nº 11; Freud 1911 e Bion; nº 10 pulado). Pacote (ZIP) entregue na noite de 12/12 para postagem manual. Versículo: Eclesiastes 3:1 (NVI), 'Para tudo há uma ocasião certa; há um tempo certo para cada propósito debaixo do céu.' (conferido em várias páginas da NVI pela busca; o usuário deve conferir). Salmos 27:14 descartado (edições da NVI variam: 'no Senhor' x 'pelo Senhor').
 - 2026-12-12 (sábado, comum, com reel): "Idealização e desilusão" (temas-psicanalise.md nº 28; Freud 1914 e 1921, Klein; aviso de violência na nuance e na legenda; nº 27 pulado). Pacote (ZIP) entregue na noite de 11/12 para postagem manual.
