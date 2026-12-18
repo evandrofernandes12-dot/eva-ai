@@ -2,11 +2,12 @@
 
 ## Controle de rotação
 - pular_na_rotacao_fe: 10  (nº 10 'Vergonha e dignidade' pulado em 13/12 por vir 2 dias após 'Narcisismo e vergonha' (11/12); retomar em janeiro)
-- proximo_tema_psicanalise: FIM DO CICLO em 15/12 (nº 30 feito). Próximos dias comuns: usar primeiro os pulados (15, 17 e 27; o 19 foi feito em 18/12 e o 25 em 17/12; um por vez, com outro ângulo e sem repetir assunto da semana), depois recomeçar do nº 1 com ângulo novo (não repetir o texto de 11/11 a 15/12).
+- proximo_tema_psicanalise: 3 (2º ciclo; nº 1 e 2 refeitos: nº 2 em 19/12 com ângulo novo; o nº 1 'Compulsão à repetição' fica para depois com ângulo novo). Os pulados 15, 17 e 27 seguem para janeiro. Não repetir o texto de 11/11 a 19/12.
 - pular_na_rotacao: 15, 17, 27  (nº 19 feito em 18/12. nº 25 feito em 17/12. nº 27 'Raiva reprimida e passividade': pulado em 12/12 por ser parecido com 'Raiva e mansidão' (fé, 06/12); retomar em janeiro. nº 25 'Emoção e decisão' (Damasio): pular por ora, retomar daqui a 2 a 3 semanas. nº 19 'Falta e desejo' (Lacan): pulado em 04/12 por vir logo após 'O desejo do Outro' (03/12); retomar daqui a algumas semanas. nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
 - proximo_tema_fe: 13            (ver temas-fe.md)
 
 ## Já publicados
+- 2026-12-19 (sábado, comum, com reel): "Procrastinação e ambivalência" (temas-psicanalise.md nº 2, recomeço do ciclo com ângulo novo: adiar para manter o potencial intacto, Freud/ambivalência; não repete o texto de 13/11). Pacote (ZIP) entregue na noite de 18/12 para postagem manual.
 - 2026-12-18 (sexta, comum, sem reel): "Falta e desejo" (temas-psicanalise.md nº 19; Lacan e Freud 1905; ângulo: necessidade/demanda/desejo e 'quando eu tiver isso', para não repetir 'desejo do Outro' de 03/12 nem 'SEEKING' de 07/12). Pacote (ZIP) entregue na noite de 17/12 para postagem manual.
 - 2026-12-17 (quinta, comum, com reel): "Emoção e decisão" (temas-psicanalise.md nº 25, Damasio; linguagem cautelosa: hipótese em debate). Escolhido no lugar do nº 15 (Winnicott: estar só) para não repetir Winnicott de 25/11 e 01/12. Pacote (ZIP) entregue na noite de 16/12 para postagem manual.
 - 2026-12-16 (quarta, fé, sem reel): "A imagem de Deus" (temas-fe.md nº 12; Rizzuto 1979, Freud, Winnicott implícito). Pacote (ZIP) entregue na noite de 15/12 para postagem manual. SEM versículo de propósito: tema sensível (imagens de pai/mãe), um versículo sobre 'pai' poderia machucar quem teve cuidados duros.
