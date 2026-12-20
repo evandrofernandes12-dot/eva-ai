@@ -2,11 +2,12 @@
 
 ## Controle de rotação
 - pular_na_rotacao_fe: 10  (nº 10 'Vergonha e dignidade' pulado em 13/12 por vir 2 dias após 'Narcisismo e vergonha' (11/12); retomar em janeiro)
-- proximo_tema_psicanalise: 3 (2º ciclo; nº 1 e 2 refeitos: nº 2 em 19/12 com ângulo novo; o nº 1 'Compulsão à repetição' fica para depois com ângulo novo). Os pulados 15, 17 e 27 seguem para janeiro. Não repetir o texto de 11/11 a 19/12.
+- proximo_tema_psicanalise: 4 (2º ciclo; nº 3 feito em 21/12; antes: nº 1 e 2 refeitos; nº 1 e 2 refeitos: nº 2 em 19/12 com ângulo novo; o nº 1 'Compulsão à repetição' fica para depois com ângulo novo). Os pulados 15, 17 e 27 seguem para janeiro. Não repetir o texto de 11/11 a 19/12.
 - pular_na_rotacao: 15, 17, 27  (nº 19 feito em 18/12. nº 25 feito em 17/12. nº 27 'Raiva reprimida e passividade': pulado em 12/12 por ser parecido com 'Raiva e mansidão' (fé, 06/12); retomar em janeiro. nº 25 'Emoção e decisão' (Damasio): pular por ora, retomar daqui a 2 a 3 semanas. nº 19 'Falta e desejo' (Lacan): pulado em 04/12 por vir logo após 'O desejo do Outro' (03/12); retomar daqui a algumas semanas. nº 17 'Ser suficientemente bom' também é Winnicott: pulado em 03/12 para não ter 3 posts de Winnicott em 9 dias; retomar depois. nº 15: A capacidade de estar só: já abordado em 25/11 no carrossel de fé 'Solidão e presença', Winnicott 1958; só retomar daqui a algumas semanas, com outro ângulo)
 - proximo_tema_fe: 14            (ver temas-fe.md)
 
 ## Já publicados
+- 2026-12-21 (segunda, comum, sem reel): "Ciúme e rivalidade" (temas-psicanalise.md nº 3, 2º ciclo; ângulo novo: Freud 1922 e Klein 1957, ciúme de três x inveja de dois; aviso 190/180). Pacote (ZIP) entregue na noite de 20/12 para postagem manual.
 - 2026-12-20 (domingo, fé, sem reel): "Sentido e vazio" (temas-fe.md nº 13; Frankl 1946, escuta psicanalítica do vazio; aviso de avaliação profissional e CVV 188). Pacote (ZIP) entregue na noite de 19/12 para postagem manual. SEM versículo: não foi possível confirmar a redação exata da NVI (Eclesiastes 3:11: busca não trouxe o texto).
 - 2026-12-19 (sábado, comum, com reel): "Procrastinação e ambivalência" (temas-psicanalise.md nº 2, recomeço do ciclo com ângulo novo: adiar para manter o potencial intacto, Freud/ambivalência; não repete o texto de 13/11). Pacote (ZIP) entregue na noite de 18/12 para postagem manual.
 - 2026-12-18 (sexta, comum, sem reel): "Falta e desejo" (temas-psicanalise.md nº 19; Lacan e Freud 1905; ângulo: necessidade/demanda/desejo e 'quando eu tiver isso', para não repetir 'desejo do Outro' de 03/12 nem 'SEEKING' de 07/12). Pacote (ZIP) entregue na noite de 17/12 para postagem manual.
