@@ -181,6 +181,23 @@ func _battle_step(_delta: float) -> void:
 	kart.in_throttle = 0.0 if absf(ang) > 1.0 and absf(kart.speed) > kart.stats.max_speed * 0.45 else 1.0
 	kart.in_brake = 0.0
 	kart.in_drift = false
+	# obstáculo logo à frente: vira para o lado livre
+	var from: Vector3 = kart.global_position + Vector3.UP * 0.6
+	var b: Basis = kart.global_transform.basis
+	var reach: float = 5.0 + absf(kart.speed) * 0.4
+	for side: float in [-0.9, 0.9]:
+		var start: Vector3 = from + b.x * side
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(start, start - b.z * reach, 2)
+		var hit: Dictionary = kart.get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			continue
+		var out: float = b.x.dot(hit["normal"] as Vector3)
+		if absf(out) < 0.15:
+			out = -side # de frente: foge para o lado oposto ao que encostou primeiro
+		kart.in_steer = signf(out)
+		if absf(kart.speed) > kart.stats.max_speed * 0.5:
+			kart.in_throttle = 0.0
+		break
 
 
 func _nearest_rival() -> KartController:

@@ -36,7 +36,8 @@ func _ready() -> void:
 	var boxes: Array[float] = []
 	for f in item_box_dists:
 		boxes.append(f * path.length)
-	path.place_features(boxes, 3 if path.length > 700.0 else 2)
+	if not solid_scenery: # a arena não tem percurso: sem rampa nem faixa de turbo
+		path.place_features(boxes, 3 if path.length > 700.0 else 2)
 	_build_ground()
 	_build_walls()
 	_build_ramps()
