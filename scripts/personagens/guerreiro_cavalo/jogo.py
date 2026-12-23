@@ -13,6 +13,7 @@ for m in bpy.data.materials:   # as imagens vÃªm embutidas no .blend: troca o nÃ
             for f,g in(('t_orm.jpg','t_orm_1k.jpg'),('t_nor.jpg','t_nor_1k.jpg'),('t_cor.jpg','t_cor_jogo.jpg')):
                 if n.image.name.startswith(f): cs=n.image.colorspace_settings.name; n.image=bpy.data.images.load(os.path.abspath(g)); n.image.name=g[:-4]; n.image.colorspace_settings.name=cs; print('TROCOU',g); break
 for m in bpy.data.materials: m.use_backface_culling=False
+import sys; sys.path.insert(0,os.getcwd()); import fino; fino.afina()
 A=bpy.data.objects['Armature']; A.animation_data_clear(); A.data.pose_position='REST'
 for n in('Espada_Alada','Escudo_Alado'): bpy.data.objects[n].matrix_world.identity()
 for o in list(bpy.data.objects):

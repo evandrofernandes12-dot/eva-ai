@@ -2,6 +2,7 @@
 import bpy,sys,os,json,math,time; from mathutils import Matrix as Mx,Vector as V
 out,W,H,S,cam,lst=sys.argv[1],*map(int,sys.argv[2:5]),sys.argv[5],sys.argv[6].split(',')
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath('fenix_anim.blend')); J=json.load(open('anim.json')); R='/home/user/eva-ai/godot-proto/models/'
+sys.path.insert(0,os.getcwd()); import fino; fino.afina()
 ARMO=bpy.data.objects['Armature']; CAJ=bpy.data.objects['Cajado_Fenix']; AS=[bpy.data.objects[n] for n in('Asa_l','Asa_r')]; RZ=[a.matrix_world.copy() for a in AS]; col=bpy.context.scene.collection
 
 for b in ARMO.pose.bones: b.location=(0,0,0); b.scale=(1,1,1)

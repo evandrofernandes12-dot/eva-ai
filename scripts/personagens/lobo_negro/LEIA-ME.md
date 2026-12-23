@@ -7,3 +7,5 @@ Copie a pasta para um lugar de trabalho e rode, nesta ordem (ajuste os caminhos 
 4. `jogo.py`: GLB do jogo (sem animações: usa as dos heróis).
 `quadro.py` tira fotos e quadros de vídeo. No jogo: `MODELOS` em `scripts/fusao.gd`.
 A cabeça vem de `models/pets/lobo.glb` (3DHaupt, CC-BY-NC-SA 4.0): uso não comercial.
+
+Armadura fina: `jogo.py` e `quadro.py` chamam `fino.afina()`; copie `../fino.py` para a pasta de trabalho.

@@ -10,6 +10,7 @@ for i in bpy.data.images:
     for f,g in(('t_orm.jpg','t_orm_1k.jpg'),('t_nor.jpg','t_nor_1k.jpg'),('t_emi.jpg','t_emi_1k.jpg'),('t_cor.jpg','t_cor_jogo.jpg')):
         if i.name.startswith(f): i.filepath=os.path.abspath(g); i.reload(); i.name=g[:-4]; break
 for m in bpy.data.materials: m.use_backface_culling=False
+import sys; sys.path.insert(0,os.getcwd()); import fino; fino.afina()
 A=bpy.data.objects['Armature']; A.animation_data_clear(); A.data.pose_position='REST'
 bpy.data.objects['Cajado_Fenix'].matrix_world.identity()
 bpy.ops.object.select_all(action='DESELECT')

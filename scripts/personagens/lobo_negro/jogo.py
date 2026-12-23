@@ -15,6 +15,7 @@ for i in bpy.data.images:
         if i.name.startswith(f): i.filepath=os.path.abspath(g); i.reload(); i.name=g[:-4]
 bpy.data.materials['lobo_armadura'].use_backface_culling=False   # peças finas aparecem dos dois lados
 b=[n for n in bpy.data.materials['olho'].node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0]; b.inputs['Base Color'].default_value=(.05,0,0,1); b.inputs['Emission Color'].default_value=(1,.10,.01,1); b.inputs['Emission Strength'].default_value=1.0
+import sys; sys.path.insert(0,os.getcwd()); import fino; fino.afina()
 A=bpy.data.objects['Armature']; A.animation_data_clear(); A.data.pose_position='REST'
 bpy.ops.object.select_all(action='DESELECT')
 for o in bpy.data.objects:

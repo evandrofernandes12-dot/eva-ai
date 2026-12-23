@@ -10,3 +10,5 @@ O Godot não substitui texturas já extraídas: ao refazer o GLB, apague antes `
 No jogo (`godot-proto/scripts/fusao.gd`): `Cavalo_Corpo` e `Cavalo_Penas` têm pele; `Cavalo_Capa` também, com a forma `voar`
 (0 a 1, segue a velocidade); `Asa_l`/`Asa_r` ficam no osso `spine_03` e batem pela forma `bater`; `Espada_Alada` e `Escudo_Alado`
 têm a origem no encaixe e entram no lugar das armas da classe. O modelo não tem rosto: aparece o do próprio herói.
+
+Armadura fina: `jogo.py` e `quadro.py` chamam `fino.afina()`; copie `../fino.py` para a pasta de trabalho.

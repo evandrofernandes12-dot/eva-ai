@@ -2,6 +2,7 @@
 import bpy,sys,os,json,math,time; from mathutils import Matrix as Mx,Vector as V
 out,W,H,S,cam,lst=sys.argv[1],*map(int,sys.argv[2:5]),sys.argv[5],sys.argv[6].split(',')
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath('cavalo_anim.blend')); J=json.load(open('anim.json')); R='/home/user/eva-ai/godot-proto/models/'
+sys.path.insert(0,os.getcwd()); import fino; fino.afina()
 ARMO=bpy.data.objects['Armature']; ESP=bpy.data.objects['Espada_Alada']; ESC=bpy.data.objects['Escudo_Alado']; CAPA=bpy.data.objects['Cavalo_Capa'].data.shape_keys.key_blocks['voar']; AS=[bpy.data.objects[n] for n in('Asa_l','Asa_r')]; RZ=[a.matrix_world.copy() for a in AS]; col=bpy.context.scene.collection
 
 for b in ARMO.pose.bones: b.location=(0,0,0); b.scale=(1,1,1)
@@ -15,7 +16,7 @@ def glo(nome):
     while i in pai: i=pai[i]; M=loc(g_[i])@M
     return M
 Bc=Mx.Rotation(math.radians(90),4,'X'); rr=lambda a,x:Mx.Rotation(math.radians(a),4,x)
-W1=Bc@glo('hand_r')@Mx.Translation((-.03,.085,0))@rr(90,'X')@Bc.inverted(); W2=Bc@glo('lowerarm_l')@Mx.Translation((-.13,.13,0))@rr(-90,'Y')@rr(180,'Z')@Bc.inverted()
+W1=Bc@glo('hand_r')@Mx.Translation((-.03,.085,0))@rr(90,'X')@Bc.inverted(); W2=Bc@glo('lowerarm_l')@Mx.Translation((-.09,.13,0))@rr(-90,'Y')@rr(180,'Z')@Bc.inverted()
 sc=base_l.palco(W,H,S)
 C=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',C); col.objects.link(co); sc.camera=co
 def olha(p,al,l): C.lens=l; co.location=p; co.rotation_euler=(V(al)-V(p)).to_track_quat('-Z','Y').to_euler()

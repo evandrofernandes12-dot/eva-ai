@@ -26,6 +26,8 @@ var _capa: MeshInstance3D = null   # capa do guerreiro: levanta com a velocidade
 var _golpe := 0.0              # 0..1: as asas abrem no golpe do guerreiro
 var _ap: AnimationPlayer = null
 var _anim_atk := ""
+var _escudo: MeshInstance3D = null   # escudo redondo do urso: gira para a cabeça ficar sempre em pé
+var _escudo_base := Basis()
 var _cajado: Node = null       # cajado_ik.gd do mago (modelo do Blender)
 var _pos_ponta := {}           # Marker3D da ponta do cajado da classe -> posição de antes
 var _mats := {}                # MeshInstance3D -> material_override de antes
@@ -48,12 +50,15 @@ var _sup := {}                 # MeshInstance3D -> materiais de superfície de a
 ## Mago (scripts/personagens/mago_fenix/): Mago_Corpo, Mago_Penas, Asa_l/Asa_r (forma "bater") e Cajado_Fenix.
 ## Guerreiro (scripts/personagens/guerreiro_cavalo/): Cavalo_Corpo, Cavalo_Penas, Cavalo_Capa (forma "voar"), Asa_l/Asa_r,
 ## Espada_Alada e Escudo_Alado (entram nos encaixes da classe). O elmo é aberto: aparece o rosto do próprio herói.
+## Lanceiro (scripts/personagens/lanceiro_urso/): Urso_Corpo, Urso_Pelo, Urso_Olhos, Lanca_Gelo e Escudo_Urso.
 const ROSTO := ["guerreiro"]   # classes em que o rosto do herói continua visível
+const COM_ARMAS := ["guerreiro", "lanceiro"]   # a arma e o escudo do modelo entram nos encaixes da classe
+const FOLGA_ESCUDO := Vector3(0.03, 0, 0)       # a armadura é fina: o escudo encosta mais no braço
 const VEL_CAPA := 6.0          # velocidade (m/s) em que a capa voa por inteiro
 const CAJADO_IK := preload("res://scripts/cajado_ik.gd")
 const FOGO_CAJADO := Vector3(0, 0.8, 0)   # chama dentro do cajado, a partir do punho
 const MODELOS := {"arqueiro": "res://models/fusao/lobo_negro.glb", "mago": "res://models/fusao/mago_fenix.glb",
-	"guerreiro": "res://models/fusao/guerreiro_cavalo.glb"}   # classe sem modelo aqui: armadura_completa.gd
+	"guerreiro": "res://models/fusao/guerreiro_cavalo.glb", "lanceiro": "res://models/fusao/lanceiro_urso.glb"}   # classe sem modelo aqui: armadura_completa.gd
 
 ## Cor da luz da fusão por classe.
 const AURA := {"lanceiro": Color(0.75, 0.85, 1.0), "arqueiro": Color(0.72, 0.76, 1.0), "guerreiro": Color(1.0, 0.82, 0.35), "mago": Color(1.0, 0.45, 0.1)}
@@ -303,7 +308,7 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 				continue
 			if nome.begins_with("SuperHero") or nome.begins_with("Superhero"):
 				_por_rosto(sk, ch as MeshInstance3D)
-		if rosto and ch is BoneAttachment3D and (ch as BoneAttachment3D).bone_name in ["hand_r", "lowerarm_l"]:
+		if COM_ARMAS.has(j.classe) and ch is BoneAttachment3D and (ch as BoneAttachment3D).bone_name in ["hand_r", "lowerarm_l"]:
 			continue   # encaixes da espada e do escudo: só a malha da classe some (_por_arma)
 		if ch is MeshInstance3D or ch is BoneAttachment3D:
 			_vis[ch] = (ch as Node3D).visible
@@ -322,8 +327,16 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 		if String(mi.name).begins_with("Espada"):
 			_por_arma(sk, mi, "hand_r", Vector3(90, 0, 0))
 			continue
+		if String(mi.name).begins_with("Lanca"):
+			_por_arma(sk, mi, "hand_r", Vector3.ZERO, true)
+			continue
 		if String(mi.name).begins_with("Escudo"):
 			_por_arma(sk, mi, "lowerarm_l", Vector3(0, -90, 180))
+			if mi.is_inside_tree():
+				mi.position += FOLGA_ESCUDO
+				if String(mi.name) == "Escudo_Urso":
+					_escudo = mi
+					_escudo_base = mi.basis
 			continue
 		if mi.skin == null:   # arco: entra no lugar do arco da classe
 			if ik == null or ik.arco == null:
@@ -352,7 +365,7 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 		ik.punhos = true
 
 ## Espada/escudo do modelo no encaixe da classe. A arma da classe continua lá (acerto e rastro do golpe), só não aparece.
-func _por_arma(sk: Skeleton3D, mi: MeshInstance3D, osso: String, rot: Vector3) -> void:
+func _por_arma(sk: Skeleton3D, mi: MeshInstance3D, osso: String, rot: Vector3, no_pivo := false) -> void:
 	for ch in sk.get_children():
 		var ba := ch as BoneAttachment3D
 		if ba == null or ba.bone_name != osso or ba.get_child_count() == 0 or not ba.get_child(0) is Node3D:
@@ -369,8 +382,12 @@ func _por_arma(sk: Skeleton3D, mi: MeshInstance3D, osso: String, rot: Vector3) -
 			continue
 		mi.owner = null
 		mi.get_parent().remove_child(mi)
-		ba.add_child(mi)
-		mi.transform = Transform3D(Basis.from_euler(rot * (PI / 180.0)), base.position)
+		if no_pivo:   # lança: dentro do pivô da classe, que o player.gd leva para a frente na estocada
+			base.add_child(mi)
+			mi.transform = Transform3D.IDENTITY
+		else:
+			ba.add_child(mi)
+			mi.transform = Transform3D(Basis.from_euler(rot * (PI / 180.0)), base.position)
 		_pecas.append(mi)
 		return
 
@@ -480,6 +497,7 @@ func _desvestir() -> void:
 	_pos_ponta.clear()
 	_cajado = null
 	_capa = null
+	_escudo = null
 	_ap = null
 	_golpe = 0.0
 	if _modelo != null and is_instance_valid(_modelo):
@@ -529,6 +547,11 @@ func _process(delta: float) -> void:
 		var v: Vector3 = j.player.velocity
 		var alvo := clampf(Vector2(v.x, v.z).length() / VEL_CAPA, 0.0, 0.85) + 0.06 + 0.05 * sin(_t * 5.0) + 0.35 * _golpe
 		_capa.set_blend_shape_value(0, lerpf(_capa.get_blend_shape_value(0), minf(alvo, 1.0), minf(1.0, delta * 5.0)))
+	if _escudo != null and is_instance_valid(_escudo):
+		var pai := _escudo.get_parent() as Node3D
+		var v := (pai.global_basis.orthonormalized() * _escudo_base).inverse() * Vector3.UP
+		if Vector2(v.x, v.y).length() > 0.25:   # deitado não dá para saber onde é em cima: fica como está
+			_escudo.basis = _escudo_base * Basis(Vector3.BACK, atan2(-v.x, v.y))
 	for a in _asas:   # as asas batem devagar
 		if is_instance_valid(a):
 			if a is MeshInstance3D and (a as MeshInstance3D).get_blend_shape_count() > 0:   # asas de penas do Blender
