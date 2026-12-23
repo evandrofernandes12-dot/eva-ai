@@ -117,8 +117,8 @@ func _finish_kart(kart: KartController) -> void:
 func _update_online_close() -> void:
 	var extra: float = 15.0 if net_client else 0.0
 	if _close_in < 0.0:
-		_close_in = ONLINE_CLOSE_TIME + extra
-		closing_started.emit(ONLINE_CLOSE_TIME)
+		_close_in = NetworkManager.close_time + extra
+		closing_started.emit(NetworkManager.close_time)
 	if humans_racing() == 0:
 		_close_in = minf(_close_in, FINISH_GRACE_TIME + extra)
 

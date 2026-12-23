@@ -208,7 +208,7 @@ func _build_ui(order: Array[Dictionary], standings: Array[Dictionary]) -> void:
 		if NetworkManager.active and NetworkManager.is_host:
 			first = _btn(left, "VOLTAR À SALA", NetworkManager.return_to_lobby)
 		else:
-			left.add_child(UIStyle.label("Aguardando o anfitrião...", 24, Color.WHITE, 5))
+			left.add_child(UIStyle.label("Já voltamos para a sala...", 24, Color.WHITE, 5))
 		_btn(left, "SAIR DA SALA", func() -> void:
 			NetworkManager.leave()
 			Global.goto_menu())

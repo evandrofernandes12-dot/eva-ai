@@ -66,6 +66,10 @@ func _start_dedicated_server() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--laps="):
 			NetworkManager.dedicated_laps = maxi(int(a.trim_prefix("--laps=")), 1)
+		elif a.begins_with("--espera="):
+			NetworkManager.ready_wait = float(a.trim_prefix("--espera="))
+		elif a.begins_with("--fecha="):
+			NetworkManager.close_time = float(a.trim_prefix("--fecha="))
 	NetworkManager.host_dedicated()
 	goto_lobby()
 

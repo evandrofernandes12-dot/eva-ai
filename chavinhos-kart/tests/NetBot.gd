@@ -9,6 +9,7 @@ var mode: String = "dirige"
 var url: String = "ws://127.0.0.1:47999"
 var _game: GameManager
 var _marked: bool = false
+var _said_wait: bool = false
 var _race_t: float = 0.0
 var _races: int = 0
 var _max_lateral: float = 0.0
@@ -43,7 +44,8 @@ func _physics_process(delta: float) -> void:
 	var scene: Node = get_tree().current_scene
 	if scene is Lobby:
 		_podium_seen = false
-		if NetworkManager.racing and not _marked:
+		if NetworkManager.racing and not _said_wait:
+			_said_wait = true
 			say("sala_corrida_em_andamento")
 		if not _marked and mode != "espera" and NetworkManager.players.has(NetworkManager.my_id()):
 			_marked = true

@@ -43,6 +43,8 @@ var participants: Array[int] = []
 ## Contagem para a largada mostrada na sala (-1 = parada).
 var start_in: float = -1.0
 var dedicated_laps: int = 3
+var ready_wait: float = READY_WAIT # o teste automático encurta
+var close_time: float = LapManager.ONLINE_CLOSE_TIME
 var _race_elapsed: float = 0.0
 var last_error: String = ""
 ## GameManager da corrida aberta neste aparelho (null fora da corrida). As mensagens da corrida
@@ -394,9 +396,12 @@ func return_to_lobby() -> void:
 	if not is_host:
 		return
 	racing = false
-	participants.clear()
 	for id in players:
-		players[id]["ready"] = (int(id) == 1 and not dedicated)
+		if not dedicated:
+			players[id]["ready"] = int(id) == 1
+		elif participants.has(int(id)): # quem esperava na sala continua PRONTO
+			players[id]["ready"] = false
+	participants.clear()
 	_net_return_lobby.rpc()
 	_sync()
 	Global.goto_lobby()
@@ -611,7 +616,7 @@ func _dedicated_step(delta: float) -> void:
 			start_in = -1.0
 			_sync()
 		return
-	var limit: float = ALL_READY_WAIT if ready_count == players.size() else READY_WAIT
+	var limit: float = ALL_READY_WAIT if ready_count == players.size() else ready_wait
 	if start_in < 0.0 or start_in > limit:
 		start_in = limit
 		_sync()

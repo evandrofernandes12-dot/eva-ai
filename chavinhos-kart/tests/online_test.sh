@@ -11,7 +11,7 @@ wait_for() { # arquivo texto segundos
 FAIL=0
 check() { if eval "$2"; then echo "OK    $1"; else echo "FALHA $1"; FAIL=1; fi; }
 
-godot --headless --path . -- --server --laps=1 >"$LOG/servidor.log" 2>&1 & PIDS+=($!); SRV=$!
+godot --headless --path . -- --server --laps=1 --espera=12 --fecha=15 >"$LOG/servidor.log" 2>&1 & PIDS+=($!); SRV=$!
 wait_for servidor "ouvindo na porta" 30 || { cat "$LOG/servidor.log"; echo "FALHA servidor não abriu"; exit 1; }
 bot Ana dirige; bot Bia parado; bot Caio sai; bot Duda espera; bot Fabi dirige
 
@@ -33,6 +33,6 @@ check "Edu entra na segunda corrida" 'wait_for Edu "na_pista corrida=1" 10'
 kill -9 "$Ana" "$Bia" "$Edu" "$Fabi" "$Duda" 2>/dev/null; sleep 3
 check "servidor continua de pé" 'kill -0 $SRV'
 check "sem erros de script" '! grep -hE "SCRIPT ERROR|Parse Error|Failed to load script" "$LOG"/*.log'
-echo "--- outros avisos (não reprovam)"; grep -hE "^ERROR|^WARNING" "$LOG"/*.log | sort | uniq -c | sort -rn | head -15
-if [ $FAIL = 1 ]; then for f in "$LOG"/*.log; do echo "=== $f"; tail -40 "$f"; done; fi
+echo "--- outros avisos (não reprovam)"; grep -hE "^ERROR|^WARNING" "$LOG"/*.log | grep -v "\"m\" is null" | sort | uniq -c | sort -rn | head -15
+if [ $FAIL = 1 ]; then for f in "$LOG"/*.log; do echo "=== $f"; grep -v "\"m\" is null\|mesh_storage.h" "$f" | uniq | tail -40; done; fi
 exit $FAIL
