@@ -4,7 +4,7 @@ extends Node
 ##  - Sala na rede local (ENet/UDP): só em PC/tablet/celular nativo, com busca automática de salas.
 ##
 ## Modelo: o servidor (dedicado ou um jogador no modo LAN) repassa o estado de cada kart a todos.
-## Cada jogador simula o próprio kart e envia o estado 20x/s. Bots são simulados pelo servidor.
+## Cada jogador simula o próprio kart e envia o estado 15x/s. Bots são simulados pelo servidor.
 
 signal lobby_updated
 signal connected_ok
@@ -14,12 +14,20 @@ signal rooms_updated
 signal connecting_status(message: String)
 
 ## Mude a cada alteração que afete a rede. Cliente e servidor precisam ter a mesma versão.
-const GAME_VERSION: String = "2.1"
+const GAME_VERSION: String = "2.2"
 ## Endereço do servidor oficial (Render). Troque pelo endereço real depois de criar o serviço.
 const DEFAULT_SERVER_URL: String = "wss://chavinhos-kart.onrender.com"
 const PORT: int = 47320
 const DISCOVERY_PORT: int = 47321
 const MAX_HUMANS: int = 8
+## Servidor dedicado: depois do primeiro PRONTO, espera no máximo isto pelos outros.
+const READY_WAIT: float = 25.0
+const ALL_READY_WAIT: float = 4.0
+## Trava de segurança: nenhuma corrida segura a sala por mais que isto.
+const RACE_WATCHDOG: float = 600.0
+## Sinal de vida: quem fica este tempo em silêncio (tela apagada, sem internet) sai da sala.
+const PING_EVERY: float = 5.0
+const SILENCE_LIMIT: float = 60.0
 
 var active: bool = false
 var is_host: bool = false
@@ -30,14 +38,24 @@ var settings: Dictionary = {"battle": false, "track": 0, "laps": 3}
 var config: Dictionary = {}    # configuração da corrida em andamento
 var rooms: Dictionary = {}     # ip -> { name, port, count, seen }
 var racing: bool = false
+## Peers que estão na corrida atual (quem entra no meio espera na sala).
+var participants: Array[int] = []
+## Contagem para a largada mostrada na sala (-1 = parada).
+var start_in: float = -1.0
+var dedicated_laps: int = 3
+var _race_elapsed: float = 0.0
 var last_error: String = ""
+## GameManager da corrida aberta neste aparelho (null fora da corrida). As mensagens da corrida
+## passam por aqui, que existe sempre, e não pela cena, que cada aparelho carrega no seu tempo.
+var race: Node
+var _last_seen: Dictionary = {} # peer_id -> ms da última mensagem
+var _ping_t: float = 0.0
 
 var _my_name: String = "Jogador"
 var _my_racer: String = "chaves"
 var _udp_tx: PacketPeerUDP
 var _udp_rx: PacketPeerUDP
 var _bcast_t: float = 0.0
-var _auto_t: float = -1.0
 var _retry_addr: String = ""
 var _retry_left: int = 0
 
@@ -47,6 +65,11 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_gone)
+
+
+## Sem tela (servidor ou teste automático): pula malhas, cenário e som.
+static func is_headless() -> bool:
+	return DisplayServer.get_name() == "headless"
 
 
 static func is_web() -> bool:
@@ -99,6 +122,9 @@ func host_dedicated() -> int:
 	room_name = "Servidor Chavinho"
 	players = {}
 	settings = {"battle": false, "track": 0, "laps": 3}
+	# o plano gratuito tem pouca CPU: 30 passos por segundo bastam para os bots
+	Engine.max_fps = 30
+	Engine.physics_ticks_per_second = 30
 	print("Servidor dedicado (WebSocket) ouvindo na porta ", port, " - versão ", GAME_VERSION)
 	return OK
 
@@ -163,7 +189,9 @@ func _close_peer() -> void:
 	racing = false
 	players = {}
 	config = {}
-	_auto_t = -1.0
+	participants.clear()
+	_last_seen.clear()
+	start_in = -1.0
 
 
 func _on_connected() -> void:
@@ -189,13 +217,20 @@ func _on_connection_failed() -> void:
 
 func _on_server_gone() -> void:
 	leave()
+	last_error = "A conexão com o servidor caiu."
 	disconnected_from_host.emit()
 
 
 func _on_peer_disconnected(id: int) -> void:
-	if is_host and players.has(id):
+	if not is_host:
+		return
+	_last_seen.erase(id)
+	participants.erase(id)
+	if players.has(id):
 		players.erase(id)
 		_sync()
+	if dedicated and racing and participants.is_empty():
+		return_to_lobby() # não sobrou ninguém: libera a sala
 
 
 func _kick_later(id: int) -> void:
@@ -232,7 +267,7 @@ func set_settings(s: Dictionary) -> void:
 func _sync() -> void:
 	lobby_updated.emit()
 	if active and is_host:
-		_net_sync.rpc(players, settings, room_name)
+		_net_sync.rpc(players, settings, room_name, racing, start_in)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -244,13 +279,19 @@ func _net_register(pname: String, racer_id: String, version: String) -> void:
 		_net_rejected.rpc_id(id, "Versão diferente (sua %s, servidor %s). Atualize a página (Ctrl+F5)." % [version, GAME_VERSION])
 		_kick_later(id)
 		return
-	if players.size() >= MAX_HUMANS or racing:
-		_net_rejected.rpc_id(id, "Sala cheia ou corrida em andamento. Tente de novo em instantes.")
+	if players.size() >= MAX_HUMANS:
+		_net_rejected.rpc_id(id, "Sala cheia. Tente de novo em instantes.")
 		_kick_later(id)
 		return
-	players[id] = {"name": pname.substr(0, 16), "racer": racer_id, "ready": false}
+	players[id] = {"name": _clean_name(pname), "racer": Global.get_racer(racer_id).id, "ready": false}
+	_last_seen[id] = Time.get_ticks_msec()
 	_net_welcome.rpc_id(id)
 	_sync()
+
+
+func _clean_name(raw: String) -> String:
+	var n: String = raw.strip_edges().strip_escapes().substr(0, 16)
+	return n if n != "" else "Jogador"
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -269,7 +310,7 @@ func _net_rejected(msg: String) -> void:
 func _net_set_racer(racer_id: String) -> void:
 	var id: int = multiplayer.get_remote_sender_id()
 	if is_host and players.has(id):
-		players[id]["racer"] = racer_id
+		players[id]["racer"] = Global.get_racer(racer_id).id
 		_sync()
 
 
@@ -282,7 +323,9 @@ func _net_set_ready(value: bool) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _net_sync(p: Dictionary, s: Dictionary, room: String) -> void:
+func _net_sync(p: Dictionary, s: Dictionary, room: String, in_race: bool, starts_in: float) -> void:
+	racing = in_race
+	start_in = starts_in
 	players = p
 	settings = s
 	room_name = room
@@ -295,11 +338,16 @@ func start_race() -> void:
 	if not active or not is_host or racing or (players.is_empty() and not dedicated):
 		return
 	racing = true
-	_auto_t = -1.0
+	start_in = -1.0
+	_race_elapsed = 0.0
+	participants.clear()
 	var used: Dictionary = {}
 	var slots: Array = []
 	for id in players:
 		var info: Dictionary = players[id]
+		if dedicated and not bool(info["ready"]):
+			continue # quem não marcou PRONTO fica na sala
+		participants.append(int(id))
 		used[str(info["racer"])] = true
 		slots.append({"peer": int(id), "racer": str(info["racer"]), "name": str(info["name"])})
 	var pool: Array[RacerStats] = []
@@ -320,10 +368,13 @@ func start_race() -> void:
 	}
 	if dedicated:
 		cfg["track"] = randi() % TrackCatalog.count()
-		cfg["laps"] = 3
+		cfg["laps"] = dedicated_laps
 	config = cfg
 	Global.mode = Global.Mode.ONLINE
-	_net_begin_race.rpc(cfg)
+	for id in participants:
+		if id != 1:
+			_net_begin_race.rpc_id(id, cfg)
+	_sync()
 	Global.goto_race()
 
 
@@ -343,6 +394,7 @@ func return_to_lobby() -> void:
 	if not is_host:
 		return
 	racing = false
+	participants.clear()
 	for id in players:
 		players[id]["ready"] = (int(id) == 1 and not dedicated)
 	_net_return_lobby.rpc()
@@ -353,7 +405,127 @@ func return_to_lobby() -> void:
 @rpc("authority", "call_remote", "reliable")
 func _net_return_lobby() -> void:
 	racing = false
+	var scene: Node = get_tree().current_scene
+	if scene != null and scene.scene_file_path == Global.SCENE_LOBBY:
+		return # já estava na sala esperando
 	Global.goto_lobby()
+
+
+# ===================================================================== mensagens da corrida
+
+## Servidor: envia só para quem está nesta corrida e já carregou a pista.
+func _race_peers() -> Array[int]:
+	var out: Array[int] = []
+	if race == null:
+		return out
+	for id in multiplayer.get_peers():
+		if participants.has(id) and bool(race.call("is_peer_ready", id)):
+			out.append(id)
+	return out
+
+
+func race_send_ready() -> void:
+	_race_ready.rpc_id(1)
+
+
+func race_send_go(id: int) -> void:
+	_race_go.rpc_id(id)
+
+
+func race_send_state(data: PackedFloat32Array) -> void:
+	_race_state_up.rpc_id(1, data)
+
+
+func race_broadcast_states(data: PackedFloat32Array) -> void:
+	for id in _race_peers():
+		_race_states.rpc_id(id, data)
+
+
+func race_send_event(kind: String, slot: int, data: Array) -> void:
+	_race_event_up.rpc_id(1, kind, slot, data)
+
+
+func race_broadcast_event(kind: String, slot: int, data: Array, except: int) -> void:
+	for id in _race_peers():
+		if id != except:
+			_race_event.rpc_id(id, kind, slot, data)
+
+
+func race_broadcast_results(arr: Array) -> void:
+	for id in _race_peers():
+		_race_results.rpc_id(id, arr)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _race_ready() -> void:
+	if is_host and race != null:
+		race.call("on_peer_ready", multiplayer.get_remote_sender_id())
+
+
+@rpc("authority", "call_remote", "reliable")
+func _race_go() -> void:
+	if race != null:
+		race.call("begin_race")
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _race_state_up(data: PackedFloat32Array) -> void:
+	if not is_host:
+		return
+	var id: int = multiplayer.get_remote_sender_id()
+	_last_seen[id] = Time.get_ticks_msec()
+	if race != null:
+		race.call("on_state_up", id, data)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _race_states(data: PackedFloat32Array) -> void:
+	if race != null:
+		race.call("on_states", data)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _race_event_up(kind: String, slot: int, data: Array) -> void:
+	if is_host and race != null:
+		race.call("on_event_up", multiplayer.get_remote_sender_id(), kind, slot, data)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _race_event(kind: String, slot: int, data: Array) -> void:
+	if race != null:
+		race.call("on_event", kind, slot, data)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _race_results(arr: Array) -> void:
+	if race != null:
+		race.call("on_results", arr)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _net_ping() -> void:
+	if is_host:
+		_last_seen[multiplayer.get_remote_sender_id()] = Time.get_ticks_msec()
+
+
+## Cliente avisa que está vivo; servidor tira quem sumiu sem se despedir.
+func _step_ping(delta: float) -> void:
+	_ping_t += delta
+	if _ping_t < PING_EVERY:
+		return
+	_ping_t = 0.0
+	if not is_host:
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_net_ping.rpc_id(1)
+		return
+	var now: int = Time.get_ticks_msec()
+	for id in players.keys():
+		if int(id) != 1 and now - int(_last_seen.get(id, now)) > int(SILENCE_LIMIT * 1000.0):
+			print("Sem sinal do jogador ", id, ": removido da sala")
+			multiplayer.multiplayer_peer.disconnect_peer(int(id), true)
+			_on_peer_disconnected(int(id)) # a saída forçada pode não emitir o sinal
+			if race != null:
+				race.call("on_peer_left", int(id))
 
 
 # ===================================================================== descoberta de salas (LAN, nativo)
@@ -413,17 +585,36 @@ func _process(delta: float) -> void:
 				changed = true
 		if changed:
 			rooms_updated.emit()
-	# servidor: inicia sozinho quando todos estiverem prontos
-	if dedicated and is_host and not racing:
-		var all_ready: bool = not players.is_empty()
-		for id in players:
-			if not bool(players[id]["ready"]):
-				all_ready = false
-		if all_ready:
-			if _auto_t < 0.0:
-				_auto_t = 4.0
-			_auto_t -= delta
-			if _auto_t <= 0.0:
-				start_race()
-		else:
-			_auto_t = -1.0
+	if active:
+		_step_ping(delta)
+	if dedicated and is_host:
+		_dedicated_step(delta)
+	elif start_in > 0.0:
+		start_in = maxf(start_in - delta, 0.0) # no cliente é só o número mostrado na sala
+
+
+## Servidor: larga 4 s depois de todos marcarem PRONTO, ou 25 s depois do primeiro PRONTO
+## (só com quem estiver pronto), para ninguém parado travar a sala.
+func _dedicated_step(delta: float) -> void:
+	if racing:
+		_race_elapsed += delta
+		if _race_elapsed > RACE_WATCHDOG:
+			print("Corrida longa demais: voltando para a sala")
+			return_to_lobby()
+		return
+	var ready_count: int = 0
+	for id in players:
+		if bool(players[id]["ready"]):
+			ready_count += 1
+	if ready_count == 0:
+		if start_in >= 0.0:
+			start_in = -1.0
+			_sync()
+		return
+	var limit: float = ALL_READY_WAIT if ready_count == players.size() else READY_WAIT
+	if start_in < 0.0 or start_in > limit:
+		start_in = limit
+		_sync()
+	start_in -= delta
+	if start_in <= 0.0:
+		start_race()

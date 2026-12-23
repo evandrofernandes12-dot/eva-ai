@@ -32,13 +32,15 @@ var description: String = ""
 func _ready() -> void:
 	_init_theme()
 	path = TrackPath.new(_make_centerline(), road_half_width)
-	_build_environment()
 	_build_ground()
-	_build_road()
 	_build_walls()
-	_build_start_line()
 	_build_item_boxes()
 	_compute_grid()
+	if NetworkManager.is_headless():
+		return # servidor: só o que tem física
+	_build_environment()
+	_build_road()
+	_build_start_line()
 	_build_scenery()
 	_merge_scenery()
 
@@ -215,10 +217,14 @@ func _build_walls() -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		sts.append(st)
+	var faces: Array[PackedVector3Array] = []
+	for c in wall_colors:
+		faces.append(PackedVector3Array())
 	var height: float = wall_height
 	for i in path.count:
 		var j: int = (i + 1) % path.count
-		var st: SurfaceTool = sts[(i / 5) % sts.size()]
+		var part: int = (i / 5) % sts.size()
+		var st: SurfaceTool = sts[part]
 		for side: float in [-1.0, 1.0]:
 			var a: Vector3 = path.points[i] + path.tangents[i].cross(Vector3.UP) * side * wall_offset
 			var b: Vector3 = path.points[j] + path.tangents[j].cross(Vector3.UP) * side * wall_offset
@@ -229,6 +235,7 @@ func _build_walls() -> void:
 			for v: Vector3 in [a, a_top, b_top, a, b_top, b]:
 				st.set_normal(n)
 				st.add_vertex(v)
+				faces[part].append(v)
 	for k in sts.size():
 		var mesh: ArrayMesh = sts[k].commit()
 		var mi := MeshInstance3D.new()
@@ -236,7 +243,8 @@ func _build_walls() -> void:
 		mi.material_override = _flat_mat(wall_colors[k], 0.9)
 		body.add_child(mi)
 		var shape := CollisionShape3D.new()
-		var concave: ConcavePolygonShape3D = mesh.create_trimesh_shape() as ConcavePolygonShape3D
+		var concave: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+		concave.set_faces(faces[k])
 		concave.backface_collision = true
 		shape.shape = concave
 		body.add_child(shape)

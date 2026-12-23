@@ -3,6 +3,7 @@ extends CanvasLayer
 
 var _rect: ColorRect
 var _busy: bool = false
+var _queued: String = ""
 var _rotate_hint: Control
 
 
@@ -41,6 +42,7 @@ func _process(_delta: float) -> void:
 
 func go(scene_path: String) -> void:
 	if _busy:
+		_queued = scene_path # não perde um pedido que chega no meio do fade
 		return
 	_busy = true
 	_rect.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -55,3 +57,7 @@ func go(scene_path: String) -> void:
 	await tw2.finished
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_busy = false
+	if _queued != "":
+		var next: String = _queued
+		_queued = ""
+		go(next)

@@ -10,6 +10,14 @@ signal kart_finished(kart: KartController, place: int, time: float)
 signal race_finished(results: Array)
 
 const FINISH_GRACE_TIME: float = 4.0 # tempo extra depois do jogador cruzar a chegada
+## Online: quando o primeiro kart chega, os outros têm este tempo para terminar.
+const ONLINE_CLOSE_TIME: float = 40.0
+
+signal closing_started(seconds: float)
+
+var online: bool = false
+var net_client: bool = false # online: quem encerra é o servidor
+var _close_in: float = -1.0
 
 var total_laps: int = 3
 var karts: Array[KartController] = []
@@ -52,6 +60,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if running:
 		race_time += delta
+	if _close_in > 0.0:
+		_close_in -= delta
+		if _close_in <= 0.0:
+			_end_race()
+			return
 	_update_ranking() # antes da largada, o ranking segue a ordem do grid
 
 
@@ -91,9 +104,37 @@ func _finish_kart(kart: KartController) -> void:
 	kart_finished.emit(kart, kart.place, race_time)
 	if kart.is_player:
 		AudioManager.play_sfx("finish")
-		get_tree().create_timer(FINISH_GRACE_TIME).timeout.connect(_end_race)
-	if finished_order.size() >= karts.size():
+		if not online:
+			get_tree().create_timer(FINISH_GRACE_TIME).timeout.connect(_end_race)
+	if online:
+		_update_online_close()
+	if finished_order.size() >= karts.size() and not net_client:
 		_end_race()
+
+
+## Online: fecha 40 s depois da primeira chegada, ou logo depois que todas as pessoas chegarem.
+## Assim, alguém parado não prende a sala. (O cliente espera 15 s a mais, só como reserva.)
+func _update_online_close() -> void:
+	var extra: float = 15.0 if net_client else 0.0
+	if _close_in < 0.0:
+		_close_in = ONLINE_CLOSE_TIME + extra
+		closing_started.emit(ONLINE_CLOSE_TIME)
+	if humans_racing() == 0:
+		_close_in = minf(_close_in, FINISH_GRACE_TIME + extra)
+
+
+func humans_racing() -> int:
+	var n: int = 0
+	for k in karts:
+		if k.is_human and not k.finished:
+			n += 1
+	return n
+
+
+## Servidor: alguém saiu; se não sobrou ninguém correndo, não espera os bots.
+func on_human_left() -> void:
+	if online and not net_client and running and humans_racing() == 0:
+		_close_in = FINISH_GRACE_TIME if _close_in < 0.0 else minf(_close_in, FINISH_GRACE_TIME)
 
 
 func _end_race() -> void:
@@ -125,7 +166,7 @@ func _entry(k: KartController, place: int, time: float) -> Dictionary:
 	return {
 		"slot": k.net_slot,
 		"stats": k.stats,
-		"name": k.stats.display_name,
+		"name": k.shown_name(),
 		"place": place,
 		"time": time,
 		"is_player": k.is_player,

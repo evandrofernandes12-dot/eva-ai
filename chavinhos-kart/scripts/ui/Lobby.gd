@@ -18,6 +18,8 @@ func _ready() -> void:
 	if not NetworkManager.active:
 		Global.goto_online()
 		return
+	if NetworkManager.dedicated:
+		return # o servidor não tem tela
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UIStyle.gradient_bg(Color(0.25, 0.45, 0.8), Color(0.12, 0.15, 0.35)))
 	var margin := MarginContainer.new()
@@ -171,15 +173,30 @@ func _refresh() -> void:
 		if int(_laps_opt.get_item_text(i)) == int(s["laps"]):
 			_laps_opt.select(i)
 	_updating = false
+	if NetworkManager.players.has(NetworkManager.my_id()):
+		_ready_btn.set_pressed_no_signal(bool(NetworkManager.players[NetworkManager.my_id()]["ready"]))
 	_track_opt.disabled = (not NetworkManager.is_host) or NetworkManager.dedicated
 	_laps_opt.disabled = _track_opt.disabled
 	var ips: PackedStringArray = NetworkManager.local_addresses()
 	if NetworkManager.is_host:
 		_info.text = "Amigos na mesma rede veem a sala sozinhos. Endereço: %s  (porta %d)" % [", ".join(ips) if not ips.is_empty() else "?", NetworkManager.PORT]
-	elif NetworkManager.dedicated or not NetworkManager.is_host:
-		_info.text = "Conectado. Aguarde o anfitrião iniciar a corrida." if not _ready_btn.visible else "Marque PRONTO quando quiser começar."
+	else:
+		_info.text = _status_text()
 	if _start_btn.visible:
 		_start_btn.disabled = false
+
+
+func _status_text() -> String:
+	if NetworkManager.racing:
+		return "Corrida em andamento. Marque PRONTO para entrar na próxima."
+	if NetworkManager.start_in >= 0.0:
+		return "Largada em %d s, com quem marcou PRONTO." % ceili(NetworkManager.start_in)
+	return "Marque PRONTO quando quiser começar."
+
+
+func _process(_delta: float) -> void:
+	if _info != null and NetworkManager.active and not NetworkManager.is_host:
+		_info.text = _status_text()
 
 
 func _leave() -> void:

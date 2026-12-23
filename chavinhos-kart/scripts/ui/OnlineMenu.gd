@@ -84,6 +84,9 @@ func _ready() -> void:
 	root.add_child(back)
 
 	NetworkManager.rooms_updated.connect(_refresh_rooms)
+	if NetworkManager.last_error != "":
+		_status.text = NetworkManager.last_error
+		NetworkManager.last_error = ""
 	NetworkManager.connected_ok.connect(_on_connected)
 	NetworkManager.connect_failed.connect(_on_failed)
 	NetworkManager.connecting_status.connect(_on_status)

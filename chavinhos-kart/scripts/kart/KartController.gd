@@ -24,6 +24,8 @@ const KART_RADIUS: float = 1.9
 @export var is_player: bool = false
 ## Online: kart controlado por outro jogador/IA do anfitrião (só recebe estado pela rede).
 var is_remote: bool = false
+var is_human: bool = false     # pessoa (local ou pela rede); false = bot
+var racer_name: String = ""    # nome mostrado no ranking e no resultado
 var net_slot: int = 0
 var eliminated: bool = false   # fora da Batalha de Balões
 var offroad_factor: float = 0.55
@@ -34,6 +36,9 @@ var _net_vel: Vector3 = Vector3.ZERO
 var _net_rot: float = 0.0
 var _net_speed: float = 0.0
 var _net_steer: float = 0.0
+var _net_age: float = 0.0      # segundos desde o último estado recebido
+const NET_INTERVAL: float = 1.0 / 15.0
+const NET_FLOATS: int = 10
 var _item_counter: int = 0
 var _mood_t: float = 0.0
 
@@ -87,8 +92,29 @@ func _ready() -> void:
 	collision_mask = 3  # mundo + paredes
 	floor_snap_length = 0.6
 	floor_max_angle = deg_to_rad(50.0)
-	if stats != null and visuals != null:
+	if NetworkManager.is_headless():
+		visuals = null # servidor: só a física
+	elif stats != null and visuals != null:
 		visuals.build(stats)
+		if is_remote and is_human:
+			_add_name_tag()
+
+
+## Nome do amigo flutuando sobre o kart (online).
+func _add_name_tag() -> void:
+	var tag := Label3D.new()
+	tag.text = racer_name
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.font_size = 56
+	tag.pixel_size = 0.009
+	tag.outline_size = 14
+	tag.modulate = Color(1.0, 0.95, 0.6)
+	tag.position = Vector3(0, 3.0, 0)
+	add_child(tag)
+
+
+func shown_name() -> String:
+	return racer_name if racer_name != "" else stats.display_name
 
 
 func _exit_tree() -> void:
@@ -138,7 +164,7 @@ func _physics_process(delta: float) -> void:
 	var steer: float = in_steer if can_drive else 0.0
 	if finished and is_player:
 		throttle = 0.0
-		brake = 0.35
+		brake = 0.35 if speed > 0.5 else 0.0 # freia sem engatar a ré
 		steer = 0.0
 
 	# ---- velocidade máxima atual
@@ -398,38 +424,51 @@ func reset_to_track() -> void:
 
 # ===================================================================== rede (online)
 
-## Estado enviado ao servidor (que repassa aos outros) 20 vezes por segundo.
-func net_payload() -> Array:
-	return [global_position, rotation.y, speed, in_steer, drifting, drift_dir, drift_level,
-		boost_timer > 0.0, spin_timer > 0.0, Vector3(velocity.x, 0.0, velocity.z)]
+## Estado compacto do kart: [slot, x, y, z, rotação, velocidade, direção, bits, vx, vz].
+func net_payload() -> PackedFloat32Array:
+	var bits: int = drift_level * 16
+	if drifting:
+		bits += 1
+	if drift_dir > 0.0:
+		bits += 2
+	if boost_timer > 0.0:
+		bits += 4
+	if spin_timer > 0.0:
+		bits += 8
+	return PackedFloat32Array([float(net_slot), global_position.x, global_position.y, global_position.z,
+		rotation.y, speed, in_steer, float(bits), velocity.x, velocity.z])
 
 
+## O jogador envia o próprio kart 15x/s. Os bots vão no pacote único do servidor (GameManager).
 func _net_send(delta: float) -> void:
-	if not NetworkManager.active or is_remote or not is_multiplayer_authority():
+	if not NetworkManager.active or is_remote or not is_player or multiplayer.is_server():
 		return
 	_net_timer -= delta
 	if _net_timer > 0.0:
 		return
-	_net_timer = 0.05
+	_net_timer = NET_INTERVAL
 	var gm: Node = get_tree().current_scene
-	if gm != null and gm.has_method("send_net"):
-		gm.call("send_net", "state", net_slot, net_payload())
+	if gm != null and gm.has_method("send_state"):
+		gm.call("send_state", net_payload())
 
 
-func apply_net_state(d: Array) -> void:
-	if not is_remote or d.size() < 10:
+## d = pacote com vários karts; `at` = onde começa este kart.
+func apply_net_state(d: PackedFloat32Array, at: int = 0) -> void:
+	if not is_remote:
 		return
-	_net_pos = d[0]
-	_net_rot = d[1]
-	_net_speed = d[2]
-	_net_steer = d[3]
-	drifting = d[4]
-	drift_dir = d[5]
-	drift_level = d[6]
-	boost_timer = 0.3 if d[7] else 0.0
-	spin_timer = 0.3 if d[8] else 0.0
-	_net_vel = d[9]
-	if not _net_has:
+	_net_pos = Vector3(d[at + 1], d[at + 2], d[at + 3])
+	_net_rot = d[at + 4]
+	_net_speed = d[at + 5]
+	_net_steer = d[at + 6]
+	var bits: int = int(d[at + 7])
+	drifting = bits & 1 != 0
+	drift_dir = 1.0 if bits & 2 != 0 else -1.0
+	boost_timer = 0.3 if bits & 4 != 0 else 0.0
+	spin_timer = 0.3 if bits & 8 != 0 else 0.0
+	drift_level = bits >> 4
+	_net_vel = Vector3(d[at + 8], 0.0, d[at + 9])
+	_net_age = 0.0
+	if not _net_has or global_position.distance_to(_net_pos) > 25.0:
 		_net_has = true
 		global_position = _net_pos
 		rotation.y = _net_rot
@@ -439,7 +478,14 @@ func apply_net_state(d: Array) -> void:
 func _remote_step(delta: float) -> void:
 	if eliminated or not _net_has:
 		return
-	_net_pos += _net_vel * delta
+	_net_age += delta
+	# prevê o movimento só por um instante; sem notícias, o kart para em vez de fugir da pista
+	if _net_age < 0.25:
+		_net_pos += _net_vel * delta
+	else:
+		_net_speed = move_toward(_net_speed, 0.0, 40.0 * delta)
+		boost_timer = 0.0
+		drifting = false
 	var t: float = clampf(delta * 12.0, 0.0, 1.0)
 	global_position = global_position.lerp(_net_pos, t)
 	rotation.y = lerp_angle(rotation.y, _net_rot, t)

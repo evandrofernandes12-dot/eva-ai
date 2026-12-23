@@ -137,7 +137,7 @@ func _finish() -> void:
 	for k in _ranking():
 		var bal: int = int(balloons[k])
 		results.append({
-			"slot": k.net_slot, "stats": k.stats, "name": k.stats.display_name, "place": k.place,
+			"slot": k.net_slot, "stats": k.stats, "name": k.shown_name(), "place": k.place,
 			"time": float(_elim_time.get(k, _elapsed)), "is_player": k.is_player,
 			"score_text": "%d balão(ões)" % bal if bal > 0 else "eliminado",
 		})

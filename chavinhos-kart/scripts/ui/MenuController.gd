@@ -6,6 +6,8 @@ var _controls_panel: Control
 
 
 func _ready() -> void:
+	if NetworkManager.is_headless():
+		return # servidor: não monta o menu
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UIStyle.gradient_bg(Color(0.98, 0.72, 0.35), Color(0.5, 0.25, 0.14)))
 

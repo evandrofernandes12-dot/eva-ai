@@ -34,6 +34,8 @@ func apply_settings() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if NetworkManager.is_headless():
+		return # servidor não toca som
 	for i in SFX_VOICES:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -6.0

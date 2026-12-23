@@ -31,6 +31,7 @@ func _ready() -> void:
 	Global.new_record = false
 	Global.challenge_result = {}
 	online = NetworkManager.active and Global.mode == Global.Mode.ONLINE
+	NetworkManager.race = self if online else null
 	is_host = (not online) or multiplayer.is_server()
 	var cfg: Dictionary = NetworkManager.config if online else {}
 	is_battle = Global.mode == Global.Mode.BATTLE or (online and bool(cfg.get("battle", false)))
@@ -48,8 +49,17 @@ func _ready() -> void:
 
 	if online:
 		multiplayer.peer_disconnected.connect(_on_peer_left)
-		NetworkManager.disconnected_from_host.connect(Global.goto_menu)
+		NetworkManager.disconnected_from_host.connect(_on_server_lost)
 	_start_sequence()
+
+
+func _exit_tree() -> void:
+	if NetworkManager.race == self:
+		NetworkManager.race = null
+
+
+func _on_server_lost() -> void:
+	Global.goto_online() # a tela online mostra o motivo
 
 
 # ===================================================================== montagem
@@ -100,6 +110,8 @@ func _spawn_karts(slots: Array[Dictionary]) -> void:
 		kart.name = "Kart_%d" % i
 		kart.net_slot = i
 		kart.stats = s["stats"] as RacerStats
+		kart.is_human = peer != 0
+		kart.racer_name = str(s["name"])
 		if online:
 			kart.set_multiplayer_authority(peer if peer > 0 else 1)
 		if not local_human and peer == 0:
@@ -134,6 +146,8 @@ func _setup_mode() -> void:
 	lap_manager = LapManager.new()
 	lap_manager.name = "LapManager"
 	add_child(lap_manager)
+	lap_manager.online = online
+	lap_manager.net_client = online and not is_host
 	lap_manager.setup(karts, checkpoints, total_laps, track.path)
 	lap_manager.countdown_tick.connect(_on_countdown_tick)
 	lap_manager.race_finished.connect(_on_finished)
@@ -151,23 +165,33 @@ func _start_sequence() -> void:
 		_begin()
 		return
 	if is_host:
+		# espera todos carregarem a pista (celular fraco demora), com limite
 		var waited: float = 0.0
-		while waited < 8.0 and not _all_ready():
+		while waited < 12.0 and not _all_ready():
 			await get_tree().process_frame
 			waited += get_process_delta_time()
-		net_go.rpc()
 		_begin()
+		for id in _ready_peers:
+			NetworkManager.race_send_go(int(id))
 	else:
-		net_ready.rpc_id(1)
-		await get_tree().create_timer(15.0).timeout
+		# repete até a largada: o servidor pode ainda estar carregando a pista dele
+		var tries: int = 0
+		while not _started and tries < 20:
+			NetworkManager.race_send_ready()
+			tries += 1
+			await get_tree().create_timer(1.0).timeout
 		_begin() # garantia caso o sinal do anfitrião se perca
 
 
 func _all_ready() -> bool:
-	for id in NetworkManager.players:
-		if int(id) != 1 and not _ready_peers.has(int(id)):
+	for id in NetworkManager.participants:
+		if id != 1 and not _ready_peers.has(id):
 			return false
 	return true
+
+
+func begin_race() -> void:
+	_begin()
 
 
 func _begin() -> void:
@@ -190,6 +214,8 @@ func _on_countdown_tick(value: int) -> void:
 func _physics_process(delta: float) -> void:
 	if is_battle or player == null and not online:
 		return
+	if online and is_host:
+		_step_broadcast(delta)
 	_band_timer += delta
 	if _band_timer < 0.5 or lap_manager == null or not lap_manager.running or not is_host:
 		return
@@ -199,8 +225,9 @@ func _physics_process(delta: float) -> void:
 	if player != null:
 		lead = player.race_progress
 	else:
-		for k in karts:
-			lead = maxf(lead, k.race_progress)
+		for k in karts: # servidor: os bots acompanham a pessoa mais à frente
+			if k.is_human:
+				lead = maxf(lead, k.race_progress)
 	for k in karts:
 		if k.is_player or k.is_remote or not k.is_multiplayer_authority() and online:
 			continue
@@ -216,16 +243,13 @@ func _on_finished(results: Array) -> void:
 	if _concluded:
 		return
 	if online and not is_host:
-		# o anfitrião manda o resultado oficial; se não vier, usa o local
-		await get_tree().create_timer(12.0).timeout
-		if not _concluded:
-			_conclude(results)
+		_conclude(results) # reserva: o resultado oficial do servidor não chegou a tempo
 		return
 	if online:
 		var arr: Array = []
 		for e in results:
 			arr.append({"slot": int(e["slot"]), "place": int(e["place"]), "time": float(e["time"]), "score_text": str(e.get("score_text", ""))})
-		net_results.rpc(arr)
+		NetworkManager.race_broadcast_results(arr)
 	_conclude(results)
 
 
@@ -269,98 +293,135 @@ func kart_by_slot(slot: int) -> KartController:
 	return null
 
 
-# ---- repasse de eventos: clientes falam só com o servidor; o servidor repassa aos outros.
-# kind: "state" (posição do kart), "item" (item lançado), "hit" (item acertou alguém).
+# ---- clientes falam só com o servidor; o servidor repassa (ver NetworkManager, "mensagens da corrida").
+# Posições: cada jogador manda o próprio kart e o servidor junta todos em um pacote só, 15x/s.
+# Eventos: "item" (item lançado), "hit" (item acertou alguém), "takeover" (kart virou bot).
+
+var _fresh: Dictionary = {} # slot -> último estado recebido e ainda não repassado
+var _cast_t: float = 0.0
+
+
+func is_peer_ready(id: int) -> bool:
+	return _ready_peers.has(id)
+
+
+func on_peer_ready(id: int) -> void:
+	_ready_peers[id] = true
+	if _started:
+		NetworkManager.race_send_go(id)
+
+
+## Jogador -> servidor.
+func send_state(data: PackedFloat32Array) -> void:
+	if online and not is_host and not _concluded:
+		NetworkManager.race_send_state(data)
+
+
+func on_state_up(sender: int, data: PackedFloat32Array) -> void:
+	if data.size() != KartController.NET_FLOATS:
+		return
+	for v in data:
+		if not is_finite(v):
+			return
+	var k: KartController = kart_by_slot(int(data[0]))
+	if k == null or not k.is_remote or k.get_multiplayer_authority() != sender:
+		return # só o dono do kart pode mandar o estado dele
+	k.apply_net_state(data)
+	_fresh[k.net_slot] = data
+
+
+## Servidor -> todos: um pacote com os bots e com os jogadores que mandaram novidade.
+func _step_broadcast(delta: float) -> void:
+	_cast_t += delta
+	if _cast_t < KartController.NET_INTERVAL or _concluded:
+		return
+	_cast_t = fmod(_cast_t, KartController.NET_INTERVAL)
+	var pack := PackedFloat32Array()
+	for k in karts:
+		if not k.is_remote:
+			pack.append_array(k.net_payload())
+		elif _fresh.has(k.net_slot):
+			pack.append_array(_fresh[k.net_slot] as PackedFloat32Array)
+	_fresh.clear()
+	if not pack.is_empty():
+		NetworkManager.race_broadcast_states(pack)
+
+
+func on_states(data: PackedFloat32Array) -> void:
+	var at: int = 0
+	while at + KartController.NET_FLOATS <= data.size():
+		var k: KartController = kart_by_slot(int(data[at]))
+		if k != null:
+			k.apply_net_state(data, at)
+		at += KartController.NET_FLOATS
+
 
 ## Envia um evento. Em qualquer aparelho, chame sempre este método.
 func send_net(kind: String, slot: int, data: Array) -> void:
 	if not online:
 		return
-	if multiplayer.is_server():
-		_broadcast(kind, slot, data, 0)
+	if is_host:
+		NetworkManager.race_broadcast_event(kind, slot, data, 0)
 	else:
-		up_msg.rpc_id(1, kind, slot, data)
+		NetworkManager.race_send_event(kind, slot, data)
 
 
-@rpc("any_peer", "call_remote", "reliable")
-func up_msg(kind: String, slot: int, data: Array) -> void:
-	if not multiplayer.is_server():
+func on_event_up(sender: int, kind: String, slot: int, data: Array) -> void:
+	if not _ready_peers.has(sender) or data.is_empty() or not (data[0] is int):
 		return
-	var sender: int = multiplayer.get_remote_sender_id()
-	var k: KartController = kart_by_slot(slot)
-	if kind != "hit" and (k == null or k.get_multiplayer_authority() != sender):
-		return # só o dono do kart pode mandar o estado/itens dele
-	_apply(kind, slot, data)
-	_broadcast(kind, slot, data, sender)
-
-
-func _broadcast(kind: String, slot: int, data: Array, except: int) -> void:
-	for id in multiplayer.get_peers():
-		if int(id) != except:
-			down_msg.rpc_id(int(id), kind, slot, data)
-
-
-@rpc("authority", "call_remote", "reliable")
-func down_msg(kind: String, slot: int, data: Array) -> void:
-	_apply(kind, slot, data)
-
-
-func _apply(kind: String, slot: int, data: Array) -> void:
-	if kind == "state":
+	if kind == "item":
 		var k: KartController = kart_by_slot(slot)
-		if k != null:
-			k.apply_net_state(data)
-	elif kind == "item":
-		var k2: KartController = kart_by_slot(slot)
-		if k2 != null:
-			ItemDefs.spawn(k2, int(data[0]), int(data[1]))
+		if k == null or k.get_multiplayer_authority() != sender or data.size() != 2 or not (data[1] is int):
+			return
+	elif kind != "hit":
+		return
+	on_event(kind, slot, data)
+	NetworkManager.race_broadcast_event(kind, slot, data, sender)
+
+
+func on_event(kind: String, slot: int, data: Array) -> void:
+	var k: KartController = kart_by_slot(slot)
+	if kind == "item" and k != null:
+		ItemDefs.spawn(k, int(data[0]), int(data[1]))
 	elif kind == "hit":
 		for n in get_tree().get_nodes_in_group("net_items"):
 			if int(n.get("net_id")) == int(data[0]):
 				n.queue_free()
+	elif kind == "takeover" and k != null:
+		k.set_multiplayer_authority(1)
+		k.is_human = false
 
 
-@rpc("any_peer", "call_remote", "reliable")
-func net_ready() -> void:
-	if multiplayer.is_server():
-		_ready_peers[multiplayer.get_remote_sender_id()] = true
-
-
-@rpc("authority", "call_remote", "reliable")
-func net_go() -> void:
-	_begin()
-
-
-@rpc("authority", "call_remote", "reliable")
-func net_results(arr: Array) -> void:
+func on_results(arr: Array) -> void:
 	var out: Array[Dictionary] = []
 	for e in arr:
 		var k: KartController = kart_by_slot(int(e["slot"]))
 		if k == null:
 			continue
 		out.append({
-			"slot": int(e["slot"]), "stats": k.stats, "name": k.stats.display_name, "place": int(e["place"]),
+			"slot": int(e["slot"]), "stats": k.stats, "name": k.shown_name(), "place": int(e["place"]),
 			"time": float(e["time"]), "is_player": k.is_player, "score_text": str(e["score_text"]),
 		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["place"]) < int(b["place"]))
 	_conclude(out)
 
 
-@rpc("authority", "call_remote", "reliable")
-func net_takeover(slot: int) -> void:
-	var k: KartController = kart_by_slot(slot)
-	if k != null:
-		k.set_multiplayer_authority(1)
+func _on_peer_left(id: int) -> void:
+	on_peer_left(id)
 
 
 ## Servidor: um jogador saiu no meio da corrida e o kart dele vira bot.
-func _on_peer_left(id: int) -> void:
-	if not multiplayer.is_server():
+func on_peer_left(id: int) -> void:
+	if not is_host:
 		return
+	_ready_peers.erase(id)
 	for k in karts:
-		if k.get_multiplayer_authority() == id:
+		if k.is_human and k.get_multiplayer_authority() == id:
 			k.set_multiplayer_authority(1)
 			k.is_remote = false
+			k.is_human = false
 			k.speed_mult = k.stats.ai_skill
-			net_takeover.rpc(k.net_slot)
-
+			_fresh.erase(k.net_slot)
+			NetworkManager.race_broadcast_event("takeover", k.net_slot, [0], 0)
+	if lap_manager != null:
+		lap_manager.on_human_left()

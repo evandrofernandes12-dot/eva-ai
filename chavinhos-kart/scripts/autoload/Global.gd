@@ -56,9 +56,16 @@ func _ready() -> void:
 		selected_racer = racers[0]
 	if "--server" in OS.get_cmdline_args() or "--server" in OS.get_cmdline_user_args():
 		call_deferred("_start_dedicated_server")
+	elif "--netbot" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tests/NetBot.gd"):
+		var bot := Node.new() # jogador simulado do teste automático (tests/online_test.sh)
+		bot.set_script(load("res://tests/NetBot.gd"))
+		add_child(bot)
 
 
 func _start_dedicated_server() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--laps="):
+			NetworkManager.dedicated_laps = maxi(int(a.trim_prefix("--laps=")), 1)
 	NetworkManager.host_dedicated()
 	goto_lobby()
 

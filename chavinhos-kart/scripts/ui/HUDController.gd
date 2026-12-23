@@ -65,6 +65,7 @@ func bind(g: GameManager) -> void:
 		lap_manager.lap_completed.connect(_on_lap_completed)
 		lap_manager.final_lap.connect(_on_final_lap)
 		lap_manager.kart_finished.connect(_on_kart_finished)
+		lap_manager.closing_started.connect(_on_closing)
 	if g.challenge_tracker != null:
 		g.challenge_tracker.progress_changed.connect(func(t: String) -> void: _goal_label.text = t)
 		_goal_label.text = g.challenge_tracker.progress_text()
@@ -359,7 +360,7 @@ func _update_board() -> void:
 	for i in _board_rows.size():
 		if i < shown.size():
 			var k: KartController = shown[i]
-			_board_rows[i].text = "%d. %s" % [k.place, k.stats.display_name]
+			_board_rows[i].text = "%d. %s" % [k.place, k.shown_name()]
 			_board_rows[i].add_theme_color_override("font_color", UIStyle.YELLOW if k == player else Color.WHITE)
 		else:
 			_board_rows[i].text = ""
@@ -397,6 +398,12 @@ func _on_kart_finished(kart: KartController, place: int, _time: float) -> void:
 		_flash("CHEGOU! %dº LUGAR" % place, UIStyle.YELLOW, 3.5)
 
 
+## Online: o primeiro chegou e a corrida vai fechar.
+func _on_closing(seconds: float) -> void:
+	if not player.finished:
+		_flash("A corrida fecha em %d segundos!" % int(seconds), Color(1.0, 0.6, 0.3), 3.0)
+
+
 func _on_balloon_popped(kart: KartController, remaining: int) -> void:
 	if kart.is_player:
 		_flash("Estourou um balão! Restam %d" % remaining, Color(1.0, 0.5, 0.4), 1.5)
@@ -406,7 +413,7 @@ func _on_eliminated(kart: KartController) -> void:
 	if kart.is_player:
 		_flash("VOCÊ FOI ELIMINADO!", Color(1.0, 0.3, 0.2), 3.0)
 	else:
-		_flash("%s foi eliminado!" % kart.stats.display_name, Color(0.9, 1.0, 0.7), 1.8)
+		_flash("%s foi eliminado!" % kart.shown_name(), Color(0.9, 1.0, 0.7), 1.8)
 
 
 func _flash(text: String, color: Color, hold: float = 1.8) -> void:
