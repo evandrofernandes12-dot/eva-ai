@@ -283,6 +283,7 @@ func _physics_process(delta: float) -> void:
 	velocity -= _push
 	_push = _push.lerp(Vector3.ZERO, clampf(delta * 4.5, 0.0, 1.0))
 	_handle_collisions(before)
+	_slide_on_wall(delta)
 
 	# ---- visuais e áudio
 	_update_mood(delta)
@@ -425,6 +426,32 @@ func _handle_collisions(before: Vector3) -> void:
 				hit_wall.emit(impact)
 				if is_player and impact > 6.0:
 					AudioManager.play_sfx("hit", -4.0)
+
+
+## Encostado na parede: a velocidade passa a ser a real e o bico vira aos poucos para o lado
+## em que dá para seguir, em vez de o kart ficar grudado.
+func _slide_on_wall(delta: float) -> void:
+	if not is_on_wall() or speed < 1.0 or spin_timer > 0.0:
+		return
+	var n: Vector3 = get_wall_normal()
+	n.y = 0.0
+	if n.length() < 0.1:
+		return
+	n = n.normalized()
+	var fwd: Vector3 = -global_transform.basis.z
+	if fwd.dot(n) > -0.05:
+		return # já está saindo da parede
+	var real: Vector3 = get_real_velocity()
+	speed = move_toward(speed, minf(speed, Vector2(real.x, real.z).length() + 1.0), 40.0 * delta)
+	var along: Vector3 = fwd - n * fwd.dot(n)
+	if path != null and along.length() < 0.35: # quase de frente: escolhe o sentido da corrida
+		var tangent: Vector3 = path.tangent_at(path_dist)
+		along = tangent - n * tangent.dot(n)
+	if along.length() < 0.05:
+		return
+	var goal: Vector3 = (along.normalized() + n * 0.12).normalized()
+	var ang: float = fwd.signed_angle_to(goal, Vector3.UP)
+	rotation.y += clampf(ang, -2.2 * delta, 2.2 * delta)
 
 
 ## Velocidade real (nos karts remotos vem da rede).

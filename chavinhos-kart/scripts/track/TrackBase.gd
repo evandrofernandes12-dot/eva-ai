@@ -237,7 +237,8 @@ func _build_walls() -> void:
 			n.y = 0.0
 			var a_top: Vector3 = a + Vector3(0, height, 0)
 			var b_top: Vector3 = b + Vector3(0, height, 0)
-			_quad(st, a, a_top, b_top, b, n)
+			var foot := Vector3(0, -0.1, 0) # entra no chão para não deixar fresta
+			_quad(st, a + foot, a_top, b_top, b + foot, n)
 			for v: Vector3 in [a, a_top, b_top, a, b_top, b]:
 				faces[part].append(v)
 	for k in sts.size():
