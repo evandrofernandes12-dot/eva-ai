@@ -42,7 +42,7 @@ func start_countdown() -> void:
 	countdown_tick.emit(0)
 	running = true
 	for k in karts:
-		k.controls_locked = false
+		k.release_start()
 	battle_started.emit()
 
 

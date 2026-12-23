@@ -42,6 +42,7 @@ var _anim_t: float = 0.0
 var _head_yaw: float = 0.0
 var _hit_t: float = 0.0
 var _jolt: float = 0.0
+var pitch: float = 0.0           # nariz para cima na rampa / no pulo
 var _look_active: float = 0.0
 var _look_cd: float = 0.0
 
@@ -102,6 +103,7 @@ func update_visuals(delta: float, speed: float, steer: float, drifting: bool, dr
 		lean_t = drift_dir * 0.14
 	_lean = lerpf(_lean, lean_t, clampf(delta * 8.0, 0.0, 1.0))
 	_body.rotation.z = _lean
+	_body.rotation.x = lerpf(_body.rotation.x, pitch, clampf(delta * 10.0, 0.0, 1.0))
 	_body.rotation.y = lerpf(_body.rotation.y, yaw_t, clampf(delta * 9.0, 0.0, 1.0))
 
 	# rodopio ao ser atingido

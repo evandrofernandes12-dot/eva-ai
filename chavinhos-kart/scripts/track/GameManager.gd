@@ -80,8 +80,11 @@ func _build_slots(cfg: Dictionary) -> Array[Dictionary]:
 	var player_stats: RacerStats = Global.selected_racer if Global.selected_racer != null else Global.racers[0]
 	var opponents: Array[RacerStats] = Global.pick_opponents()
 	var opp: int = 0
+	var player_slot: int = PLAYER_GRID_SLOT
+	if Global.mode == Global.Mode.CHALLENGE and str(Global.challenge.get("type", "")) == "place":
+		player_slot = Global.TOTAL_RACERS - 1 # "largue em último"
 	for slot in Global.TOTAL_RACERS:
-		if slot == PLAYER_GRID_SLOT:
+		if slot == player_slot:
 			slots.append({"stats": player_stats, "peer": -1, "name": player_stats.display_name})
 		elif opp < opponents.size():
 			slots.append({"stats": opponents[opp], "peer": 0, "name": opponents[opp].display_name})
@@ -115,7 +118,7 @@ func _spawn_karts(slots: Array[Dictionary]) -> void:
 		if online:
 			kart.set_multiplayer_authority(peer if peer > 0 else 1)
 		if not local_human and peer == 0:
-			kart.speed_mult = kart.stats.ai_skill
+			kart.speed_mult = kart.stats.ai_skill * Global.ai_speed()
 		kart.offroad_factor = track.offroad_factor
 		kart.path = null if is_battle else track.path
 		kart.transform = track.start_transforms[i]
@@ -234,7 +237,7 @@ func _physics_process(delta: float) -> void:
 		if k.get_node_or_null("KartAI") == null:
 			continue
 		var diff: float = lead - k.race_progress # > 0 = atrás de quem lidera
-		k.speed_mult = k.stats.ai_skill * clampf(1.0 + diff * 0.55, 0.92, 1.12)
+		k.speed_mult = k.stats.ai_skill * Global.ai_speed() * clampf(1.0 + diff * 0.55, 0.92, 1.12)
 
 
 # ===================================================================== fim
@@ -420,7 +423,7 @@ func on_peer_left(id: int) -> void:
 			k.set_multiplayer_authority(1)
 			k.is_remote = false
 			k.is_human = false
-			k.speed_mult = k.stats.ai_skill
+			k.speed_mult = k.stats.ai_skill * Global.ai_speed()
 			_fresh.erase(k.net_slot)
 			NetworkManager.race_broadcast_event("takeover", k.net_slot, [0], 0)
 	if lap_manager != null:

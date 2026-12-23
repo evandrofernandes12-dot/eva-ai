@@ -1,24 +1,38 @@
 class_name KartAI
 extends Node
-## Piloto automático: segue a linha central com faixa (lane) própria, freia em curvas fechadas,
-## desvia de karts à frente, destrava quando preso e usa itens depois de um atraso aleatório.
+## Piloto automático: segue a pista em faixa própria, faz drift nas curvas, procura caixas de item e
+## faixas de turbo, desvia de karts e armadilhas e usa cada item na hora certa.
+## A dificuldade (Global.ai_level) muda a esperteza e o tempo de reação.
 
 var kart: KartController
 var lane_offset: float = 0.0
+var battle_mode: bool = false
+var _smart: float = 0.7          # 0..1
 var _avoid: float = 0.0
 var _wobble: float = 0.0
-var _item_delay: float = 2.0
+var _react: float = 1.0          # demora antes de pensar em usar o item
 var _item_timer: float = 0.0
 var _stuck_timer: float = 0.0
 var _time: float = 0.0
-var battle_mode: bool = false
+var _drifting: bool = false      # quer manter o drift
+var _drift_dir: float = 0.0
+var _drift_t: float = 0.0
+var _drift_cd: float = 0.0
 
 
 func _ready() -> void:
 	kart = get_parent() as KartController
+	_smart = [0.3, 0.7, 1.0][Global.ai_level()]
 	lane_offset = randf_range(-4.5, 4.5)
 	_wobble = randf() * 10.0
-	_item_delay = randf_range(1.5, 4.5)
+	_react = _new_reaction()
+	# alguns bots também acertam a largada
+	if randf() < _smart * 0.5:
+		kart.start_hold = randf_range(0.5, 1.5)
+
+
+func _new_reaction() -> float:
+	return randf_range(0.5, 1.5) + (1.0 - _smart) * 2.5
 
 
 func _physics_process(delta: float) -> void:
@@ -34,40 +48,119 @@ func _physics_process(delta: float) -> void:
 		return
 	if kart.path == null:
 		return
-	var path: TrackPath = kart.path
-	var speed_abs: float = absf(kart.speed)
-
-	# ---- alvo à frente na pista
-	var look: float = 12.0 + speed_abs * 0.55
-	var target_d: float = kart.path_dist + look
-	var max_lane: float = path.half_width - 2.5
-	var lane: float = clampf(lane_offset + sin(_time * 0.45 + _wobble) * 1.8 + _avoid, -max_lane, max_lane)
-	var target: Vector3 = path.point_at(target_d) + path.right_at(target_d) * lane
-	var to: Vector3 = target - kart.global_position
-	to.y = 0.0
-	var basis: Basis = kart.global_transform.basis
-	var ang: float = atan2(to.dot(basis.x), to.dot(-basis.z))
-	kart.in_steer = clampf(ang * 1.8, -1.0, 1.0)
-
-	# ---- acelerador / freio conforme a curva adiante
-	var curve: float = path.turn_angle(kart.path_dist + 8.0, 28.0)
-	var too_fast: bool = speed_abs > kart.stats.max_speed * (0.95 - curve * 0.6)
-	if curve > 0.45 and too_fast:
-		kart.in_throttle = 0.0
-		kart.in_brake = clampf((curve - 0.35) * 1.2, 0.2, 0.7)
-	else:
-		kart.in_throttle = 1.0
-		kart.in_brake = 0.0
-	if kart.finished:
-		kart.in_throttle = 0.7
-	kart.in_drift = false
-
-	_avoid_karts(delta)
+	_race_step(delta)
+	_dodge(delta)
 	_handle_stuck(delta)
 	_handle_items(delta)
 
 
-## Batalha: persegue o rival mais próximo, evita o chafariz central e as paredes.
+# ===================================================================== corrida
+
+func _race_step(delta: float) -> void:
+	var path: TrackPath = kart.path
+	var speed_abs: float = absf(kart.speed)
+	var look: float = 12.0 + speed_abs * 0.55
+	var target_d: float = kart.path_dist + look
+	var max_lane: float = path.half_width - 2.5
+	var lane: float = clampf(_wanted_lane() + _avoid, -max_lane, max_lane)
+	var target: Vector3 = path.point_at(target_d) + path.right_at(target_d) * lane
+	var ang: float = kart.angle_to(target)
+
+	var curve: float = path.turn_angle(kart.path_dist + 8.0, 28.0)
+	_drift_step(delta, ang)
+	if _drifting:
+		# no drift o kart desliza para fora: mira usando a direção em que ele realmente anda
+		if kart.drifting:
+			ang += _drift_dir * 0.45
+			kart.in_steer = clampf(ang * 2.0, -1.0, 1.0)
+		else:
+			kart.in_steer = _drift_dir * maxf(absf(ang * 1.8), 0.5)
+		kart.in_throttle = 1.0
+		kart.in_brake = 0.0
+	else:
+		kart.in_steer = clampf(ang * 1.8, -1.0, 1.0)
+		if curve > 0.45 and speed_abs > kart.stats.max_speed * (0.95 - curve * 0.6):
+			kart.in_throttle = 0.0
+			kart.in_brake = clampf((curve - 0.35) * 1.2, 0.2, 0.7)
+		else:
+			kart.in_throttle = 1.0
+			kart.in_brake = 0.0
+	if kart.finished:
+		kart.in_throttle = 0.7
+	kart.in_drift = _drifting
+
+
+## Faixa desejada: a própria, ou a da próxima caixa de item / faixa de turbo.
+func _wanted_lane() -> float:
+	var path: TrackPath = kart.path
+	var own: float = lane_offset + sin(_time * 0.45 + _wobble) * 1.8
+	if _smart < 0.5:
+		return own
+	for p in path.pads:
+		var gap: float = path.signed_delta(kart.path_dist, float(p["d"]))
+		if gap > 0.0 and gap < 55.0:
+			return float(p["lat"])
+	if kart.held_item == ItemDefs.Type.NONE and not kart.item_rolling:
+		for b in path.box_dists:
+			var gap2: float = path.signed_delta(kart.path_dist, b)
+			if gap2 > 0.0 and gap2 < 50.0:
+				return clampf(roundf(own / 5.0), -1.0, 1.0) * 5.0
+	return own
+
+
+func _drift_step(delta: float, ang: float) -> void:
+	_drift_cd -= delta
+	var path: TrackPath = kart.path
+	var room: bool = absf(kart.lateral) < path.half_width - 1.0
+	if not _drifting:
+		if _drift_cd > 0.0 or kart.finished or kart.controls_locked or kart.airborne or not room:
+			return
+		var bend: float = path.turn_signed(kart.path_dist + 4.0, 36.0)
+		if absf(bend) > 0.5 and signf(ang) == signf(bend) and absf(ang) > 0.12 and kart.speed > kart.stats.max_speed * 0.6:
+			if randf() > _smart: # nem todo bot faz drift em toda curva
+				_drift_cd = 2.0
+				return
+			_drifting = true
+			_drift_dir = signf(bend)
+			_drift_t = 0.0
+		return
+	_drift_t += delta
+	var left: float = path.turn_signed(kart.path_dist + 2.0, 22.0) * _drift_dir
+	var lost: bool = _drift_t > 0.3 and not kart.drifting
+	if left < 0.12 or _drift_t > 3.2 or not room or lost or kart.spin_timer > 0.0:
+		_drifting = false
+		_drift_cd = 0.8
+
+
+## Desvia de karts à frente e de armadilhas no chão.
+func _dodge(delta: float) -> void:
+	var push: float = 0.0
+	for node in get_tree().get_nodes_in_group("karts"):
+		var other: KartController = node as KartController
+		if other == null or other == kart:
+			continue
+		var ahead: float = kart.path.signed_delta(kart.path_dist, other.path_dist)
+		if ahead > 0.0 and ahead < 14.0 and absf(other.lateral - kart.lateral) < 2.6:
+			var side: float = signf(kart.lateral - other.lateral)
+			if side == 0.0:
+				side = 1.0 if randf() > 0.5 else -1.0
+			push += side * 3.5
+	if _smart > 0.5:
+		var b: Basis = kart.global_transform.basis
+		for node in get_tree().get_nodes_in_group("net_items"):
+			if not (node is ItemHazard):
+				continue
+			var rel: Vector3 = (node as Node3D).global_position - kart.global_position
+			var front: float = rel.dot(-b.z)
+			var across: float = rel.dot(b.x)
+			if front > 0.0 and front < 26.0 and absf(across) < 2.4:
+				push += -5.0 if across > 0.0 else 5.0
+	_avoid = lerpf(_avoid, clampf(push, -5.0, 5.0), clampf(delta * 4.0, 0.0, 1.0))
+
+
+# ===================================================================== batalha
+
+## Persegue o rival mais próximo, evita o chafariz central e as paredes.
 func _battle_step(_delta: float) -> void:
 	var pos: Vector3 = kart.global_position
 	pos.y = 0.0
@@ -77,10 +170,7 @@ func _battle_step(_delta: float) -> void:
 		aim = target.global_position - pos
 	if pos.length() < 15.0:
 		aim = pos # perto do chafariz: afasta
-	aim.y = 0.0
-	var b: Basis = kart.global_transform.basis
-	var ang: float = atan2(aim.dot(b.x), aim.dot(-b.z))
-	kart.in_steer = clampf(ang * 1.8, -1.0, 1.0)
+	kart.in_steer = clampf(kart.angle_to(kart.global_position + aim) * 1.8, -1.0, 1.0)
 	kart.in_throttle = 1.0
 	kart.in_brake = 0.0
 	kart.in_drift = false
@@ -100,20 +190,7 @@ func _nearest_rival() -> KartController:
 	return best
 
 
-func _avoid_karts(delta: float) -> void:
-	var push: float = 0.0
-	for node in get_tree().get_nodes_in_group("karts"):
-		var other: KartController = node as KartController
-		if other == null or other == kart:
-			continue
-		var ahead: float = kart.path.signed_delta(kart.path_dist, other.path_dist)
-		if ahead > 0.0 and ahead < 14.0 and absf(other.lateral - kart.lateral) < 2.6:
-			var side: float = signf(kart.lateral - other.lateral)
-			if side == 0.0:
-				side = 1.0 if randf() > 0.5 else -1.0
-			push += side * 3.5
-	_avoid = lerpf(_avoid, clampf(push, -4.0, 4.0), clampf(delta * 3.0, 0.0, 1.0))
-
+# ===================================================================== comum
 
 func _handle_stuck(delta: float) -> void:
 	if kart.controls_locked or kart.finished:
@@ -133,11 +210,31 @@ func _handle_items(delta: float) -> void:
 		_item_timer = 0.0
 		return
 	_item_timer += delta
-	if _item_timer >= _item_delay:
-		if battle_mode and (kart.held_item == ItemDefs.Type.BOLA_QUADRADA or kart.held_item == ItemDefs.Type.CHINELO):
-			var rival: KartController = _nearest_rival()
-			if rival == null or kart.global_position.distance_to(rival.global_position) > 55.0:
-				return
+	if _item_timer < _react:
+		return
+	# sem chance boa por muito tempo: usa assim mesmo para poder pegar outro
+	if _good_moment() or _item_timer > 11.0:
 		_item_timer = 0.0
-		_item_delay = randf_range(1.5, 5.0)
+		_react = _new_reaction()
 		kart.use_item()
+
+
+func _good_moment() -> bool:
+	var throws: bool = kart.held_item == ItemDefs.Type.BOLA_QUADRADA or kart.held_item == ItemDefs.Type.CHINELO
+	if battle_mode:
+		var rival: KartController = _nearest_rival()
+		return not throws or (rival != null and kart.global_position.distance_to(rival.global_position) < 55.0)
+	if _smart < 0.5:
+		return true # fácil: usa sem pensar
+	if kart.held_item == ItemDefs.Type.SANDUICHE:
+		return kart.boost_timer <= 0.0 and not _drifting and kart.path.turn_angle(kart.path_dist + 4.0, 45.0) < 0.4
+	for node in get_tree().get_nodes_in_group("karts"):
+		var other: KartController = node as KartController
+		if other == null or other == kart or other.finished:
+			continue
+		var gap: float = kart.path.signed_delta(kart.path_dist, other.path_dist)
+		if throws and gap > 5.0 and gap < 60.0 and other.invuln_timer <= 0.0:
+			return true
+		if not throws and gap < -4.0 and gap > -24.0 and absf(other.lateral - kart.lateral) < 4.0:
+			return true # alguém colado atrás, na mesma faixa
+	return false

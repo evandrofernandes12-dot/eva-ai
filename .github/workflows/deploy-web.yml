@@ -29,6 +29,12 @@ jobs:
         working-directory: chavinhos-kart
         run: godot --headless --import || true
 
+      # Corridas só com bots nas 4 pistas e na batalha, ao mesmo tempo.
+      - name: Testar a jogabilidade
+        working-directory: chavinhos-kart
+        timeout-minutes: 4
+        run: bash tests/sim_test.sh
+
       # Servidor + jogadores simulados: se o online quebrar, a versão nova não é publicada.
       - name: Testar o online
         working-directory: chavinhos-kart

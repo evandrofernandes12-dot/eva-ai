@@ -49,6 +49,8 @@ func bind(g: GameManager) -> void:
 	lap_manager = g.lap_manager
 	battle = g.battle
 	_minimap.setup(g)
+	player.start_boosted.connect(func(level: int) -> void:
+		_flash("LARGADA PERFEITA!" if level == 2 else "BOA LARGADA!", Color(0.4, 1.0, 0.9), 1.2))
 	if g.online:
 		var rb: Node = _pause_panel.find_child("Restart", true, false)
 		if rb != null:
@@ -370,6 +372,8 @@ func _update_board() -> void:
 
 func _on_countdown(value: int) -> void:
 	_center_label.text = str(value) if value > 0 else "VAI!"
+	if value == 3:
+		_flash("Acelere quando aparecer o 1!", Color(0.7, 0.95, 1.0), 2.6)
 	_center_label.scale = Vector2(1.6, 1.6)
 	_center_label.modulate = Color.WHITE
 	var tw: Tween = create_tween()

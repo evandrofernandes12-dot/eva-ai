@@ -14,11 +14,16 @@ signal hit_wall(impact: float)
 signal bumped
 signal item_used(type: int)
 signal rival_hit
+signal jumped
+signal start_boosted(level: int)
 
 const GRAVITY: float = 30.0
 const DRIFT_LEVEL_TIMES: Array[float] = [0.8, 1.7, 2.8]
 const DRIFT_BOOST_TIMES: Array[float] = [0.8, 1.3, 1.9]
 const KART_RADIUS: float = 1.9
+## Largada turbo: segundos com o acelerador apertado na hora do VAI (apertar no "1" = ideal).
+const START_PERFECT: Vector2 = Vector2(0.1, 1.05)
+const START_GOOD: float = 1.6
 
 @export var stats: RacerStats
 @export var is_player: bool = false
@@ -58,6 +63,13 @@ var spin_timer: float = 0.0
 var invuln_timer: float = 0.0
 var bump_cooldown: float = 0.0
 var offroad: bool = false
+
+# ---- Empurrão, pulo e largada
+var _push: Vector3 = Vector3.ZERO  # empurrão de batida, some aos poucos
+var airborne: bool = false         # no ar depois de uma rampa
+var _pad_cd: float = 0.0
+var start_hold: float = 0.0        # tempo com o acelerador apertado antes da largada
+var cam_hide: float = 0.0          # > 0: está tapando a câmera do jogador, fica invisível
 
 # ---- Drift
 var drifting: bool = false
@@ -135,10 +147,44 @@ func _gather_input() -> void:
 	in_brake = Input.get_action_strength("brake")
 	in_steer = Input.get_axis("steer_left", "steer_right")
 	in_drift = Input.is_action_pressed("drift")
+	if controls_locked:
+		start_hold = start_hold + get_physics_process_delta_time() if in_throttle > 0.0 else 0.0
+	if finished and path != null:
+		_autopilot()
 	if Input.is_action_just_pressed("use_item"):
 		use_item()
 	if Input.is_action_just_pressed("reset_kart"):
 		reset_to_track()
+
+
+## Depois da chegada o kart segue a pista sozinho, em passeio, em vez de ir para a parede.
+func _autopilot() -> void:
+	var target: Vector3 = path.point_at(path_dist + 14.0 + absf(speed) * 0.4) + path.right_at(path_dist + 14.0) * clampf(lateral, -5.0, 5.0)
+	in_steer = clampf(angle_to(target) * 1.8, -1.0, 1.0)
+	in_throttle = 1.0 if speed < stats.max_speed * 0.6 else 0.0
+	in_brake = 0.0
+	in_drift = false
+
+
+## Ângulo até um ponto (positivo = direita).
+func angle_to(target: Vector3) -> float:
+	var to: Vector3 = target - global_position
+	var b: Basis = global_transform.basis
+	return atan2(to.dot(b.x), to.dot(-b.z))
+
+
+## VAI! Libera o kart e dá o turbo de quem acelerou na hora certa.
+func release_start() -> void:
+	controls_locked = false
+	var level: int = 0
+	if start_hold >= START_PERFECT.x and start_hold <= START_PERFECT.y:
+		level = 2
+	elif start_hold > START_PERFECT.y and start_hold <= START_GOOD:
+		level = 1
+	if level > 0:
+		speed = maxf(speed, 6.0 * float(level))
+		apply_boost(5.0 + 3.0 * float(level), 0.5 + 0.45 * float(level))
+		start_boosted.emit(level)
 
 
 # ===================================================================== loop principal
@@ -155,6 +201,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_gather_input()
 	_update_timers(delta)
+	var prev_dist: float = path_dist
 	_update_track_position()
 
 	var spinning: bool = spin_timer > 0.0
@@ -162,7 +209,7 @@ func _physics_process(delta: float) -> void:
 	var throttle: float = in_throttle if can_drive else 0.0
 	var brake: float = in_brake if can_drive else 0.0
 	var steer: float = in_steer if can_drive else 0.0
-	if finished and is_player:
+	if finished and is_player and path == null:
 		throttle = 0.0
 		brake = 0.35 if speed > 0.5 else 0.0 # freia sem engatar a ré
 		steer = 0.0
@@ -226,21 +273,66 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -1.0
 	else:
 		velocity.y -= GRAVITY * delta
+	_track_features(prev_dist, delta)
 
 	_separate_from_karts()
 
 	var before: Vector3 = hv
+	velocity += _push
 	move_and_slide()
+	velocity -= _push
+	_push = _push.lerp(Vector3.ZERO, clampf(delta * 4.5, 0.0, 1.0))
 	_handle_collisions(before)
 
 	# ---- visuais e áudio
 	_update_mood(delta)
+	_update_look(delta)
 	if visuals != null:
 		visuals.update_visuals(delta, speed, steer, drifting, drift_dir, drift_level,
 			boost_timer > 0.0, spinning, offroad, stats.max_speed)
 	if is_player:
 		AudioManager.set_engine(absf(speed) / (stats.max_speed + 8.0), not controls_locked or speed > 1.0)
 	_net_send(delta)
+
+
+## Faixas de turbo e pulo da rampa.
+func _track_features(prev_dist: float, delta: float) -> void:
+	_pad_cd -= delta
+	if path == null:
+		return
+	if airborne and is_on_floor() and velocity.y <= 0.0:
+		airborne = false
+		apply_boost(6.0, 0.6) # pouso
+	if _pad_cd <= 0.0 and is_on_floor() and speed > 4.0 and spin_timer <= 0.0:
+		for p in path.pads:
+			var along: float = path.signed_delta(float(p["d"]), path_dist)
+			if along >= 0.0 and along <= TrackPath.PAD_LENGTH and absf(lateral - float(p["lat"])) < TrackPath.PAD_HALF_WIDTH + 0.4:
+				_pad_cd = 1.0
+				apply_boost(9.0, 1.0)
+	if speed > 12.0 and global_position.y > TrackPath.RAMP_HEIGHT * 0.5 and not airborne:
+		for r in path.ramps:
+			var lip: float = r + TrackPath.RAMP_LENGTH
+			if path.signed_delta(prev_dist, lip) > 0.0 and path.signed_delta(path_dist, lip) <= 0.0:
+				velocity.y = 4.0 + speed * 0.17
+				airborne = true
+				jumped.emit()
+				if is_player:
+					AudioManager.play_sfx("throw", 0.0, 0.6)
+
+
+## Aparência: inclina na rampa, pisca enquanto está protegido e some se tapar a câmera.
+func _update_look(delta: float) -> void:
+	cam_hide -= delta
+	if visuals == null:
+		return
+	var pitch: float = 0.0
+	if path != null and global_position.y > 0.15 and path.surface_y(path_dist) > 0.0:
+		pitch = atan(TrackPath.RAMP_HEIGHT / TrackPath.RAMP_LENGTH)
+	elif airborne:
+		pitch = clampf(velocity.y * 0.03, -0.22, 0.25)
+	visuals.pitch = pitch
+	var blink: bool = invuln_timer > 0.0 and spin_timer <= 0.0 and int(Time.get_ticks_msec() / 90) % 2 == 0
+	visuals.visible = cam_hide <= 0.0 and not blink
 
 
 func _update_timers(delta: float) -> void:
@@ -329,31 +421,46 @@ func _handle_collisions(before: Vector3) -> void:
 			var impact: float = maxf(0.0, -before.dot(n))
 			if impact > 2.0:
 				speed *= clampf(1.0 - impact / maxf(absf(speed), 1.0) * 0.8, 0.3, 1.0)
+				_push = Vector3.ZERO
 				hit_wall.emit(impact)
 				if is_player and impact > 6.0:
 					AudioManager.play_sfx("hit", -4.0)
 
 
-## Colisão suave entre karts (evita travar um no outro): separa e troca um pouco de velocidade.
+## Velocidade real (nos karts remotos vem da rede).
+func move_velocity() -> Vector3:
+	return _net_vel if is_remote else Vector3(velocity.x, 0.0, velocity.z)
+
+
+## Batida entre karts: separa e empurra. O mais leve vai mais longe; quem está no turbo bate mais forte.
+## Cada kart calcula só o próprio empurrão (online, cada aparelho cuida do seu).
 func _separate_from_karts() -> void:
 	for node in get_tree().get_nodes_in_group("karts"):
 		var other: KartController = node as KartController
 		if other == null or other == self or other.eliminated:
 			continue
 		var d: Vector3 = global_position - other.global_position
+		if absf(d.y) > 1.3:
+			continue # um está pulando por cima do outro
 		d.y = 0.0
 		var dist: float = d.length()
 		if dist < KART_RADIUS and dist > 0.001:
-			global_position += d / dist * (KART_RADIUS - dist) * 0.5
-			if dist < KART_RADIUS * 0.85 and bump_cooldown <= 0.0:
+			var away: Vector3 = d / dist
+			var share: float = other.stats.weight / (stats.weight + other.stats.weight)
+			global_position += away * (KART_RADIUS - dist) * share
+			if dist < KART_RADIUS * 0.95 and bump_cooldown <= 0.0:
 				bump_cooldown = 0.35
-				var other_share: float = other.stats.weight / (stats.weight + other.stats.weight)
-				speed *= 1.0 - 0.12 * other_share
+				var closing: float = clampf((other.move_velocity() - move_velocity()).dot(away), 0.0, 20.0)
+				var force: float = (3.0 + closing) * share * 1.6
+				if other.boost_timer > 0.0:
+					force *= 1.5
+				_push = (_push + away * force).limit_length(14.0)
+				speed *= 1.0 - 0.12 * share
 				bumped.emit()
 				if visuals != null:
 					visuals.react_bump()
 				if is_player or other.is_player:
-					AudioManager.play_sfx("hit", -8.0, 1.4)
+					AudioManager.play_sfx("hit", -8.0 + minf(closing * 0.6, 6.0), 1.4)
 
 
 # ===================================================================== itens e efeitos
@@ -411,9 +518,11 @@ func reset_to_track() -> void:
 	if path == null:
 		return
 	var tangent: Vector3 = path.tangent_at(path_dist)
-	var p: Vector3 = path.point_at(path_dist) + Vector3(0.0, 0.3, 0.0)
+	var p: Vector3 = path.point_at(path_dist) + Vector3(0.0, 0.3 + path.surface_y(path_dist + 1.2), 0.0)
 	global_transform = Transform3D(Basis.looking_at(tangent, Vector3.UP), p)
 	velocity = Vector3.ZERO
+	_push = Vector3.ZERO
+	airborne = false
 	speed = 0.0
 	drifting = false
 	drift_level = 0
@@ -435,6 +544,8 @@ func net_payload() -> PackedFloat32Array:
 		bits += 4
 	if spin_timer > 0.0:
 		bits += 8
+	if invuln_timer > 0.0:
+		bits += 64
 	return PackedFloat32Array([float(net_slot), global_position.x, global_position.y, global_position.z,
 		rotation.y, speed, in_steer, float(bits), velocity.x, velocity.z])
 
@@ -465,7 +576,8 @@ func apply_net_state(d: PackedFloat32Array, at: int = 0) -> void:
 	drift_dir = 1.0 if bits & 2 != 0 else -1.0
 	boost_timer = 0.3 if bits & 4 != 0 else 0.0
 	spin_timer = 0.3 if bits & 8 != 0 else 0.0
-	drift_level = bits >> 4
+	drift_level = (bits >> 4) & 3
+	invuln_timer = 0.3 if bits & 64 != 0 else 0.0
 	_net_vel = Vector3(d[at + 8], 0.0, d[at + 9])
 	_net_age = 0.0
 	if not _net_has or global_position.distance_to(_net_pos) > 25.0:
@@ -492,6 +604,7 @@ func _remote_step(delta: float) -> void:
 	speed = _net_speed
 	_update_track_position()
 	_update_mood(delta)
+	_update_look(delta)
 	if visuals != null:
 		visuals.update_visuals(delta, speed, _net_steer, drifting, drift_dir, drift_level,
 			boost_timer > 0.0, spin_timer > 0.0, offroad, stats.max_speed)

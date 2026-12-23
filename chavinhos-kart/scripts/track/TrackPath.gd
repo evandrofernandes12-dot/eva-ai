@@ -9,6 +9,15 @@ var length: float = 0.0
 var half_width: float = 9.0
 var count: int = 0
 
+## Elementos da pista (iguais em todos os aparelhos: dependem só do traçado).
+const RAMP_LENGTH: float = 8.0
+const RAMP_HEIGHT: float = 1.5
+const PAD_LENGTH: float = 6.0
+const PAD_HALF_WIDTH: float = 2.4
+var ramps: Array[float] = []       # distância onde cada rampa começa
+var pads: Array[Dictionary] = []   # faixas de turbo: { d, lat }
+var box_dists: Array[float] = []   # onde ficam as caixas de item
+
 
 func _init(pts: PackedVector3Array, p_half_width: float) -> void:
 	points = pts
@@ -104,6 +113,54 @@ func right_at(d: float) -> Vector3:
 ## Diferença com sinal entre duas distâncias ao longo da pista, em [-length/2, length/2].
 func signed_delta(from_d: float, to_d: float) -> float:
 	return fposmod(to_d - from_d + length * 0.5, length) - length * 0.5
+
+
+## Ângulo com sinal: positivo = curva para a direita.
+func turn_signed(d: float, ahead: float) -> float:
+	return -tangent_at(d).signed_angle_to(tangent_at(d + ahead), Vector3.UP)
+
+
+## Altura do piso (só as rampas saem do zero).
+func surface_y(d: float) -> float:
+	for r in ramps:
+		var along: float = signed_delta(r, d)
+		if along > 0.0 and along < RAMP_LENGTH:
+			return along / RAMP_LENGTH * RAMP_HEIGHT
+	return 0.0
+
+
+## Escolhe os trechos mais retos para a rampa e as faixas de turbo, longe da largada e das caixas.
+func place_features(boxes: Array[float], pad_count: int) -> void:
+	box_dists = boxes
+	var spots: Array[Vector2] = [] # x = distância, y = quanto o trecho é curvo
+	var d: float = 45.0
+	while d < length - 80.0:
+		var bend: float = maxf(turn_angle(d - 15.0, 25.0), maxf(turn_angle(d + 8.0, 26.0), turn_angle(d + 34.0, 26.0)))
+		spots.append(Vector2(d, bend))
+		d += 3.0
+	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
+	for s in spots:
+		if ramps.is_empty() and _clear_of_boxes(s.x, 14.0, 42.0):
+			ramps.append(s.x)
+	var lanes: Array[float] = [-4.0, 4.0, 0.0]
+	for s in spots:
+		if pads.size() >= pad_count:
+			break
+		var ok: bool = _clear_of_boxes(s.x, 12.0, 12.0)
+		for r in ramps:
+			ok = ok and absf(signed_delta(r, s.x)) > 60.0
+		for p in pads:
+			ok = ok and absf(signed_delta(float(p["d"]), s.x)) > 90.0
+		if ok:
+			pads.append({"d": s.x, "lat": lanes[pads.size() % lanes.size()]})
+
+
+func _clear_of_boxes(d: float, before: float, after: float) -> bool:
+	for b in box_dists:
+		var gap: float = signed_delta(d, b)
+		if gap > -before and gap < after:
+			return false
+	return true
 
 
 ## Ângulo (rad) de curva entre a posição d e d + ahead — usado pela IA para frear.

@@ -51,7 +51,7 @@ func start_countdown() -> void:
 func _go() -> void:
 	running = true
 	for k in karts:
-		k.controls_locked = false
+		k.release_start()
 	race_started.emit()
 
 

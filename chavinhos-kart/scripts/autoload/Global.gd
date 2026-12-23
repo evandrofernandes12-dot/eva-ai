@@ -56,6 +56,10 @@ func _ready() -> void:
 		selected_racer = racers[0]
 	if "--server" in OS.get_cmdline_args() or "--server" in OS.get_cmdline_user_args():
 		call_deferred("_start_dedicated_server")
+	elif "--simbot" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tests/SimBot.gd"):
+		var sim := Node.new() # corrida simulada do teste automático
+		sim.set_script(load("res://tests/SimBot.gd"))
+		add_child(sim)
 	elif "--netbot" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tests/NetBot.gd"):
 		var bot := Node.new() # jogador simulado do teste automático (tests/online_test.sh)
 		bot.set_script(load("res://tests/NetBot.gd"))
@@ -79,6 +83,15 @@ func get_racer(id: String) -> RacerStats:
 		if r.id == id:
 			return r
 	return racers[0]
+
+
+## Dificuldade dos bots (Opções): 0 fácil, 1 normal, 2 difícil. Online é sempre normal.
+func ai_level() -> int:
+	return 1 if mode == Mode.ONLINE else clampi(int(Save.get_setting("ai_level", 1)), 0, 2)
+
+
+func ai_speed() -> float:
+	return [0.92, 1.0, 1.05][ai_level()]
 
 
 func select_racer(stats: RacerStats) -> void:

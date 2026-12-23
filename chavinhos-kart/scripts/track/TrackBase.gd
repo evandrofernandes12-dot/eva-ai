@@ -32,14 +32,20 @@ var description: String = ""
 func _ready() -> void:
 	_init_theme()
 	path = TrackPath.new(_make_centerline(), road_half_width)
+	var boxes: Array[float] = []
+	for f in item_box_dists:
+		boxes.append(f * path.length)
+	path.place_features(boxes, 3 if path.length > 700.0 else 2)
 	_build_ground()
 	_build_walls()
+	_build_ramps()
 	_build_item_boxes()
 	_compute_grid()
 	if NetworkManager.is_headless():
 		return # servidor: só o que tem física
 	_build_environment()
 	_build_road()
+	_build_pads()
 	_build_start_line()
 	_build_scenery()
 	_merge_scenery()
@@ -248,6 +254,88 @@ func _build_walls() -> void:
 		concave.backface_collision = true
 		shape.shape = concave
 		body.add_child(shape)
+
+
+# ---------- rampas e faixas de turbo
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+	for v: Vector3 in [a, b, c, a, c, d]:
+		st.set_normal(n)
+		st.add_vertex(v)
+
+
+func _surface(parent: Node3D, st: SurfaceTool, material: StandardMaterial3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = material
+	parent.add_child(mi)
+
+
+## Rampa da largura da pista: sobe 1,5 m e lança o kart (o pulo fica no KartController).
+func _build_ramps() -> void:
+	var w: float = road_half_width
+	var l: float = TrackPath.RAMP_LENGTH
+	var h: float = TrackPath.RAMP_HEIGHT
+	for r in path.ramps:
+		var body := StaticBody3D.new()
+		body.name = "Ramp"
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.transform = Transform3D(Basis.looking_at(path.tangent_at(r + l * 0.5), Vector3.UP), path.point_at(r))
+		add_child(body)
+		var cs := CollisionShape3D.new()
+		var wedge := ConvexPolygonShape3D.new()
+		wedge.points = PackedVector3Array([Vector3(-w, 0, 0), Vector3(w, 0, 0), Vector3(-w, 0, -l),
+			Vector3(w, 0, -l), Vector3(-w, h, -l), Vector3(w, h, -l)])
+		cs.shape = wedge
+		body.add_child(cs)
+		if NetworkManager.is_headless():
+			continue
+		var light := SurfaceTool.new()
+		var dark := SurfaceTool.new()
+		light.begin(Mesh.PRIMITIVE_TRIANGLES)
+		dark.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n: Vector3 = Vector3(0, l, h).normalized()
+		var strips: int = 6
+		for i in strips:
+			var t0: float = float(i) / float(strips)
+			var t1: float = float(i + 1) / float(strips)
+			_quad(light if i % 2 == 0 else dark,
+				Vector3(-w, h * t0 + 0.07, -l * t0), Vector3(w, h * t0 + 0.07, -l * t0),
+				Vector3(w, h * t1 + 0.07, -l * t1), Vector3(-w, h * t1 + 0.07, -l * t1), n)
+		_quad(dark, Vector3(-w, 0, -l), Vector3(w, 0, -l), Vector3(w, h + 0.07, -l), Vector3(-w, h + 0.07, -l), Vector3(0, 0, -1))
+		for sx: float in [-1.0, 1.0]:
+			for v: Vector3 in [Vector3(w * sx, 0, 0), Vector3(w * sx, 0, -l), Vector3(w * sx, h + 0.07, -l)]:
+				dark.set_normal(Vector3(sx, 0, 0))
+				dark.add_vertex(v)
+		_surface(body, light, _flat_mat(Color(0.98, 0.72, 0.15), 0.7))
+		_surface(body, dark, _flat_mat(Color(0.2, 0.22, 0.3), 0.8))
+
+
+## Faixas de turbo: três setas brilhantes no chão.
+func _build_pads() -> void:
+	for p in path.pads:
+		var d: float = float(p["d"])
+		var root := Node3D.new()
+		root.name = "BoostPad"
+		root.transform = Transform3D(Basis.looking_at(path.tangent_at(d), Vector3.UP), path.point_at(d) + path.right_at(d) * float(p["lat"]))
+		add_child(root)
+		var w: float = TrackPath.PAD_HALF_WIDTH
+		var l: float = TrackPath.PAD_LENGTH
+		var base := SurfaceTool.new()
+		base.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_quad(base, Vector3(-w, 0.08, 0), Vector3(w, 0.08, 0), Vector3(w, 0.08, -l), Vector3(-w, 0.08, -l), Vector3.UP)
+		_surface(root, base, _flat_mat(Color(0.1, 0.16, 0.4), 0.6))
+		var arrows := SurfaceTool.new()
+		arrows.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 3:
+			var z: float = -0.4 - 1.8 * float(i)
+			for sx: float in [-1.0, 1.0]:
+				_quad(arrows, Vector3(sx * (w - 0.4), 0.11, z), Vector3(0, 0.11, z - 1.0),
+					Vector3(0, 0.11, z - 1.9), Vector3(sx * (w - 0.4), 0.11, z - 0.9), Vector3.UP)
+		var glow: StandardMaterial3D = ProcMesh.mat(Color(0.25, 0.95, 1.0), 0.4, 0.0, 1.2).duplicate() as StandardMaterial3D
+		glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_surface(root, arrows, glow)
 
 
 # ---------- largada / chegada
