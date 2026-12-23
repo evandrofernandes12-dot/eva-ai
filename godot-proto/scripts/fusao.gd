@@ -37,6 +37,10 @@ const ENCHE_POS := Vector3(0, 0.06, 0.0)      # posição em relação ao osso s
 const ESCURO := Color(0.2, 0.2, 0.24)   # quanto a roupa escurece na fusão com peças
 var _sup := {}                 # MeshInstance3D -> materiais de superfície de antes
 
+## Personagem completo feito no Blender (scripts/personagens/lobo_negro/ na raiz do repositório): mesmo esqueleto dos
+## heróis, então entra no Skeleton3D dele e usa as mesmas animações. Partes: Lobo_Corpo, Lobo_Pelo, Lobo_Olhos e Arco_Lobo.
+const MODELOS := {"arqueiro": "res://models/fusao/lobo_negro.glb"}   # classe sem modelo aqui: armadura_completa.gd
+
 ## Cor da luz da fusão por classe.
 const AURA := {"lanceiro": Color(0.75, 0.85, 1.0), "arqueiro": Color(0.72, 0.76, 1.0), "guerreiro": Color(1.0, 0.82, 0.35), "mago": Color(1.0, 0.45, 0.1)}
 
@@ -146,7 +150,9 @@ func _vestir() -> void:
 	_mats.clear()
 	_vis.clear()
 	_sup.clear()
-	if PECAS.has(j.classe):
+	if MODELOS.has(j.classe) and ResourceLoader.exists(MODELOS[j.classe]):
+		_vestir_modelo(sk, MODELOS[j.classe])
+	elif PECAS.has(j.classe):
 		var nome: String = PECAS[j.classe]
 		for ch in sk.get_children():
 			if not ch is MeshInstance3D:
@@ -273,7 +279,44 @@ func _vestir() -> void:
 	orb.emitting = true
 	_aura = [luz, orb]
 
+## O herói inteiro dá lugar ao personagem do Blender; as malhas com pele seguem os ossos dele.
+func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
+	for ch in sk.get_children():   # corpo, roupa, cabelo e o que está preso nos ossos (aljava): o modelo já tem tudo
+		if ch is MeshInstance3D or ch is BoneAttachment3D:
+			_vis[ch] = (ch as Node3D).visible
+			(ch as Node3D).visible = false
+	var ik := sk.get_node_or_null("ArcoIK")
+	var cena: Node = load(caminho).instantiate()
+	for n in cena.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var destino: Node3D = sk
+		if mi.skin == null:   # arco: entra no lugar do arco da classe
+			if ik == null or ik.arco == null:
+				continue
+			for ch in ik.arco.get_children():
+				if ch is Node3D:
+					_vis[ch] = (ch as Node3D).visible
+					(ch as Node3D).visible = false
+			destino = ik.arco
+			ik.corda = mi
+		mi.owner = null
+		mi.get_parent().remove_child(mi)
+		destino.add_child(mi)
+		mi.transform = Transform3D.IDENTITY
+		if mi.skin != null:
+			mi.skeleton = mi.get_path_to(sk)
+		_pecas.append(mi)
+	cena.free()
+	if ik != null:
+		ik.punhos = true
+
 func _desvestir() -> void:
+	if _modelo != null and is_instance_valid(_modelo):
+		var sk := Fit.find_node_of(_modelo, "Skeleton3D") as Skeleton3D
+		var ik := sk.get_node_or_null("ArcoIK") if sk != null else null
+		if ik != null:
+			ik.corda = null
+			ik.punhos = false
 	for n in _pecas:
 		if is_instance_valid(n):
 			n.queue_free()

@@ -18,6 +18,11 @@ var mira_cima := 0.0      # rad: quanto a mira sobe (flecha para o céu)
 var defesa := false       # botão DEFESA: segura o arco deitado com as duas mãos à frente do peito
 var _d := 0.0             # quanto está na pose de defesa (0..1)
 var flecha: Node3D        # flecha encaixada na corda durante a puxada
+var corda: MeshInstance3D # arco com corda que estica (blend shape 0 "puxar"; modelo do Blender na fusão)
+var punhos := false       # fecha os dedos em volta do arco e da corda (modelo da fusão)
+const CORDA_X := 0.113    # corda parada: distância até o punho (tamanho do arco = 1)
+const CORDA_CURSO := 0.52 # quanto a corda anda com o blend shape em 1
+const DEDOS_ARCO := 58.0  # graus de cada junta dos dedos fechados
 var _t := FIM             # tempo desde o último disparo
 var _ok := false
 var _i := {}              # índices dos ossos
@@ -91,7 +96,29 @@ func _process_modification() -> void:
 		var mao_d := sk.get_bone_global_pose(_i.hand_r).origin
 		var alvo_d := corda.lerp(queixo, puxa)
 		_ik(sk, "upperarm_r", "lowerarm_r", "hand_r", mao_d.lerp(alvo_d, w), -_esq - _frente * 0.4 + _cima * 0.3)
+	if punhos:
+		_fechar(sk, "l", 1.0)
+		_fechar(sk, "r", maxf(w * (1.0 - smoothstep(SOLTA, SOLTA + 0.05, _t) * 0.7), 0.5))
 	_posicionar(sk, w, puxa)
+
+## Dobra os dedos da mão `l`/`r` para dentro da palma.
+func _fechar(sk: Skeleton3D, lado: String, quanto: float) -> void:
+	var o := func(n: String) -> Vector3: return sk.get_bone_global_pose(sk.find_bone(n + "_" + lado)).origin
+	if sk.find_bone("middle_01_" + lado) < 0 or sk.find_bone("pinky_01_" + lado) < 0:
+		return
+	var dedo: Vector3 = (o.call("middle_01") - o.call("hand")).normalized()
+	var largura: Vector3 = (o.call("index_01") - o.call("pinky_01")).normalized()
+	var palma := dedo.cross(largura) * (1.0 if lado == "l" else -1.0)
+	var eixo := dedo.cross(palma).normalized()
+	for d: String in ["index", "middle", "ring", "pinky"]:
+		for k: Array in [["_01_", 1.0], ["_02_", 1.15], ["_03_", 0.7]]:
+			var i := sk.find_bone(d + String(k[0]) + lado)
+			if i < 0:
+				continue
+			var g := sk.get_bone_global_pose(i)
+			g.basis = Basis(eixo, deg_to_rad(DEDOS_ARCO * float(k[1]) * quanto)) * g.basis
+			sk.set_bone_global_pose(i, g)
+			sk.force_update_bone_child_transform(i)
 
 ## Inclina o osso para trás/para a frente (gira em volta do eixo esquerda-direita).
 func _inclinar(sk: Skeleton3D, osso: int, ang: float) -> void:
@@ -174,6 +201,12 @@ func _posicionar(sk: Skeleton3D, w: float, puxa: float) -> void:
 		b = Basis(b.get_rotation_quaternion().slerp(bd.get_rotation_quaternion(), d))
 		punho = punho.lerp((pulso + mao_d) * 0.5, d)
 	arco.global_transform = Transform3D(Basis(b.x * s, b.y * s, b.z * s), punho)
+	if corda != null and is_instance_valid(corda) and corda.get_blend_shape_count() > 0:   # a corda acompanha a mão até soltar
+		var estica := 0.0
+		if w > 0.6 and _t < SOLTA:
+			var md := gt * sk.get_bone_global_pose(_i.hand_r).origin
+			estica = clampf(((punho - md).length() / s - CORDA_X) / CORDA_CURSO, 0.0, 1.2) * smoothstep(0.6, 1.0, w)
+		corda.set_blend_shape_value(0, estica)
 	if flecha == null:
 		return
 	var nocada := w > 0.6 and _t < SOLTA
