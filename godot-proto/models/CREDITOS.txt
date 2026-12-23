@@ -16,3 +16,4 @@ Lotes 2 e 3 (Sketchfab), ajustados por scripts/pets/lote2_3.py:
 
 Pets: ver pets/LEIA-ME.txt (WildMesh 3D, 3DHaupt [não comercial], NORBERTO-3D, mirada/ro.me, PixelMannen, tomkranis).
 Personagens e animações: Quaternius (CC0).
+Cabeças de cavalo do Guerreiro Cavalo Alado: Horse_White, Quaternius (CC0), suavizada no Blender.

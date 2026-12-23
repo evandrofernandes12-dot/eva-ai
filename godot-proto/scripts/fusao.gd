@@ -22,6 +22,10 @@ var _t := 0.0
 var _modelo: Node3D
 var _asas: Array = []
 var _pecas: Array = []
+var _capa: MeshInstance3D = null   # capa do guerreiro: levanta com a velocidade
+var _golpe := 0.0              # 0..1: as asas abrem no golpe do guerreiro
+var _ap: AnimationPlayer = null
+var _anim_atk := ""
 var _cajado: Node = null       # cajado_ik.gd do mago (modelo do Blender)
 var _pos_ponta := {}           # Marker3D da ponta do cajado da classe -> posição de antes
 var _mats := {}                # MeshInstance3D -> material_override de antes
@@ -42,9 +46,14 @@ var _sup := {}                 # MeshInstance3D -> materiais de superfície de a
 ## Personagem completo feito no Blender (scripts/personagens/lobo_negro/ na raiz do repositório): mesmo esqueleto dos
 ## heróis, então entra no Skeleton3D dele e usa as mesmas animações. Partes: Lobo_Corpo, Lobo_Pelo, Lobo_Olhos e Arco_Lobo.
 ## Mago (scripts/personagens/mago_fenix/): Mago_Corpo, Mago_Penas, Asa_l/Asa_r (forma "bater") e Cajado_Fenix.
+## Guerreiro (scripts/personagens/guerreiro_cavalo/): Cavalo_Corpo, Cavalo_Penas, Cavalo_Capa (forma "voar"), Asa_l/Asa_r,
+## Espada_Alada e Escudo_Alado (entram nos encaixes da classe). O elmo é aberto: aparece o rosto do próprio herói.
+const ROSTO := ["guerreiro"]   # classes em que o rosto do herói continua visível
+const VEL_CAPA := 6.0          # velocidade (m/s) em que a capa voa por inteiro
 const CAJADO_IK := preload("res://scripts/cajado_ik.gd")
 const FOGO_CAJADO := Vector3(0, 0.8, 0)   # chama dentro do cajado, a partir do punho
-const MODELOS := {"arqueiro": "res://models/fusao/lobo_negro.glb", "mago": "res://models/fusao/mago_fenix.glb"}   # classe sem modelo aqui: armadura_completa.gd
+const MODELOS := {"arqueiro": "res://models/fusao/lobo_negro.glb", "mago": "res://models/fusao/mago_fenix.glb",
+	"guerreiro": "res://models/fusao/guerreiro_cavalo.glb"}   # classe sem modelo aqui: armadura_completa.gd
 
 ## Cor da luz da fusão por classe.
 const AURA := {"lanceiro": Color(0.75, 0.85, 1.0), "arqueiro": Color(0.72, 0.76, 1.0), "guerreiro": Color(1.0, 0.82, 0.35), "mago": Color(1.0, 0.45, 0.1)}
@@ -286,7 +295,16 @@ func _vestir() -> void:
 
 ## O herói inteiro dá lugar ao personagem do Blender; as malhas com pele seguem os ossos dele.
 func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
+	var rosto := ROSTO.has(j.classe)
 	for ch in sk.get_children():   # corpo, roupa, cabelo e o que está preso nos ossos (aljava): o modelo já tem tudo
+		if rosto and ch is MeshInstance3D:
+			var nome := String(ch.name)
+			if nome.begins_with("Eye"):   # olhos e sobrancelhas do herói
+				continue
+			if nome.begins_with("SuperHero") or nome.begins_with("Superhero"):
+				_por_rosto(sk, ch as MeshInstance3D)
+		if rosto and ch is BoneAttachment3D and (ch as BoneAttachment3D).bone_name in ["hand_r", "lowerarm_l"]:
+			continue   # encaixes da espada e do escudo: só a malha da classe some (_por_arma)
 		if ch is MeshInstance3D or ch is BoneAttachment3D:
 			_vis[ch] = (ch as Node3D).visible
 			(ch as Node3D).visible = false
@@ -300,6 +318,12 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 			continue
 		if String(mi.name).begins_with("Cajado"):
 			_por_cajado(sk, mi)
+			continue
+		if String(mi.name).begins_with("Espada"):
+			_por_arma(sk, mi, "hand_r", Vector3(90, 0, 0))
+			continue
+		if String(mi.name).begins_with("Escudo"):
+			_por_arma(sk, mi, "lowerarm_l", Vector3(0, -90, 180))
 			continue
 		if mi.skin == null:   # arco: entra no lugar do arco da classe
 			if ik == null or ik.arco == null:
@@ -316,10 +340,90 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 		mi.transform = Transform3D.IDENTITY
 		if mi.skin != null:
 			mi.skeleton = mi.get_path_to(sk)
+		if mi.skin != null and mi.get_blend_shape_count() > 0:
+			_capa = mi
 		_pecas.append(mi)
 	cena.free()
+	if rosto:
+		_ap = Fit.find_node_of(_modelo, "AnimationPlayer") as AnimationPlayer
+		if _ap != null:
+			_anim_atk = Fit.find_anim(_ap, [Heroi.ANIMS[j.classe]["atk"]])
 	if ik != null:
 		ik.punhos = true
+
+## Espada/escudo do modelo no encaixe da classe. A arma da classe continua lá (acerto e rastro do golpe), só não aparece.
+func _por_arma(sk: Skeleton3D, mi: MeshInstance3D, osso: String, rot: Vector3) -> void:
+	for ch in sk.get_children():
+		var ba := ch as BoneAttachment3D
+		if ba == null or ba.bone_name != osso or ba.get_child_count() == 0 or not ba.get_child(0) is Node3D:
+			continue
+		var base := ba.get_child(0) as Node3D
+		var achou := false
+		for m in ba.find_children("*", "MeshInstance3D", true, false):
+			if m is WeaponTrail:
+				continue
+			achou = true
+			_vis[m] = (m as Node3D).visible
+			(m as Node3D).visible = false
+		if not achou:   # guerreiro sem escudo
+			continue
+		mi.owner = null
+		mi.get_parent().remove_child(mi)
+		ba.add_child(mi)
+		mi.transform = Transform3D(Basis.from_euler(rot * (PI / 180.0)), base.position)
+		_pecas.append(mi)
+		return
+
+## Só a cabeça e o pescoço da malha do herói (o resto do corpo é a armadura), com a mesma pele e os mesmos materiais.
+func _por_rosto(sk: Skeleton3D, corpo: MeshInstance3D) -> void:
+	if corpo.mesh == null or corpo.skin == null:
+		return
+	var cabeca := {}
+	for b in corpo.skin.get_bind_count():
+		var nome := String(corpo.skin.get_bind_name(b))
+		if nome == "" and corpo.skin.get_bind_bone(b) >= 0:
+			nome = sk.get_bone_name(corpo.skin.get_bind_bone(b))
+		if nome == "Head" or nome == "neck_01":
+			cabeca[b] = true
+	var malha := ArrayMesh.new()
+	var mats := []
+	for i in corpo.mesh.get_surface_count():
+		var ar := corpo.mesh.surface_get_arrays(i)
+		var ossos: PackedInt32Array = ar[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = ar[Mesh.ARRAY_WEIGHTS]
+		var nv: int = (ar[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var k := ossos.size() / nv
+		var dentro := PackedByteArray()
+		dentro.resize(nv)
+		for v in nv:
+			var soma := 0.0
+			for q in k:
+				if cabeca.has(ossos[v * k + q]):
+					soma += pesos[v * k + q]
+			dentro[v] = 1 if soma > 0.6 else 0
+		var idx: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
+		var novo := PackedInt32Array()
+		for t in range(0, idx.size(), 3):
+			if dentro[idx[t]] + dentro[idx[t + 1]] + dentro[idx[t + 2]] == 3:
+				novo.append_array([idx[t], idx[t + 1], idx[t + 2]])
+		if novo.is_empty():
+			continue
+		ar[Mesh.ARRAY_INDEX] = novo
+		for c in range(Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM3 + 1):   # a malha feminina traz canais extras que esta cópia não aceita nem usa
+			ar[c] = null
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if k == 8 else 0)
+		mats.append(corpo.get_active_material(i))
+	if mats.is_empty():
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "RostoFusao"
+	mi.mesh = malha
+	mi.skin = corpo.skin
+	for i in mats.size():
+		mi.set_surface_override_material(i, mats[i])
+	_pecas.append(mi)
+	sk.add_child(mi)
+	mi.skeleton = mi.get_path_to(sk)
 
 func _por_asa(sk: Skeleton3D, mi: MeshInstance3D) -> void:
 	var io := sk.find_bone("spine_03")
@@ -375,6 +479,9 @@ func _desvestir() -> void:
 			(mk as Node3D).position = _pos_ponta[mk]
 	_pos_ponta.clear()
 	_cajado = null
+	_capa = null
+	_ap = null
+	_golpe = 0.0
 	if _modelo != null and is_instance_valid(_modelo):
 		var sk := Fit.find_node_of(_modelo, "Skeleton3D") as Skeleton3D
 		var ik := sk.get_node_or_null("ArcoIK") if sk != null else null
@@ -415,12 +522,20 @@ func _process(delta: float) -> void:
 	if j.pet != null and is_instance_valid(j.pet) and j.pet.visible:   # pet recriado: continua dentro do herói
 		j.pet.visible = false
 		j.pet.set_process(false)
+	if _ap != null and is_instance_valid(_ap):
+		var batendo := _anim_atk != "" and _ap.is_playing() and _ap.current_animation == _anim_atk
+		_golpe = move_toward(_golpe, 1.0 if batendo else 0.0, delta * (7.0 if batendo else 2.5))
+	if _capa != null and is_instance_valid(_capa):
+		var v: Vector3 = j.player.velocity
+		var alvo := clampf(Vector2(v.x, v.z).length() / VEL_CAPA, 0.0, 0.85) + 0.06 + 0.05 * sin(_t * 5.0) + 0.35 * _golpe
+		_capa.set_blend_shape_value(0, lerpf(_capa.get_blend_shape_value(0), minf(alvo, 1.0), minf(1.0, delta * 5.0)))
 	for a in _asas:   # as asas batem devagar
 		if is_instance_valid(a):
 			if a is MeshInstance3D and (a as MeshInstance3D).get_blend_shape_count() > 0:   # asas de penas do Blender
 				var b := 0.30 * sin(_t * 2.4)
 				if _cajado != null and is_instance_valid(_cajado):
 					b = lerpf(b, 0.95, _cajado.golpe) - 0.7 * _cajado.ergue
+				b = lerpf(b, -0.7, _golpe)   # guerreiro: as asas abrem para a frente no golpe
 				(a as MeshInstance3D).set_blend_shape_value(0, b)
 				continue
 			var s: float = a.get_meta("lado", 1.0)
