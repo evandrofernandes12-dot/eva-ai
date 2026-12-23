@@ -6,6 +6,7 @@ const ARENA_RADIUS: float = 72.0
 
 
 func _init_theme() -> void:
+	solid_scenery = true
 	track_title = "ARENA DA VILA"
 	ground_color = Color(0.6, 0.45, 0.3)
 	road_color = Color(0.5, 0.4, 0.32)

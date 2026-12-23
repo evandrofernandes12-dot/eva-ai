@@ -48,7 +48,9 @@ func _physics_process(delta: float) -> void:
 		s["n"] += 1
 		if k.offroad:
 			s["fora"] += 1
-		s["alt"] = maxf(s["alt"], k.global_position.y)
+		if k.global_position.y > s["alt"]:
+			s["alt"] = snappedf(k.global_position.y, 0.01)
+			s["onde"] = Vector3i(k.global_position)
 		if k.global_position.y < -1.0:
 			s["caiu"] += 1
 
@@ -60,7 +62,7 @@ func _setup(g: GameManager) -> void:
 	ai.battle_mode = g.is_battle
 	g.player.add_child(ai)
 	for k in g.karts:
-		var s: Dictionary = {"n": 0, "fora": 0, "alt": 0.0, "caiu": 0, "drift": 0, "parede": 0, "giro": 0, "pulo": 0, "turbo": 0, "batida": 0, "voltas": []}
+		var s: Dictionary = {"n": 0, "fora": 0, "alt": 0.0, "onde": Vector3i.ZERO, "caiu": 0, "drift": 0, "parede": 0, "giro": 0, "pulo": 0, "turbo": 0, "batida": 0, "voltas": []}
 		_stats[k.name] = s
 		k.drift_boost_released.connect(func(_l: int) -> void: s["drift"] += 1)
 		k.hit_wall.connect(func(_i: float) -> void: s["parede"] += 1)
@@ -91,6 +93,10 @@ func _finish(problem: String) -> void:
 		bad.append(problem)
 	if tot["caiu"] > 0:
 		bad.append("kart caiu do mapa")
+	if _index >= 4:
+		for key in _stats:
+			if _stats[key]["alt"] > 1.0:
+				bad.append("%s subiu em um obstáculo" % key)
 	if _index < 4:
 		if laps < 16:
 			bad.append("nem todos completaram as voltas")

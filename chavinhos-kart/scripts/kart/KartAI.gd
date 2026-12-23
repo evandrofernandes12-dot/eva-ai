@@ -62,7 +62,8 @@ func _race_step(delta: float) -> void:
 	var look: float = 12.0 + speed_abs * 0.55
 	var target_d: float = kart.path_dist + look
 	var max_lane: float = path.half_width - 2.5
-	var lane: float = clampf(_wanted_lane() + _avoid, -max_lane, max_lane)
+	var wanted: float = _drift_dir * 3.0 if _drifting else _wanted_lane() # no drift, por dentro da curva
+	var lane: float = clampf(wanted + _avoid, -max_lane, max_lane)
 	var target: Vector3 = path.point_at(target_d) + path.right_at(target_d) * lane
 	var ang: float = kart.angle_to(target)
 
@@ -112,11 +113,14 @@ func _drift_step(delta: float, ang: float) -> void:
 	_drift_cd -= delta
 	var path: TrackPath = kart.path
 	var room: bool = absf(kart.lateral) < path.half_width - 1.0
+	for r in path.ramps: # chega na rampa sem estar de lado
+		var gap: float = path.signed_delta(kart.path_dist, r)
+		room = room and not (gap > -TrackPath.RAMP_LENGTH and gap < 32.0)
 	if not _drifting:
 		if _drift_cd > 0.0 or kart.finished or kart.controls_locked or kart.airborne or not room:
 			return
 		var bend: float = path.turn_signed(kart.path_dist + 4.0, 36.0)
-		if absf(bend) > 0.5 and signf(ang) == signf(bend) and absf(ang) > 0.12 and kart.speed > kart.stats.max_speed * 0.6:
+		if absf(bend) > 0.5 and signf(ang) == signf(bend) and absf(ang) > 0.12 and kart.lateral * signf(bend) > -path.half_width * 0.4 and kart.speed > kart.stats.max_speed * 0.6:
 			if randf() > _smart: # nem todo bot faz drift em toda curva
 				_drift_cd = 2.0
 				return
@@ -127,7 +131,8 @@ func _drift_step(delta: float, ang: float) -> void:
 	_drift_t += delta
 	var left: float = path.turn_signed(kart.path_dist + 2.0, 22.0) * _drift_dir
 	var lost: bool = _drift_t > 0.3 and not kart.drifting
-	if left < 0.12 or _drift_t > 3.2 or not room or lost or kart.spin_timer > 0.0:
+	var wide: bool = kart.lateral * _drift_dir < -(path.half_width - 3.0) # abrindo demais
+	if left < 0.2 or wide or _drift_t > 3.2 or not room or lost or kart.spin_timer > 0.0:
 		_drifting = false
 		_drift_cd = 0.8
 
@@ -170,8 +175,10 @@ func _battle_step(_delta: float) -> void:
 		aim = target.global_position - pos
 	if pos.length() < 15.0:
 		aim = pos # perto do chafariz: afasta
-	kart.in_steer = clampf(kart.angle_to(kart.global_position + aim) * 1.8, -1.0, 1.0)
-	kart.in_throttle = 1.0
+	var ang: float = kart.angle_to(kart.global_position + aim)
+	kart.in_steer = clampf(ang * 1.8, -1.0, 1.0)
+	# meia-volta: alivia para virar mais fechado e não ir para a parede
+	kart.in_throttle = 0.0 if absf(ang) > 1.0 and absf(kart.speed) > kart.stats.max_speed * 0.45 else 1.0
 	kart.in_brake = 0.0
 	kart.in_drift = false
 

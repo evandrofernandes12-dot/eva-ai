@@ -27,6 +27,7 @@ var indoor: bool = false           # sem céu: fundo de cor sólida e luz fraca
 var offroad_factor: float = 0.55   # multiplicador de velocidade fora da pista
 var wall_height: float = 2.4
 var description: String = ""
+var solid_scenery: bool = false     # o cenário tem obstáculos com colisão (arena)
 
 
 func _ready() -> void:
@@ -41,7 +42,7 @@ func _ready() -> void:
 	_build_ramps()
 	_build_item_boxes()
 	_compute_grid()
-	if NetworkManager.is_headless():
+	if NetworkManager.is_headless() and not solid_scenery:
 		return # servidor: só o que tem física
 	_build_environment()
 	_build_road()
