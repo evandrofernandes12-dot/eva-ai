@@ -36,7 +36,8 @@ func _ready() -> void:
 	var boxes: Array[float] = []
 	for f in item_box_dists:
 		boxes.append(f * path.length)
-	if not solid_scenery: # a arena não tem percurso: sem rampa nem faixa de turbo
+	if not solid_scenery:
+		path.wall_limit = wall_offset # a arena não tem percurso: sem rampa nem faixa de turbo
 		path.place_features(boxes, 3 if path.length > 700.0 else 2)
 	_build_ground()
 	_build_walls()
@@ -222,6 +223,8 @@ func _build_walls() -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		sts.append(st)
+	# acima do muro continua uma barreira invisível, só para karts: ninguém pula para fora
+	var fence := PackedVector3Array()
 	var faces: Array[PackedVector3Array] = []
 	for c in wall_colors:
 		faces.append(PackedVector3Array())
@@ -241,6 +244,8 @@ func _build_walls() -> void:
 			_quad(st, a + foot, a_top, b_top, b + foot, n)
 			for v: Vector3 in [a, a_top, b_top, a, b_top, b]:
 				faces[part].append(v)
+			var up := Vector3(0, 14.0, 0)
+			fence.append_array(PackedVector3Array([a, a + up, b + up, a, b + up, b]))
 	for k in sts.size():
 		var mesh: ArrayMesh = sts[k].commit()
 		var mi := MeshInstance3D.new()
@@ -253,6 +258,17 @@ func _build_walls() -> void:
 		concave.backface_collision = true
 		shape.shape = concave
 		body.add_child(shape)
+	var fence_body := StaticBody3D.new()
+	fence_body.name = "Fence"
+	fence_body.collision_layer = 32
+	fence_body.collision_mask = 0
+	add_child(fence_body)
+	var fence_shape := CollisionShape3D.new()
+	var fence_faces := ConcavePolygonShape3D.new()
+	fence_faces.set_faces(fence)
+	fence_faces.backface_collision = true
+	fence_shape.shape = fence_faces
+	fence_body.add_child(fence_shape)
 
 
 # ---------- rampas e faixas de turbo

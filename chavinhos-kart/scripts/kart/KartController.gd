@@ -101,7 +101,7 @@ var best_lap: float = INF
 func _ready() -> void:
 	add_to_group("karts")
 	collision_layer = 4 # karts
-	collision_mask = 3  # mundo + paredes
+	collision_mask = 35 # mundo + paredes + barreira invisível acima dos muros
 	floor_snap_length = 0.6
 	floor_max_angle = deg_to_rad(50.0)
 	if NetworkManager.is_headless():
@@ -203,6 +203,8 @@ func _physics_process(delta: float) -> void:
 	_update_timers(delta)
 	var prev_dist: float = path_dist
 	_update_track_position()
+	if path != null and path.wall_limit > 0.0 and absf(lateral) > path.wall_limit + 1.5:
+		reset_to_track() # passou do muro de algum jeito: volta para a pista
 
 	var spinning: bool = spin_timer > 0.0
 	var can_drive: bool = not controls_locked and not spinning

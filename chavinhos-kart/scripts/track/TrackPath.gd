@@ -7,6 +7,7 @@ var tangents: PackedVector3Array = PackedVector3Array()
 var cum: PackedFloat32Array = PackedFloat32Array() # distância acumulada até cada ponto (cum[count] = comprimento)
 var length: float = 0.0
 var half_width: float = 9.0
+var wall_limit: float = 0.0 # distância do centro até o muro (0 = sem limite)
 var count: int = 0
 
 ## Elementos da pista (iguais em todos os aparelhos: dependem só do traçado).

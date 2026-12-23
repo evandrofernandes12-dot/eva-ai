@@ -4,6 +4,9 @@ extends Node
 
 const SPEED: int = 4
 var _index: int = 0
+var _crooked: bool = false # torto=1: joga um kart torto na rampa, a toda, para os dois lados
+var _throws: int = 0
+var _next: float = 0.0
 var _game: GameManager
 var _t: float = 0.0
 var _stats: Dictionary = {}
@@ -14,6 +17,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("pista="):
 			_index = int(a.trim_prefix("pista="))
+		_crooked = _crooked or a == "torto=1"
 	Engine.time_scale = float(SPEED)
 	Engine.physics_ticks_per_second = 60 * SPEED
 	Engine.max_physics_steps_per_frame = 64
@@ -41,6 +45,8 @@ func _physics_process(delta: float) -> void:
 	if g != _game:
 		_game = g
 		_setup(g)
+	if _crooked and not g.player.controls_locked:
+		_throw_crooked(g.player)
 	for k in g.karts:
 		var s: Dictionary = _stats[k.name]
 		if k.controls_locked or k.finished or k.eliminated:
@@ -48,6 +54,8 @@ func _physics_process(delta: float) -> void:
 		s["n"] += 1
 		if k.offroad:
 			s["fora"] += 1
+		if k.path != null and k.path.wall_limit > 0.0:
+			s["alem"] = maxf(s["alem"], snappedf(absf(k.lateral) - k.path.wall_limit, 0.01))
 		if k.global_position.y > s["alt"]:
 			s["alt"] = snappedf(k.global_position.y, 0.01)
 			s["onde"] = Vector3i(k.global_position)
@@ -55,14 +63,40 @@ func _physics_process(delta: float) -> void:
 			s["caiu"] += 1
 
 
+## A cada 3 s: kart no pé da rampa, virado para o muro e com turbo.
+func _throw_crooked(k: KartController) -> void:
+	k.in_throttle = 1.0
+	k.in_steer = 0.0
+	if _t < _next:
+		return
+	if _throws >= 16:
+		_finish("")
+		return
+	_next = _t + 3.0
+	var side: float = 1.0 if _throws % 2 == 0 else -1.0
+	var angle: float = [0.15, 0.3, 0.45, 0.6][(_throws / 2) % 4]
+	var d: float = k.path.ramps[0] - 1.0
+	var dir: Vector3 = k.path.tangent_at(d).rotated(Vector3.UP, -side * angle)
+	k.global_position = k.path.point_at(d) + k.path.right_at(d) * side * (2.0 if _throws < 8 else -3.0) + Vector3.UP * 0.1
+	k.look_at(k.global_position + dir, Vector3.UP)
+	k.speed = k.stats.max_speed + 8.0
+	k.velocity = dir * k.speed
+	k.spin_timer = 0.0
+	k.airborne = false
+	k.apply_boost(10.0, 1.5)
+	k.refresh_path_position()
+	_throws += 1
+
+
 func _setup(g: GameManager) -> void:
 	g.player.is_player = false # o kart do jogador também vira bot
-	var ai := KartAI.new()
-	ai.name = "KartAI"
-	ai.battle_mode = g.is_battle
-	g.player.add_child(ai)
+	if not _crooked:
+		var ai := KartAI.new()
+		ai.name = "KartAI"
+		ai.battle_mode = g.is_battle
+		g.player.add_child(ai)
 	for k in g.karts:
-		var s: Dictionary = {"n": 0, "fora": 0, "alt": 0.0, "onde": Vector3i.ZERO, "caiu": 0, "drift": 0, "parede": 0, "giro": 0, "pulo": 0, "turbo": 0, "batida": 0, "voltas": []}
+		var s: Dictionary = {"n": 0, "fora": 0, "alt": 0.0, "onde": Vector3i.ZERO, "alem": -99.0, "caiu": 0, "drift": 0, "parede": 0, "giro": 0, "pulo": 0, "turbo": 0, "batida": 0, "voltas": []}
 		_stats[k.name] = s
 		k.drift_boost_released.connect(func(_l: int) -> void: s["drift"] += 1)
 		k.hit_wall.connect(func(_i: float) -> void: s["parede"] += 1)
@@ -91,13 +125,19 @@ func _finish(problem: String) -> void:
 	var bad: PackedStringArray = []
 	if problem != "":
 		bad.append(problem)
+	for key in _stats:
+		if _stats[key]["alem"] > 0.3:
+			bad.append("%s passou do muro" % key)
 	if tot["caiu"] > 0:
 		bad.append("kart caiu do mapa")
 	if _index >= 4:
 		for key in _stats:
 			if _stats[key]["alt"] > 1.0:
 				bad.append("%s subiu em um obstáculo" % key)
-	if _index < 4:
+	if _crooked:
+		if _stats[_game.player.name]["pulo"] < 6:
+			bad.append("o kart torto quase não pulou")
+	elif _index < 4:
 		if laps < 16:
 			bad.append("nem todos completaram as voltas")
 		if tot["pulo"] < 14:
