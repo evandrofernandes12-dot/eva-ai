@@ -60,8 +60,11 @@ func _race_step(delta: float) -> void:
 	var path: TrackPath = kart.path
 	var speed_abs: float = absf(kart.speed)
 	var look: float = 12.0 + speed_abs * 0.55
-	var target_d: float = kart.path_dist + look
 	var max_lane: float = path.half_width - 2.5
+	if _ramp_near(60.0): # mira o meio da rampa, sem cortar a curva por fora do asfalto
+		max_lane = minf(max_lane, 3.0)
+		look *= 0.7
+	var target_d: float = kart.path_dist + look
 	var wanted: float = _drift_dir * 3.0 if _drifting else _wanted_lane() # no drift, por dentro da curva
 	var lane: float = clampf(wanted + _avoid, -max_lane, max_lane)
 	var target: Vector3 = path.point_at(target_d) + path.right_at(target_d) * lane
@@ -109,13 +112,19 @@ func _wanted_lane() -> float:
 	return own
 
 
+func _ramp_near(distance: float) -> bool:
+	for r in kart.path.ramps:
+		var gap: float = kart.path.signed_delta(kart.path_dist, r)
+		if gap > -TrackPath.RAMP_LENGTH and gap < distance:
+			return true
+	return false
+
+
 func _drift_step(delta: float, ang: float) -> void:
 	_drift_cd -= delta
 	var path: TrackPath = kart.path
 	var room: bool = absf(kart.lateral) < path.half_width - 1.0
-	for r in path.ramps: # chega na rampa sem estar de lado
-		var gap: float = path.signed_delta(kart.path_dist, r)
-		room = room and not (gap > -TrackPath.RAMP_LENGTH and gap < 32.0)
+	room = room and not _ramp_near(42.0) # chega na rampa sem estar de lado
 	if not _drifting:
 		if _drift_cd > 0.0 or kart.finished or kart.controls_locked or kart.airborne or not room:
 			return
