@@ -57,9 +57,7 @@ func _build_walls() -> void:
 		var b := Vector3(cos(a1), 0, sin(a1)) * (ARENA_RADIUS + 1.0)
 		var n: Vector3 = -a.normalized()
 		var st: SurfaceTool = sts[(i / 4) % sts.size()]
-		for v: Vector3 in [a, a + Vector3(0, wall_height, 0), b + Vector3(0, wall_height, 0), a, b + Vector3(0, wall_height, 0), b]:
-			st.set_normal(n)
-			st.add_vertex(v)
+		_quad(st, a, a + Vector3(0, wall_height, 0), b + Vector3(0, wall_height, 0), b, n)
 	for k in sts.size():
 		var mesh: ArrayMesh = sts[k].commit()
 		var mi := MeshInstance3D.new()

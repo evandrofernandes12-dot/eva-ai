@@ -127,7 +127,10 @@ func _build_ground() -> void:
 	var mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1200.0, 1200.0)
+	plane.subdivide_width = 23  # triângulos menores: profundidade mais precisa no celular
+	plane.subdivide_depth = 23
 	mesh.mesh = plane
+	mesh.position.y = -0.06     # abaixo do asfalto, senão os dois "brigam" e a pista some
 	mesh.material_override = ProcMesh.mat(ground_color, 1.0)
 	body.add_child(mesh)
 
@@ -148,9 +151,7 @@ func _ribbon_mesh(inner: float, outer: float, y: float) -> ArrayMesh:
 		var a1: Vector3 = a + ra * outer + up
 		var b0: Vector3 = b + rb * inner + up
 		var b1: Vector3 = b + rb * outer + up
-		for v: Vector3 in [a0, a1, b1, a0, b1, b0]:
-			st.set_normal(Vector3.UP)
-			st.add_vertex(v)
+		_quad(st, a0, a1, b1, b0, Vector3.UP)
 	return st.commit()
 
 
@@ -184,9 +185,7 @@ func _build_road() -> void:
 			var a1: Vector3 = a + ra * (road_half_width + 1.0) + up
 			var b0: Vector3 = b + rb * road_half_width + up
 			var b1: Vector3 = b + rb * (road_half_width + 1.0) + up
-			for v: Vector3 in [a0, a1, b1, a0, b1, b0]:
-				st.set_normal(Vector3.UP)
-				st.add_vertex(v)
+			_quad(st, a0, a1, b1, b0, Vector3.UP)
 	for pair: Array in [[red, Color(0.85, 0.15, 0.15)], [white, Color(0.95, 0.95, 0.95)]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (pair[0] as SurfaceTool).commit()
@@ -202,9 +201,7 @@ func _build_road() -> void:
 		var r0: Vector3 = path.right_at(d) * 0.22
 		var r1: Vector3 = path.right_at(d + 4.0) * 0.22
 		var up := Vector3(0, 0.06, 0)
-		for v: Vector3 in [p0 - r0 + up, p0 + r0 + up, p1 + r1 + up, p0 - r0 + up, p1 + r1 + up, p1 - r1 + up]:
-			dash.set_normal(Vector3.UP)
-			dash.add_vertex(v)
+		_quad(dash, p0 - r0 + up, p0 + r0 + up, p1 + r1 + up, p1 - r1 + up, Vector3.UP)
 		d += 11.0
 	var dm := MeshInstance3D.new()
 	dm.mesh = dash.commit()
@@ -240,9 +237,8 @@ func _build_walls() -> void:
 			n.y = 0.0
 			var a_top: Vector3 = a + Vector3(0, height, 0)
 			var b_top: Vector3 = b + Vector3(0, height, 0)
+			_quad(st, a, a_top, b_top, b, n)
 			for v: Vector3 in [a, a_top, b_top, a, b_top, b]:
-				st.set_normal(n)
-				st.add_vertex(v)
 				faces[part].append(v)
 	for k in sts.size():
 		var mesh: ArrayMesh = sts[k].commit()
@@ -261,7 +257,14 @@ func _build_walls() -> void:
 # ---------- rampas e faixas de turbo
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
-	for v: Vector3 in [a, b, c, a, c, d]:
+	_tri(st, a, b, c, n)
+	_tri(st, a, c, d, n)
+
+
+## Triângulo com a frente virada para `n` (senão a luz bate pelo lado de trás e ele fica escuro).
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+	var flip: bool = (b - a).cross(c - a).dot(n) > 0.0 # no Godot a frente é no sentido horário
+	for v: Vector3 in ([a, c, b] if flip else [a, b, c]):
 		st.set_normal(n)
 		st.add_vertex(v)
 
@@ -307,9 +310,7 @@ func _build_ramps() -> void:
 				Vector3(w, h * t1 + 0.07, -l * t1), Vector3(-w, h * t1 + 0.07, -l * t1), n)
 		_quad(dark, Vector3(-w, 0, -l), Vector3(w, 0, -l), Vector3(w, h + 0.07, -l), Vector3(-w, h + 0.07, -l), Vector3(0, 0, -1))
 		for sx: float in [-1.0, 1.0]:
-			for v: Vector3 in [Vector3(w * sx, 0, 0), Vector3(w * sx, 0, -l), Vector3(w * sx, h + 0.07, -l)]:
-				dark.set_normal(Vector3(sx, 0, 0))
-				dark.add_vertex(v)
+			_tri(dark, Vector3(w * sx, 0, 0), Vector3(w * sx, 0, -l), Vector3(w * sx, h + 0.07, -l), Vector3(sx, 0, 0))
 		_surface(body, light, _flat_mat(Color(0.98, 0.72, 0.15), 0.7))
 		_surface(body, dark, _flat_mat(Color(0.2, 0.22, 0.3), 0.8))
 
