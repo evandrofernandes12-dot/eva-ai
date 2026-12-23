@@ -35,6 +35,7 @@ var _info_box: VBoxContainer
 var _board_rows: Array[Label] = []
 var _touch_layout: bool = false
 var _board_t: float = 0.0
+var _waiting: bool = false
 
 
 func _ready() -> void:
@@ -55,6 +56,7 @@ func bind(g: GameManager) -> void:
 		var rb: Node = _pause_panel.find_child("Restart", true, false)
 		if rb != null:
 			(rb as Control).visible = false
+		(_pause_panel.find_child("Quit", true, false) as Button).text = "SAIR DA CORRIDA"
 	if battle != null:
 		battle.countdown_tick.connect(_on_countdown)
 		battle.balloon_popped.connect(_on_balloon_popped)
@@ -262,6 +264,7 @@ func _build_pause_menu() -> void:
 	restart.name = "Restart"
 	box.add_child(restart)
 	var quit: Button = UIStyle.button("MENU PRINCIPAL")
+	quit.name = "Quit"
 	quit.pressed.connect(_quit_to_menu)
 	box.add_child(quit)
 
@@ -370,7 +373,16 @@ func _update_board() -> void:
 
 # ===================================================================== eventos
 
+func show_waiting() -> void:
+	if _center_label.text == "":
+		_flash("Esperando os outros jogadores...", Color(0.7, 0.95, 1.0), 60.0)
+		_waiting = true
+
+
 func _on_countdown(value: int) -> void:
+	if _waiting:
+		_waiting = false
+		_msg_label.text = ""
 	_center_label.text = str(value) if value > 0 else "VAI!"
 	if value == 3:
 		_flash("Acelere quando aparecer o 1!", Color(0.7, 0.95, 1.0), 2.6)

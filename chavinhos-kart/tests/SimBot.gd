@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 		_finish("TEMPO ESGOTADO")
 		return
 	var g: GameManager = get_tree().current_scene as GameManager
-	if g == null:
+	if g == null or not g.loaded:
 		return
 	if g != _game:
 		_game = g

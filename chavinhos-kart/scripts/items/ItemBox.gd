@@ -21,6 +21,7 @@ func _ready() -> void:
 	for sx: float in [-0.65, 0.65]:
 		for sz: float in [-0.65, 0.65]:
 			ProcMesh.rbox(_visual, Vector3(0.18, 1.4, 0.18), Vector3(sx, 0, sz), Color(0.35, 0.35, 0.4), Vector3.ZERO, 0.5, 0.6)
+	ProcMesh.merge_meshes(_visual)
 	for i in 4:
 		var pivot := Node3D.new()
 		pivot.rotation.y = float(i) * PI / 2.0

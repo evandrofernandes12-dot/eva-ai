@@ -13,6 +13,8 @@ const FINISH_GRACE_TIME: float = 4.0 # tempo extra depois do jogador cruzar a ch
 ## Online: quando o primeiro kart chega, os outros têm este tempo para terminar.
 const ONLINE_CLOSE_TIME: float = 40.0
 
+const NOT_STARTED: float = -99.0
+
 signal closing_started(seconds: float)
 
 var online: bool = false
@@ -24,6 +26,10 @@ var karts: Array[KartController] = []
 var checkpoints: CheckpointSystem
 var path: TrackPath
 var race_time: float = 0.0
+## Relógio da largada: -3 a 0 na contagem e positivo na corrida. Online ele segue o servidor.
+var clock: float = NOT_STARTED
+var _shown: int = 4
+var _last_ms: int = 0
 var running: bool = false
 var is_over: bool = false
 var finished_order: Array[KartController] = []
@@ -41,15 +47,36 @@ func setup(ks: Array[KartController], cps: CheckpointSystem, laps: int, p: Track
 
 
 func start_countdown() -> void:
-	for v in [3, 2, 1]:
-		countdown_tick.emit(v)
-		await get_tree().create_timer(1.0).timeout
-	countdown_tick.emit(0)
-	_go()
+	clock = -3.0
+	_last_ms = Time.get_ticks_msec()
+
+
+## Online o relógio usa o tempo real: se o aparelho engasgar, a contagem pula em vez de atrasar.
+func _process(delta: float) -> void:
+	if clock == NOT_STARTED:
+		return
+	var now: int = Time.get_ticks_msec()
+	clock += float(now - _last_ms) / 1000.0 if online else delta
+	_last_ms = now
+	var value: int = clampi(ceili(-clock), 0, 3)
+	if value >= _shown:
+		return
+	_shown = value
+	countdown_tick.emit(value)
+	if value == 0:
+		_go()
+
+
+## Relógio do servidor. A mensagem sempre chega um pouco depois, então só adianta, nunca atrasa.
+func sync_clock(server: float) -> void:
+	if clock != NOT_STARTED and server > clock + 0.12:
+		clock = server
 
 
 func _go() -> void:
 	running = true
+	if online:
+		race_time = maxf(clock, 0.0)
 	for k in karts:
 		k.release_start()
 	race_started.emit()

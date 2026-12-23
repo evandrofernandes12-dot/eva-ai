@@ -17,6 +17,7 @@ var _start_pos: Dictionary = {}
 var _moved: Dictionary = {}
 var _item_t: float = 0.0
 var _podium_seen: bool = false
+var _quitting: bool = false
 
 
 func _ready() -> void:
@@ -58,7 +59,12 @@ func _physics_process(delta: float) -> void:
 		_report()
 		return
 	var g: GameManager = scene as GameManager
-	if g == null or g.player == null:
+	if _quitting:
+		if scene is MenuController:
+			say("no_menu")
+			get_tree().quit()
+		return
+	if g == null or not g.loaded or g.player == null:
 		return
 	if g != _game:
 		_game = g
@@ -68,6 +74,16 @@ func _physics_process(delta: float) -> void:
 		_moved.clear()
 		_start_pos.clear()
 		say("na_pista corrida=%d" % _races)
+		if mode == "parado": # aparelho fraco: engasga 2 s bem na contagem
+			g.lap_manager.countdown_tick.connect(func(v: int) -> void:
+				if v == 3:
+					OS.delay_msec(2000))
+		g.lap_manager.race_started.connect(func() -> void:
+			var ahead: float = 0.0
+			for k in g.karts:
+				if k.is_remote:
+					ahead = maxf(ahead, k._net_pos.distance_to(g.track.start_transforms[k.net_slot].origin))
+			say("largou frente=%.1f" % ahead))
 	if not g.lap_manager.running:
 		return
 	_race_t += delta
@@ -79,7 +95,8 @@ func _physics_process(delta: float) -> void:
 			_moved[k] = true
 	if mode == "sai" and _race_t > 6.0:
 		say("saindo")
-		get_tree().quit()
+		_quitting = true
+		g.hud.call("_quit_to_menu") # o botão do menu de pausa
 		return
 	if mode == "dirige":
 		_drive(g.player, delta)

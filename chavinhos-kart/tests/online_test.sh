@@ -27,7 +27,9 @@ check "8 karts no resultado" '[[ "$R" == *"karts=8"* ]]'
 check "nomes dos jogadores no resultado" '[[ "$R" == *:Ana* && "$R" == *:Bia* && "$R" == *:Fabi* ]]'
 check "os karts dos outros se mexem na tela da Ana" '[ "$(sed -E "s/.*mexeram=([0-9]+).*/\1/" <<<"$R")" -ge 7 ]'
 check "nenhum kart foge da pista" '[ "$(sed -E "s/.*lateral_max=([0-9]+).*/\1/" <<<"$R")" -le 16 ]'
-check "Caio saiu no meio" 'grep -q saindo "$LOG/Caio.log"'
+check "Caio saiu no meio pelo menu de pausa e voltou ao menu" 'grep -q no_menu "$LOG/Caio.log"'
+grep -h "largou frente" "$LOG"/*.log | sed "s/^/      /"
+check "aparelho lento larga junto com os outros" '[ "$(grep -m1 "largou frente" "$LOG/Bia.log" | sed -E "s/.*frente=([0-9]+).*/\1/")" -le 6 ]'
 check "segunda corrida começa sozinha" 'wait_for Ana "na_pista corrida=2" 60'
 check "Edu entra na segunda corrida" 'wait_for Edu "na_pista corrida=1" 10'
 kill -9 "$Ana" "$Bia" "$Edu" "$Fabi" "$Duda" 2>/dev/null; sleep 3

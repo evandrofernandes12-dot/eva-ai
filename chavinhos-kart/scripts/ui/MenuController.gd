@@ -56,7 +56,7 @@ func _ready() -> void:
 	ctl.pressed.connect(_toggle_controls)
 	row.add_child(ctl)
 	var quit: Button = UIStyle.button("SAIR", 24, Vector2(110, 54))
-	quit.pressed.connect(func() -> void: get_tree().quit())
+	quit.pressed.connect(_quit)
 	row.add_child(quit)
 
 	var ver: Label = UIStyle.label("v%s" % NetworkManager.GAME_VERSION, 16, Color(1, 1, 1, 0.85), 3)
@@ -93,6 +93,32 @@ func _go_mode(mode: int) -> void:
 
 func _open_options() -> void:
 	add_child(OptionsPanel.new())
+
+
+## No navegador o jogo não consegue fechar a aba (desligar só congelaria a tela): tenta e, se não der, explica.
+func _quit() -> void:
+	if not NetworkManager.is_web():
+		get_tree().quit()
+		return
+	JavaScriptBridge.eval("window.close()")
+	var screen := ColorRect.new()
+	screen.color = Color(0.12, 0.07, 0.03, 1.0)
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(screen)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.add_child(cc)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 24)
+	cc.add_child(col)
+	for line: Array in [["OBRIGADO POR JOGAR!", 56, UIStyle.YELLOW], ["Para sair, feche esta aba do navegador.", 28, Color.WHITE]]:
+		var l: Label = UIStyle.label(str(line[0]), int(line[1]), line[2] as Color, 8)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(l)
+	var back: Button = UIStyle.button("VOLTAR AO JOGO")
+	back.pressed.connect(screen.queue_free)
+	col.add_child(back)
+	back.grab_focus()
 
 
 func _build_controls_panel() -> void:

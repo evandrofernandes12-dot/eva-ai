@@ -25,6 +25,8 @@ var _band_timer: float = 0.0
 var _ready_peers: Dictionary = {}
 var _started: bool = false
 var _concluded: bool = false
+var loaded: bool = false # pista e karts prontos
+const WAIT_ALL: float = 20.0 # servidor: espera no máximo isto todos carregarem
 
 
 func _ready() -> void:
@@ -37,9 +39,17 @@ func _ready() -> void:
 	is_battle = Global.mode == Global.Mode.BATTLE or (online and bool(cfg.get("battle", false)))
 	total_laps = int(cfg.get("laps", Global.laps)) if online else Global.laps
 
+	if online:
+		multiplayer.peer_disconnected.connect(_on_peer_left)
+		NetworkManager.disconnected_from_host.connect(_on_server_lost)
+	Transition.hold = true
+	var began: int = Time.get_ticks_msec()
+	await _step(0.1)
 	_build_track(int(cfg.get("track", Global.track_index)))
+	print("CARGA pista %d ms" % (Time.get_ticks_msec() - began))
+	await _step(0.4)
 	var slots: Array[Dictionary] = _build_slots(cfg)
-	_spawn_karts(slots)
+	await _spawn_karts(slots)
 	_setup_mode()
 
 	if player != null:
@@ -47,13 +57,36 @@ func _ready() -> void:
 		add_child(hud)
 		hud.call("bind", self) # HUDController.bind(game)
 
-	if online:
-		multiplayer.peer_disconnected.connect(_on_peer_left)
-		NetworkManager.disconnected_from_host.connect(_on_server_lost)
+	loaded = true
+	print("CARGA total %d ms" % (Time.get_ticks_msec() - began))
 	_start_sequence()
 
 
+## Carrega em etapas: entre uma e outra a tela atualiza a barra (o servidor não tem tela).
+func _step(value: float) -> void:
+	if NetworkManager.dedicated:
+		return
+	Transition.progress(value)
+	await get_tree().process_frame
+
+
+## Espera o aparelho parar de engasgar (as primeiras imagens da pista são as mais pesadas).
+func _wait_smooth() -> void:
+	if NetworkManager.is_headless():
+		return
+	Transition.progress(1.0)
+	var began: int = Time.get_ticks_msec()
+	var last: int = began
+	var good: int = 0
+	while good < 8 and last - began < 6000:
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_msec()
+		good = good + 1 if now - last < 120 else 0
+		last = now
+
+
 func _exit_tree() -> void:
+	Transition.hold = false
 	if NetworkManager.race == self:
 		NetworkManager.race = null
 
@@ -128,6 +161,7 @@ func _spawn_karts(slots: Array[Dictionary]) -> void:
 			if ai != null:
 				ai.set("battle_mode", true)
 		karts.append(kart)
+		await _step(0.4 + 0.55 * float(i + 1) / float(slots.size()))
 	for k in karts:
 		k.refresh_path_position()
 
@@ -163,23 +197,26 @@ func _setup_mode() -> void:
 # ===================================================================== largada
 
 func _start_sequence() -> void:
-	await get_tree().create_timer(1.2).timeout
+	await _wait_smooth()
+	Transition.hold = false
+	await get_tree().create_timer(0.8).timeout
 	if not online:
 		_begin()
 		return
 	if is_host:
 		# espera todos carregarem a pista (celular fraco demora), com limite
-		var waited: float = 0.0
-		while waited < 12.0 and not _all_ready():
+		var since: int = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - since < int(WAIT_ALL * 1000.0) and not _all_ready():
 			await get_tree().process_frame
-			waited += get_process_delta_time()
 		_begin()
 		for id in _ready_peers:
 			NetworkManager.race_send_go(int(id))
 	else:
 		# repete até a largada: o servidor pode ainda estar carregando a pista dele
+		if hud != null:
+			hud.call("show_waiting")
 		var tries: int = 0
-		while not _started and tries < 20:
+		while not _started and tries < 30:
 			NetworkManager.race_send_ready()
 			tries += 1
 			await get_tree().create_timer(1.0).timeout
@@ -198,7 +235,7 @@ func begin_race() -> void:
 
 
 func _begin() -> void:
-	if _started:
+	if _started or not loaded:
 		return
 	_started = true
 	if battle != null:
@@ -215,6 +252,8 @@ func _on_countdown_tick(value: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not loaded:
+		return
 	if is_battle or player == null and not online:
 		return
 	if online and is_host:
@@ -339,19 +378,25 @@ func _step_broadcast(delta: float) -> void:
 	if _cast_t < KartController.NET_INTERVAL or _concluded:
 		return
 	_cast_t = fmod(_cast_t, KartController.NET_INTERVAL)
-	var pack := PackedFloat32Array()
+	# o 1º número é o relógio da largada/corrida, para todos largarem no mesmo instante
+	var pack := PackedFloat32Array([lap_manager.clock if lap_manager != null else LapManager.NOT_STARTED])
 	for k in karts:
 		if not k.is_remote:
 			pack.append_array(k.net_payload())
 		elif _fresh.has(k.net_slot):
 			pack.append_array(_fresh[k.net_slot] as PackedFloat32Array)
 	_fresh.clear()
-	if not pack.is_empty():
+	if pack.size() > 0:
 		NetworkManager.race_broadcast_states(pack)
 
 
 func on_states(data: PackedFloat32Array) -> void:
-	var at: int = 0
+	if not loaded or data.is_empty():
+		return
+	if lap_manager != null and data[0] > LapManager.NOT_STARTED:
+		_begin()
+		lap_manager.sync_clock(data[0])
+	var at: int = 1
 	while at + KartController.NET_FLOATS <= data.size():
 		var k: KartController = kart_by_slot(int(data[at]))
 		if k != null:

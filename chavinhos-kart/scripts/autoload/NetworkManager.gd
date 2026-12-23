@@ -14,7 +14,7 @@ signal rooms_updated
 signal connecting_status(message: String)
 
 ## Mude a cada alteração que afete a rede. Cliente e servidor precisam ter a mesma versão.
-const GAME_VERSION: String = "2.3"
+const GAME_VERSION: String = "2.4"
 ## Endereço do servidor oficial (Render). Troque pelo endereço real depois de criar o serviço.
 const DEFAULT_SERVER_URL: String = "wss://chavinhos-kart.onrender.com"
 const PORT: int = 47320

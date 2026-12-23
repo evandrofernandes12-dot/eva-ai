@@ -5,6 +5,10 @@ var _rect: ColorRect
 var _busy: bool = false
 var _queued: String = ""
 var _rotate_hint: Control
+## Enquanto true, a tela de carregamento continua na frente (a corrida libera quando estiver pronta).
+var hold: bool = false
+var _loading: Control
+var _bar: ProgressBar
 
 
 func _ready() -> void:
@@ -15,7 +19,32 @@ func _ready() -> void:
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rect)
+	_build_loading()
 	_build_rotate_hint()
+
+
+func _build_loading() -> void:
+	_loading = CenterContainer.new()
+	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading.visible = false
+	add_child(_loading)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 18)
+	_loading.add_child(col)
+	var l: Label = UIStyle.label("PREPARANDO A CORRIDA...", 48, UIStyle.YELLOW, 10)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(l)
+	_bar = ProgressBar.new()
+	_bar.custom_minimum_size = Vector2(560, 26)
+	_bar.show_percentage = false
+	_bar.max_value = 1.0
+	_bar.step = 0.01
+	col.add_child(_bar)
+
+
+func progress(value: float) -> void:
+	_bar.value = value
 
 
 ## Em celular de pé o jogo fica apertado: pede para girar o aparelho.
@@ -49,9 +78,19 @@ func go(scene_path: String) -> void:
 	var tw: Tween = create_tween()
 	tw.tween_property(_rect, "color:a", 1.0, 0.2)
 	await tw.finished
+	if scene_path == Global.SCENE_RACE:
+		_bar.value = 0.05
+		_loading.visible = true
+		# dois quadros: garante que o aviso apareça antes do trabalho pesado
+		await get_tree().process_frame
+		await get_tree().process_frame
+	hold = false
 	get_tree().change_scene_to_file(scene_path)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	while hold and _queued == "":
+		await get_tree().process_frame
+	_loading.visible = false
 	var tw2: Tween = create_tween()
 	tw2.tween_property(_rect, "color:a", 0.0, 0.25)
 	await tw2.finished
