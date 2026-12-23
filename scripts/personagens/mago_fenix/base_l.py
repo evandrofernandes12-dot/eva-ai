@@ -1,0 +1,8 @@
+import bpy; from mathutils import Vector as V
+def palco(w,h,s):
+    sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.view_settings.view_transform='Standard'; sc.cycles.samples=s; sc.cycles.use_denoising=True; sc.render.resolution_x=w; sc.render.resolution_y=h; sc.render.resolution_percentage=100; sc.render.use_persistent_data=True; sc.cycles.max_bounces=4; sc.cycles.transparent_max_bounces=16; sc.cycles.use_adaptive_sampling=True
+    wd=bpy.data.worlds.new('w'); sc.world=wd; wd.use_nodes=True; b=wd.node_tree.nodes['Background']; b.inputs[0].default_value=(.055,.06,.075,1); nt=wd.node_tree; b2=nt.nodes.new('ShaderNodeBackground'); b2.inputs[0].default_value=(.006,.007,.009,1); mx=nt.nodes.new('ShaderNodeMixShader'); lp=nt.nodes.new('ShaderNodeLightPath'); nt.links.new(lp.outputs[0],mx.inputs[0]); nt.links.new(b.outputs[0],mx.inputs[1]); nt.links.new(b2.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],nt.nodes['World Output'].inputs[0])
+    def L(p,e,t,c,al=(0,0,1)):
+        l=bpy.data.lights.new('l','AREA'); l.energy=e; l.size=t; l.color=c; o=bpy.data.objects.new('l',l); o.location=p; o.rotation_euler=(V(al)-V(p)).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o)
+    L((-2.5,-3.5,3.4),260,1.6,(1,.95,.88)); L((3,-2.4,1.6),90,2.5,(.7,.8,1)); L((2.5,3.5,2.8),420,1.5,(.5,.68,1)); L((-2.8,3,2.4),300,1.5,(.6,.75,1))
+    me=bpy.data.meshes.new('chao'); me.from_pydata([(-30,-30,0),(30,-30,0),(30,30,0),(-30,30,0)],[],[(0,1,2,3)]); o=bpy.data.objects.new('chao',me); sc.collection.objects.link(o); m=bpy.data.materials.new('chao'); m.use_nodes=True; p=m.node_tree.nodes['Principled BSDF']; p.inputs['Base Color'].default_value=(.03,.032,.038,1); p.inputs['Roughness'].default_value=.55; me.materials.append(m); return sc

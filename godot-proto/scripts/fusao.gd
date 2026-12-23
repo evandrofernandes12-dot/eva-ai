@@ -22,6 +22,8 @@ var _t := 0.0
 var _modelo: Node3D
 var _asas: Array = []
 var _pecas: Array = []
+var _cajado: Node = null       # cajado_ik.gd do mago (modelo do Blender)
+var _pos_ponta := {}           # Marker3D da ponta do cajado da classe -> posição de antes
 var _mats := {}                # MeshInstance3D -> material_override de antes
 var _aura: Array = []
 var _vis := {}                 # Node3D -> visible de antes (armadura de malha esconde o corpo e as armas da classe)
@@ -39,7 +41,10 @@ var _sup := {}                 # MeshInstance3D -> materiais de superfície de a
 
 ## Personagem completo feito no Blender (scripts/personagens/lobo_negro/ na raiz do repositório): mesmo esqueleto dos
 ## heróis, então entra no Skeleton3D dele e usa as mesmas animações. Partes: Lobo_Corpo, Lobo_Pelo, Lobo_Olhos e Arco_Lobo.
-const MODELOS := {"arqueiro": "res://models/fusao/lobo_negro.glb"}   # classe sem modelo aqui: armadura_completa.gd
+## Mago (scripts/personagens/mago_fenix/): Mago_Corpo, Mago_Penas, Asa_l/Asa_r (forma "bater") e Cajado_Fenix.
+const CAJADO_IK := preload("res://scripts/cajado_ik.gd")
+const FOGO_CAJADO := Vector3(0, 0.8, 0)   # chama dentro do cajado, a partir do punho
+const MODELOS := {"arqueiro": "res://models/fusao/lobo_negro.glb", "mago": "res://models/fusao/mago_fenix.glb"}   # classe sem modelo aqui: armadura_completa.gd
 
 ## Cor da luz da fusão por classe.
 const AURA := {"lanceiro": Color(0.75, 0.85, 1.0), "arqueiro": Color(0.72, 0.76, 1.0), "guerreiro": Color(1.0, 0.82, 0.35), "mago": Color(1.0, 0.45, 0.1)}
@@ -290,6 +295,12 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 	for n in cena.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var destino: Node3D = sk
+		if String(mi.name).begins_with("Asa_"):   # asa: presa nas costas, bate pela forma da malha
+			_por_asa(sk, mi)
+			continue
+		if String(mi.name).begins_with("Cajado"):
+			_por_cajado(sk, mi)
+			continue
 		if mi.skin == null:   # arco: entra no lugar do arco da classe
 			if ik == null or ik.arco == null:
 				continue
@@ -310,7 +321,60 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 	if ik != null:
 		ik.punhos = true
 
+func _por_asa(sk: Skeleton3D, mi: MeshInstance3D) -> void:
+	var io := sk.find_bone("spine_03")
+	if io < 0:
+		return
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "spine_03"
+	sk.add_child(ba)
+	var t := mi.transform
+	mi.owner = null
+	mi.get_parent().remove_child(mi)
+	ba.add_child(mi)
+	mi.transform = sk.get_bone_global_rest(io).affine_inverse() * t
+	_asas.append(mi)
+	_pecas.append(ba)
+
+## Cajado da fênix na mão direita (cajado_ik.gd); a magia sai do fogo dele.
+func _por_cajado(sk: Skeleton3D, mi: MeshInstance3D) -> void:
+	var ik := CAJADO_IK.new()
+	ik.name = "CajadoIK"
+	for mk in sk.find_children("Ponta", "Marker3D", true, false) + sk.find_children("MuzzlePoint", "Marker3D", true, false):
+		var p: Node = mk
+		while p != null and p != sk and not p is BoneAttachment3D:
+			p = p.get_parent()
+		if p is BoneAttachment3D and (p as BoneAttachment3D).bone_name == "hand_r":   # só os da mão direita
+			ik.segue.append(mk)
+			_pos_ponta[mk] = (mk as Node3D).position
+	ik.ap = Fit.find_node_of(_modelo, "AnimationPlayer") as AnimationPlayer
+	if ik.ap != null:
+		var an: Dictionary = Heroi.ANIMS[j.classe]
+		ik.anim_golpe = Fit.find_anim(ik.ap, [an["atk"]])
+		ik.anim_defesa = Fit.find_anim(ik.ap, [an["def"]])
+	sk.add_child(ik)
+	var piv := Node3D.new()
+	piv.top_level = true
+	ik.add_child(piv)
+	mi.owner = null
+	mi.get_parent().remove_child(mi)
+	piv.add_child(mi)
+	mi.transform = Transform3D.IDENTITY
+	ik.topo = Marker3D.new()
+	ik.topo.position = FOGO_CAJADO
+	piv.add_child(ik.topo)
+	ik.cajado = piv
+	_cajado = ik
+	_pecas.append(ik)
+
 func _desvestir() -> void:
+	if _cajado != null and is_instance_valid(_cajado):
+		_cajado.segue.clear()   # ainda roda até o fim do quadro: não pode mexer mais nos marcadores
+	for mk in _pos_ponta:
+		if is_instance_valid(mk):
+			(mk as Node3D).position = _pos_ponta[mk]
+	_pos_ponta.clear()
+	_cajado = null
 	if _modelo != null and is_instance_valid(_modelo):
 		var sk := Fit.find_node_of(_modelo, "Skeleton3D") as Skeleton3D
 		var ik := sk.get_node_or_null("ArcoIK") if sk != null else null
@@ -353,6 +417,12 @@ func _process(delta: float) -> void:
 		j.pet.set_process(false)
 	for a in _asas:   # as asas batem devagar
 		if is_instance_valid(a):
+			if a is MeshInstance3D and (a as MeshInstance3D).get_blend_shape_count() > 0:   # asas de penas do Blender
+				var b := 0.30 * sin(_t * 2.4)
+				if _cajado != null and is_instance_valid(_cajado):
+					b = lerpf(b, 0.95, _cajado.golpe) - 0.7 * _cajado.ergue
+				(a as MeshInstance3D).set_blend_shape_value(0, b)
+				continue
 			var s: float = a.get_meta("lado", 1.0)
 			(a as Node3D).rotation.y = (-0.35 + 0.22 * sin(_t * 2.4)) * s
 	if j.player.hp <= 0:

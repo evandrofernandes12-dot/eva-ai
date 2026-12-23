@@ -15,6 +15,7 @@ Não substitui o jogo da web; é só uma amostra.
 - **Combate v11**: arqueiro dispara flechas de verdade; lanceiro dá estocadas que avançam e atravessam inimigos em linha; botões **DEFESA** (recebe 1/4 do dano, anda devagar; atacar baixa a guarda; tecla Q) e **CORRER** (1,7× mais rápido; Shift) para todas as classes.
 - **Pinça**: dois dedos na tela aproximam/afastam a câmera (bem de perto para ver o personagem); roda do mouse no computador.
 - **Interiores**: perto de Casas, Forja e Salão do Rei aparece **ENTRAR** (e **SAIR** lá dentro). No Salão fale com o **Rei** para pegar as 8 missões do reino (`REI_QUESTS` em `scripts/main.gd`; salas em `scripts/interior.gd`). Os inimigos congelam enquanto você está dentro.
+- **v107**: mago fundido com a fênix é um personagem novo feito no Blender (`scripts/personagens/mago_fenix/`): elmo com asinhas, fênix no peito, saia em camadas, asas de penas de fogo que batem e abrem no golpe, e o cajado da fênix na mão fechada. Ele levanta o cajado e joga a magia para a frente (`scripts/cajado_ik.gd`); na defesa, cruza o cajado no peito.
 - **v106**: Fusão do arqueiro com o lobo: personagem Arqueiro Lobo Negro novo, feito inteiro no Blender (cabeça de lobo, manto e capa de pelo em mechas, armadura de placas, correias, aljava com flechas e arco com corda que estica), no mesmo esqueleto e com as mesmas animações dos heróis; as mãos fecham no arco
 - **v105**: área de desenvolvedor (MENU > DEV) pede senha (vale até fechar o jogo).
 - **v104**: fusão: sem cabeças de lobo e urso nos ombros do arqueiro e do lanceiro.

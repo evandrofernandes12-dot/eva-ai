@@ -1,0 +1,9 @@
+# Mago Fênix Flamejante (Blender, módulo `bpy`)
+
+Mesmo esqueleto e mesmas animações dos heróis. Ordem: `pena_tex.py` (textura das penas) → `assa.py` (monta
+`base → modelo → corpo → fenix → mat`, assa as texturas e grava `fenix.blend`) → `anim.py` (Parado, Andar, Correr, Magia,
+Dano e Morte; grava `fenix_anim.blend` e `anim.json`) → `jogo.py` (GLB do jogo em `godot-proto/models/fusao/mago_fenix.glb`).
+`ver.py` e `quadro.py` tiram fotos de conferência.
+
+No jogo: `Mago_Corpo` e `Mago_Penas` têm pele; `Asa_l`/`Asa_r` ficam no osso `spine_03` e batem pela forma `bater`
+(-1 aberta para trás, 1 para a frente); `Cajado_Fenix` tem o punho na origem e é segurado por `scripts/cajado_ik.gd`.
