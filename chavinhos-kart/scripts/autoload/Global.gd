@@ -6,6 +6,7 @@ signal racer_selected(stats: RacerStats)
 enum Mode { QUICK, CUP, BATTLE, CHALLENGE, ONLINE }
 
 const RACER_IDS: Array[String] = [
+	"brunhild", "rexton", # elenco Fenda do Tempo
 	"chaves", "chiquinha", "quico", "nhonho", "popis", "madruga",
 	"jaiminho", "florinda", "girafales", "barriga", "bruxa",
 ]

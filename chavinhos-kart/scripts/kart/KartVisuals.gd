@@ -200,6 +200,8 @@ func _build_kart(style: String, c1: Color, c2: Color) -> Vector3:
 		"teacup": return _style_teacup(c1, c2)
 		"vintage": return _style_vintage(c1, c2)
 		"broom": return _style_broom(c1, c2)
+		"longship": return FendaCast.longship(self, c1, c2)
+		"rocket": return FendaCast.rocket(self, c1, c2)
 	return _style_barrel(c1, c2)
 
 
@@ -544,6 +546,13 @@ func _rig(style: String, seat: Vector3) -> Dictionary:
 			r["anchor"] = Vector3(0, 0.78, -0.65)
 			r["feet"] = Vector3(0, 0.5, -0.2) # pés para FORA da vassoura, nos apoios
 			r["feet_x"] = 0.34
+		"longship":
+			r["anchor"] = Vector3(0, 0.75, -0.75)
+			r["feet"] = Vector3(0, 0.58, -0.4)
+		"rocket":
+			r["anchor"] = Vector3(0, 1.15, -0.75)
+			r["grip"] = seat + Vector3(0, 0.4, -0.66)
+			r["feet"] = Vector3(0, 0.6, -0.4)
 	return r
 
 
@@ -581,7 +590,7 @@ func _build_controls(rig: Dictionary, id: String) -> void:
 
 
 ## Cilindro de pontas arredondadas (cápsula) ligando os pontos a e b. Usado em braços, pernas e colunas.
-func _limb(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color) -> MeshInstance3D:
+static func _limb(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color) -> MeshInstance3D:
 	var dvec: Vector3 = b - a
 	var length: float = dvec.length()
 	if length < 0.001:
@@ -621,7 +630,12 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 	var hd := Node3D.new()
 	hd.position = Vector3(0, -0.6, 0) # permite usar as mesmas coordenadas do piloto
 	_head.add_child(hd)
-	if id in ["chaves", "chiquinha", "quico", "nhonho", "popis"]:
+	if id == "rexton":
+		FendaCast.rexton(self, d, hd, rig)
+		_build_stars()
+		_stars.position.y = 0.95 # por cima do capacete
+		return
+	if id in ["brunhild", "chaves", "chiquinha", "quico", "nhonho", "popis"]:
 		_head.scale = Vector3.ONE * 1.25 # cabeçona de desenho animado
 	var shirt: Color = Color(0.9, 0.9, 0.9)
 	var hair: Color = Color(0.25, 0.15, 0.1)
@@ -637,8 +651,11 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 		"girafales": shirt = Color(0.28, 0.18, 0.12)
 		"barriga": shirt = Color(0.45, 0.28, 0.14)
 		"bruxa": shirt = Color(0.2, 0.32, 0.58)
+		"brunhild": shirt = Color(0.16, 0.36, 0.5)
 	if id in ["jaiminho", "girafales", "bruxa"]:
 		hair = Color(0.7, 0.7, 0.72)
+	if id == "brunhild":
+		hair = Color(0.96, 0.72, 0.28)
 	if id in ["nhonho", "barriga"]:
 		hair = Color(0.08, 0.06, 0.05)
 	var big: float = 1.15 if (id == "nhonho" or id == "barriga") else 1.0
@@ -661,6 +678,8 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 	_build_stars()
 	# acessórios por personagem
 	match id:
+		"brunhild":
+			FendaCast.brunhild(d, hd)
 		"chaves":
 			var green: Color = Color(0.36, 0.62, 0.26)
 			var plaid: Color = Color(0.2, 0.42, 0.16)
@@ -754,6 +773,10 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 	var skirt: Color = Color(0, 0, 0, 0)
 	var bare_forearm: bool = false
 	match id:
+		"brunhild":
+			pants = Color(0.3, 0.22, 0.18)
+			shin = Color(0.88, 0.85, 0.78) # botas de pele
+			shoe = Color(0.35, 0.2, 0.1)
 		"chaves":
 			pants = Color(0.5, 0.33, 0.2)
 			shin = pants
@@ -813,11 +836,17 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 		var shoulder := Vector3(side * 0.31 * big, 0.48, -0.02)
 		var hand := Vector3(grip.x + side * gw, grip.y, grip.z + 0.03)
 		var elbow: Vector3 = shoulder.lerp(hand, 0.5) + Vector3(side * 0.09, -0.1, 0.04)
+		var robot: bool = id == "brunhild" and side > 0.0 # braço direito de metal
+		var upper: Color = FendaCast.STEEL if robot else shirt
+		var fore: Color = SKIN if bare_forearm else upper
 		var parts: Array[Node3D] = [
-			_limb(d, shoulder, elbow, 0.07 * big, shirt),
-			_limb(d, elbow, hand, 0.06 * big, SKIN if bare_forearm else shirt),
-			ProcMesh.sphere(d, 0.075, hand, SKIN),
+			_limb(d, shoulder, elbow, 0.07 * big, upper),
+			_limb(d, elbow, hand, 0.06 * big, fore),
+			ProcMesh.sphere(d, 0.075, hand, Color(0.35, 0.38, 0.44) if robot else SKIN),
 		]
+		if robot:
+			for joint: Vector3 in [shoulder, elbow]:
+				parts.append(ProcMesh.sphere(d, 0.1, joint, FendaCast.NEON, Vector3.ONE, 0.2, 1.5))
 		if side > 0.0:
 			for p in parts:
 				if p != null:
@@ -827,6 +856,8 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 	_cheer.position = Vector3(0.31 * big, 0.48, -0.02)
 	_cheer.visible = false
 	d.add_child(_cheer)
+	if id == "brunhild":
+		shirt = FendaCast.STEEL
 	_limb(_cheer, Vector3.ZERO, Vector3(0.14, 0.28, 0.0), 0.07 * big, shirt)
 	_limb(_cheer, Vector3(0.14, 0.28, 0.0), Vector3(0.1, 0.58, -0.02), 0.06 * big, SKIN if bare_forearm else shirt)
 	ProcMesh.sphere(_cheer, 0.085, Vector3(0.1, 0.62, -0.02), SKIN)

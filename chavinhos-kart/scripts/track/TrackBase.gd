@@ -17,6 +17,10 @@ var item_box_dists: Array[float] = [0.08, 0.28, 0.5, 0.72, 0.9]
 var ground_color: Color = Color(0.55, 0.4, 0.26)
 var road_color: Color = Color(0.3, 0.3, 0.34)
 var wall_colors: Array[Color] = [Color(0.88, 0.72, 0.5), Color(0.78, 0.5, 0.35)]
+var curb_colors: Array[Color] = [Color(0.85, 0.15, 0.15), Color(0.95, 0.95, 0.95)]
+var curb_glow: float = 0.0
+var line_color: Color = Color(0.95, 0.9, 0.6)
+var gate_color: Color = Color(0.75, 0.2, 0.2)
 var sky_top: Color = Color(0.25, 0.45, 0.8)
 var sky_horizon: Color = Color(0.95, 0.7, 0.45)
 var sun_color: Color = Color(1.0, 0.88, 0.7)
@@ -156,8 +160,8 @@ func _ribbon_mesh(inner: float, outer: float, y: float) -> ArrayMesh:
 	return st.commit()
 
 
-func _flat_mat(color: Color, rough: float = 0.95) -> StandardMaterial3D:
-	var m: StandardMaterial3D = ProcMesh.mat(color, rough).duplicate() as StandardMaterial3D
+func _flat_mat(color: Color, rough: float = 0.95, glow: float = 0.0) -> StandardMaterial3D:
+	var m: StandardMaterial3D = ProcMesh.mat(color, rough, 0.0, glow).duplicate() as StandardMaterial3D
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
@@ -187,10 +191,10 @@ func _build_road() -> void:
 			var b0: Vector3 = b + rb * road_half_width + up
 			var b1: Vector3 = b + rb * (road_half_width + 1.0) + up
 			_quad(st, a0, a1, b1, b0, Vector3.UP)
-	for pair: Array in [[red, Color(0.85, 0.15, 0.15)], [white, Color(0.95, 0.95, 0.95)]]:
+	for pair: Array in [[red, curb_colors[0]], [white, curb_colors[1]]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (pair[0] as SurfaceTool).commit()
-		mi.material_override = _flat_mat(pair[1] as Color, 0.8)
+		mi.material_override = _flat_mat(pair[1] as Color, 0.8, curb_glow)
 		add_child(mi)
 	# linha central tracejada
 	var dash := SurfaceTool.new()
@@ -206,7 +210,7 @@ func _build_road() -> void:
 		d += 11.0
 	var dm := MeshInstance3D.new()
 	dm.mesh = dash.commit()
-	dm.material_override = _flat_mat(Color(0.95, 0.9, 0.6), 0.8)
+	dm.material_override = _flat_mat(line_color, 0.8, curb_glow)
 	add_child(dm)
 
 
@@ -376,7 +380,7 @@ func _build_start_line() -> void:
 				Color(0.95, 0.95, 0.95) if white else Color(0.08, 0.08, 0.08), Vector3.ZERO, 0.8)
 	# pórtico
 	for sx: float in [-1.0, 1.0]:
-		ProcMesh.box(root, Vector3(0.6, 7.0, 0.6), Vector3(sx * (road_half_width + 1.5), 3.5, 0), Color(0.75, 0.2, 0.2))
+		ProcMesh.box(root, Vector3(0.6, 7.0, 0.6), Vector3(sx * (road_half_width + 1.5), 3.5, 0), gate_color)
 	ProcMesh.box(root, Vector3((road_half_width + 1.5) * 2.0 + 0.6, 1.4, 0.5), Vector3(0, 7.0, 0), Color(0.15, 0.15, 0.2))
 	var banner := Label3D.new()
 	banner.text = "LARGADA / CHEGADA"

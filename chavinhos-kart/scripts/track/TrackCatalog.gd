@@ -25,6 +25,11 @@ const TRACKS: Array[Dictionary] = [
 		"desc": "Pilhas de pneus, carros amassados e um guindaste. Terra solta fora da pista.",
 		"scene": "res://scenes/tracks/TrackFerroVelho.tscn",
 	},
+	{
+		"id": "fiorde", "name": "Fiorde de Neon",
+		"desc": "Fenda do Tempo: aldeia viking na neve, runas acesas, barcos voadores e um T-Rex congelado.",
+		"scene": "res://scenes/tracks/TrackFiorde.tscn",
+	},
 ]
 
 
