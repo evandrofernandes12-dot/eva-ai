@@ -1,6 +1,6 @@
 extends Node
 ## Corrida simulada só com bots, 4x mais rápida: confere física e IA sem ninguém olhar. Uso:
-##   godot --headless --path . -- --simbot pista=0      (0..3 pistas, 4 = Batalha de Balões)
+##   godot --headless --path . -- --simbot pista=0      (número no catálogo; depois da última = Batalha de Balões)
 
 const SPEED: int = 4
 var _index: int = 0
@@ -23,7 +23,7 @@ func _ready() -> void:
 	Engine.max_physics_steps_per_frame = 64
 	process_physics_priority = 100
 	await get_tree().create_timer(1.0).timeout
-	if _index >= 4:
+	if _index >= TrackCatalog.count():
 		Global.start_battle()
 	else:
 		Global.start_quick(_index, 2)
@@ -130,14 +130,14 @@ func _finish(problem: String) -> void:
 			bad.append("%s passou do muro" % key)
 	if tot["caiu"] > 0:
 		bad.append("kart caiu do mapa")
-	if _index >= 4:
+	if _index >= TrackCatalog.count():
 		for key in _stats:
 			if _stats[key]["alt"] > 1.0:
 				bad.append("%s subiu em um obstáculo" % key)
 	if _crooked:
 		if _stats[_game.player.name]["pulo"] < 6:
 			bad.append("o kart torto quase não pulou")
-	elif _index < 4:
+	elif _index < TrackCatalog.count():
 		if laps < 16:
 			bad.append("nem todos completaram as voltas")
 		if tot["pulo"] < 14:
