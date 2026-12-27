@@ -40,7 +40,7 @@ func _make_centerline() -> PackedVector3Array:
 	var n: int = 240
 	for i in n:
 		var t: float = TAU * float(i) / float(n)
-		var r: float = 124.0 + 36.0 * cos(2.0 * t + 1.2) + 14.0 * sin(3.0 * t)
+		var r: float = 120.0 + 18.0 * cos(2.0 * t + 0.3) + 16.0 * sin(4.0 * t + 1.0)
 		pts.append(Vector3(r * cos(t), 0.0, r * sin(t)))
 	return pts
 
