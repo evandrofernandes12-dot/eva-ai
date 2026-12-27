@@ -59,6 +59,7 @@ func _ready() -> void:
 	_build_start_line()
 	_build_scenery()
 	_merge_scenery()
+	PhotoCam.attach(self)
 
 
 ## Cenário estático vira poucas malhas (o navegador aguenta bem menos objetos que o PC).

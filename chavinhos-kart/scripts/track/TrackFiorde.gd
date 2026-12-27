@@ -18,7 +18,7 @@ func _init_theme() -> void:
 	track_title = "FIORDE DE NEON"
 	offroad_factor = 0.55
 	ground_color = Color(0.72, 0.8, 0.92)
-	road_color = Color(0.2, 0.24, 0.38)
+	road_color = Color(0.17, 0.19, 0.28)
 	wall_colors = [Color(0.82, 0.9, 1.0), Color(0.5, 0.68, 0.88)]
 	curb_colors = [CYAN, Color(0.95, 0.97, 1.0)]
 	curb_glow = 0.7
@@ -28,9 +28,9 @@ func _init_theme() -> void:
 	sky_top = Color(0.03, 0.04, 0.16)
 	sky_horizon = Color(0.2, 0.36, 0.58)
 	sun_color = Color(0.72, 0.84, 1.0)
-	sun_energy = 0.9
+	sun_energy = 0.65
 	ambient_color = Color(0.56, 0.62, 0.86)
-	ambient_energy = 0.75
+	ambient_energy = 0.6
 	dust_color = Color(0.95, 0.97, 1.0, 0.8)
 	fog_density = 0.0014
 
