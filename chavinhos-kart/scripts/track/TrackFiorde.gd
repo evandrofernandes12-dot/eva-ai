@@ -29,7 +29,9 @@ func _init_theme() -> void:
 	sky_horizon = Color(0.2, 0.36, 0.58)
 	sun_color = Color(0.72, 0.84, 1.0)
 	sun_energy = 0.9
-	ambient_energy = 1.5
+	ambient_color = Color(0.56, 0.62, 0.86)
+	ambient_energy = 0.75
+	dust_color = Color(0.95, 0.97, 1.0, 0.8)
 	fog_density = 0.0014
 
 
@@ -134,8 +136,13 @@ func _build_sky(root: Node3D, rng: RandomNumberGenerator) -> void:
 					var ang: float = start + t * 2.3
 					var r: float = 430.0 + sin(t * 17.0 + float(c)) * 26.0
 					p.append(Vector3(cos(ang) * r, y0 + sin(t * 9.0 + float(c) * 2.0) * 14.0, sin(ang) * r))
-				var up := Vector3(0, 26.0, 0)
-				_quad(st, p[0], p[1], p[1] + up, p[0] + up, Vector3.BACK)
+				# as pontas da cortina afinam até sumir
+				var h0: float = sqrt(sin(PI * float(i) / 40.0))
+				var h1: float = sqrt(maxf(sin(PI * float(i + 1) / 40.0), 0.0))
+				var drop: float = 26.0 * float(band)
+				p[0].y += drop * (h0 - 1.0)
+				p[1].y += drop * (h1 - 1.0)
+				_quad(st, p[0], p[1], p[1] + Vector3(0, 26.0 * h1, 0), p[0] + Vector3(0, 26.0 * h0, 0), Vector3.BACK)
 			_surface(root, st, _sky_mat(Color(col.r, col.g, col.b, [0.42, 0.28, 0.16, 0.07][band])))
 	# montanhas nevadas em volta
 	for i in 18:

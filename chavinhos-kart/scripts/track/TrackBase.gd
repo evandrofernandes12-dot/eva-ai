@@ -18,6 +18,8 @@ var ground_color: Color = Color(0.55, 0.4, 0.26)
 var road_color: Color = Color(0.3, 0.3, 0.34)
 var wall_colors: Array[Color] = [Color(0.88, 0.72, 0.5), Color(0.78, 0.5, 0.35)]
 var curb_colors: Array[Color] = [Color(0.85, 0.15, 0.15), Color(0.95, 0.95, 0.95)]
+var ambient_color: Color = Color(0, 0, 0, 0) # com alfa > 0, clareia as sombras com esta cor (pistas noturnas)
+var dust_color: Color = Color(0.6, 0.46, 0.3, 0.8) # poeira fora da pista
 var curb_glow: float = 0.0
 var line_color: Color = Color(0.95, 0.9, 0.6)
 var gate_color: Color = Color(0.75, 0.2, 0.2)
@@ -36,6 +38,7 @@ var solid_scenery: bool = false     # o cenário tem obstáculos com colisão (a
 
 func _ready() -> void:
 	_init_theme()
+	KartVisuals.dust_color = dust_color
 	path = TrackPath.new(_make_centerline(), road_half_width)
 	var boxes: Array[float] = []
 	for f in item_box_dists:
@@ -100,6 +103,9 @@ func _build_environment() -> void:
 		env.background_mode = Environment.BG_SKY
 		env.sky = sky
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	if ambient_color.a > 0.0:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = ambient_color
 	env.ambient_light_energy = ambient_energy
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true

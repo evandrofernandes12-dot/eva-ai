@@ -17,7 +17,7 @@ func _ready() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "bottom", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 40)
+		margin.add_theme_constant_override("margin_" + side, 28)
 	add_child(margin)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 14)
@@ -36,7 +36,7 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	row.add_child(grid)
 	for stats in Global.racers:
-		var b: Button = UIStyle.button(stats.display_name, 20, Vector2(190, 84))
+		var b: Button = UIStyle.button(stats.display_name, 20, Vector2(190, 78))
 		b.focus_entered.connect(_select.bind(stats))
 		b.mouse_entered.connect(_select.bind(stats))
 		b.pressed.connect(_start.bind(stats))
@@ -49,7 +49,7 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 8)
 	row.add_child(right)
 	_preview = KartPreview.new()
-	_preview.custom_minimum_size = Vector2(560, 300)
+	_preview.custom_minimum_size = Vector2(560, 190)
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_preview)
 	_name_label = UIStyle.label("", 46, Color.WHITE, 10)

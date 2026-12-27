@@ -11,6 +11,7 @@ const RUST: Color = Color(0.48, 0.27, 0.17)
 const METAL: Color = Color(0.55, 0.57, 0.6)
 const SKIN: Color = Color(0.96, 0.76, 0.6)
 
+static var dust_color: Color = Color(0.6, 0.46, 0.3, 0.8) # cada pista define a sua
 var stats: RacerStats
 var _body: Node3D
 var _steer_pivots: Array[Node3D] = []
@@ -129,7 +130,7 @@ func update_visuals(delta: float, speed: float, steer: float, drifting: bool, dr
 	if boosting:
 		smoke_col = Color(1.0, 0.6, 0.2, 0.95)
 	elif offroad:
-		smoke_col = Color(0.6, 0.46, 0.3, 0.8)
+		smoke_col = dust_color
 	for sm in _smokes:
 		sm.emitting = true # solta fumaça até parado (motor ligado)
 		sm.color = smoke_col
