@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RacerStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/kart/RacerStats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "zuzu"
+display_name = "Zuzu"
+description = "Alien de três olhos que veio passear e não quis ir embora. Vira o disco voador num piscar."
+kart_style = "saucer"
+max_speed = 28.5
+acceleration = 16.0
+handling = 2.5
+drift_boost = 1.2
+weight = 0.65
+body_color = Color(0.72, 0.74, 0.86, 1)
+accent_color = Color(0.7, 0.4, 1, 1)
+ai_skill = 0.92

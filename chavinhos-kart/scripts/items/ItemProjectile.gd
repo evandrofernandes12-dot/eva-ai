@@ -1,6 +1,6 @@
 class_name ItemProjectile
 extends ItemBase
-## Projétil teleguiado (Chinelo da Dona Florinda / Bola Quadrada): persegue o kart mais próximo à
+## Projétil teleguiado (Chinelo Voador / Bola Quadrada): persegue o kart mais próximo à
 ## frente, some ao bater na parede e faz o alvo rodopiar.
 
 @export var kind: String = "chinelo" # "chinelo" | "bola"

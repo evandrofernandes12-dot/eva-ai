@@ -24,6 +24,14 @@ const LOOKS: Dictionary = {
 		"skirt": Color(0.95, 0.94, 0.88), "nose": Color(0.8, 0.6, 0.2)},
 	"cometa": {"shirt": Color(0.94, 0.95, 0.98), "hair": Color(0.95, 0.35, 0.2), "skin": Color(0.62, 0.42, 0.3),
 		"pants": Color(0.94, 0.95, 0.98), "shin": Color(0.15, 0.6, 0.75), "shoe": Color(0.15, 0.2, 0.35), "nose": Color(0.55, 0.36, 0.26)},
+	"zuzu": {"shirt": Color(0.82, 0.85, 0.92), "hair": Color(0.45, 0.85, 0.35), "skin": Color(0.45, 0.85, 0.35),
+		"pants": Color(0.82, 0.85, 0.92), "shin": Color(0.55, 0.3, 0.85), "shoe": Color(0.55, 0.3, 0.85), "nose": Color(0.45, 0.85, 0.35)},
+	"kenzo": {"shirt": Color(0.2, 0.2, 0.24), "hair": Color(0.13, 0.13, 0.15), "skin": Color(0.13, 0.13, 0.15),
+		"pants": Color(0.2, 0.2, 0.24), "shin": Color(0.75, 0.12, 0.16), "shoe": Color(0.13, 0.13, 0.15), "nose": Color(0.13, 0.13, 0.15)},
+	"mamu": {"shirt": Color(0.5, 0.3, 0.19), "hair": Color(0.5, 0.3, 0.19), "skin": Color(0.5, 0.3, 0.19), "big": 1.18,
+		"pants": Color(0.5, 0.3, 0.19), "shin": Color(0.5, 0.3, 0.19), "shoe": Color(0.42, 0.25, 0.16), "nose": Color(0.72, 0.5, 0.36)},
+	"faisca": {"shirt": Color(0.55, 0.35, 0.8), "hair": Color(1.0, 0.5, 0.15), "skin": Color(0.98, 0.82, 0.7),
+		"pants": Color(0.55, 0.35, 0.8), "shin": Color(0.98, 0.9, 0.55), "shoe": Color(0.35, 0.18, 0.5), "skirt": Color(0.42, 0.22, 0.68)},
 	"olaf": {"shirt": Color(0.4, 0.26, 0.17), "hair": Color(0.72, 0.88, 0.98), "skin": Color(0.97, 0.8, 0.72),
 		"pants": Color(0.27, 0.32, 0.42), "shin": Color(0.86, 0.84, 0.8), "shoe": Color(0.3, 0.18, 0.1), "big": 1.28,
 		"nose": Color(0.95, 0.45, 0.4)},
@@ -60,6 +68,8 @@ static func rig(style: String, r: Dictionary) -> void:
 		"meadbarrel":
 			r["anchor"] = Vector3(0, 1.1, -0.7)
 			r["feet"] = Vector3(0, 0.6, -0.45)
+		_:
+			FendaGang.rig(style, r)
 
 
 static func kart(style: String, v: KartVisuals, c1: Color, c2: Color) -> Vector3:
@@ -79,6 +89,7 @@ static func dress(id: String, d: Node3D, hd: Node3D) -> void:
 		"farao": _farao(d, hd)
 		"cometa": _cometa(d, hd)
 		"olaf": _olaf(d, hd)
+		_: FendaGang.dress(id, d, hd)
 
 
 ## Bocal de turbina apontado para trás, com o fogo aceso, e a fumaça saindo dele.

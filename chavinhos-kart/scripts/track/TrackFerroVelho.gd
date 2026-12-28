@@ -1,6 +1,6 @@
 class_name TrackFerroVelho
 extends TrackBase
-## Pista 4: Ferro-Velho do Seu Barriga. Pilhas de pneus, carros amassados, guindaste e terra solta.
+## Pista 4: Ferro-Velho Cósmico. Pilhas de pneus, carros amassados, guindaste e terra solta.
 
 
 func _init_theme() -> void:

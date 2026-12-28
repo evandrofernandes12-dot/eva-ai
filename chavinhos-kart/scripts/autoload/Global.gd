@@ -6,9 +6,8 @@ signal racer_selected(stats: RacerStats)
 enum Mode { QUICK, CUP, BATTLE, CHALLENGE, ONLINE }
 
 const RACER_IDS: Array[String] = [
-	"brunhild", "rexton", "runa", "ugo", "farao", "trixie", "cometa", "olaf", # elenco Fenda do Tempo
-	"chaves", "chiquinha", "quico", "nhonho", "popis", "madruga",
-	"jaiminho", "florinda", "girafales", "barriga", "bruxa",
+	"brunhild", "rexton", "runa", "ugo", "farao", "trixie",
+	"cometa", "olaf", "zuzu", "kenzo", "mamu", "faisca",
 ]
 const TOTAL_RACERS: int = 8
 const DEFAULT_LAPS: int = 3

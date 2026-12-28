@@ -9,7 +9,7 @@ const SCENES: Dictionary = {
 	Type.BOLA_QUADRADA: "res://scenes/items/BolaQuadrada.tscn",
 	Type.BALDE: "res://scenes/items/BaldeAgua.tscn",
 	Type.BARRIL: "res://scenes/items/Barril.tscn",
-	Type.CHINELO: "res://scenes/items/ChineloDonaFlorinda.tscn",
+	Type.CHINELO: "res://scenes/items/ChineloVoador.tscn",
 }
 
 const NAMES: Dictionary = {
@@ -18,7 +18,7 @@ const NAMES: Dictionary = {
 	Type.BOLA_QUADRADA: "Bola Quadrada",
 	Type.BALDE: "Balde de Água",
 	Type.BARRIL: "Barril",
-	Type.CHINELO: "Chinelo da Dona Florinda",
+	Type.CHINELO: "Chinelo Voador",
 }
 
 

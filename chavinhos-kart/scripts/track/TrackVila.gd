@@ -1,6 +1,6 @@
 class_name TrackVila
 extends TrackBase
-## Pista 1: Circuito da Vila. Um laço de 917 m ao redor da praça com chafariz, casas coloridas
+## Pista 1: Vila do Tempo. Um laço de 917 m ao redor da praça com chafariz, casas coloridas
 ## (incluindo a casa #71), barris e caixotes decorativos. Curva mais fechada: ~30 m de raio.
 
 

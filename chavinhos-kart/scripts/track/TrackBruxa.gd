@@ -1,6 +1,6 @@
 class_name TrackBruxa
 extends TrackBase
-## Pista 3: Casa da Bruxa do 71. Interior escuro e assombrado: caldeirões, portais, lanternas e teias.
+## Pista 3: Mansão da Vovó Runa. Interior escuro e assombrado: caldeirões, portais, lanternas e teias.
 
 
 func _init_theme() -> void:

@@ -173,100 +173,15 @@ func _wheel(pos: Vector3, radius: float, width: float, tire: Color, hub: Color, 
 	_spin_radii.append(radius)
 
 
-func _engine(pos: Vector3, color: Color = Color(0.2, 0.2, 0.22)) -> void:
-	ProcMesh.rbox(_body, Vector3(0.6, 0.5, 0.55), pos, color, Vector3.ZERO, 0.6, 0.4)
-	ProcMesh.rbox(_body, Vector3(0.5, 0.18, 0.45), pos + Vector3(0, 0.33, 0), METAL, Vector3.ZERO, 0.4, 0.7)
-	for i in 3:
-		ProcMesh.rbox(_body, Vector3(0.62, 0.04, 0.5), pos + Vector3(0, -0.05 + 0.1 * float(i), 0), DARK)
-
-
-func _exhaust(start: Vector3, color: Color = RUST) -> void:
-	ProcMesh.cyl(_body, 0.08, 0.7, start, color, Vector3(90, 0, 0), -1.0, 0.7, 0.5)
-	ProcMesh.cyl(_body, 0.13, 0.35, start + Vector3(0, 0.0, 0.5), color.darkened(0.15), Vector3(90, 0, 0), -1.0, 0.7, 0.5)
-	_exhaust_pos = start + Vector3(0, 0.05, 0.75)
-
-
 # ===================================================================== estilos de kart
 # Cada função devolve a posição do assento (onde o piloto é montado).
 
 func _build_kart(style: String, c1: Color, c2: Color) -> Vector3:
 	match style:
-		"barrel": return _style_barrel(c1, c2)
-		"plank": return _style_plank(c1, c2)
-		"trike": return _style_trike(c1, c2)
-		"armored": return _style_armored(c1, c2)
-		"pinkcar": return _style_pinkcar(c1, c2)
-		"crate": return _style_crate(c1, c2, false)
-		"mail": return _style_crate(c1, c2, true)
-		"teacup": return _style_teacup(c1, c2)
-		"vintage": return _style_vintage(c1, c2)
-		"broom": return _style_broom(c1, c2)
 		"longship": return FendaCast.longship(self, c1, c2)
 		"rocket": return FendaCast.rocket(self, c1, c2)
 		"cauldron", "stonecar", "sarcophagus", "eggshell", "minijet", "meadbarrel": return FendaCrew.kart(style, self, c1, c2)
-	return _style_barrel(c1, c2)
-
-
-func _style_barrel(wood: Color, _c2: Color) -> Vector3:
-	# Kart do Chaves (referência: modelo do vídeo). Barril deitado e "barrigudo", aberto em cima.
-	var iron: Color = Color(0.16, 0.15, 0.15)
-	var rust: Color = Color(0.45, 0.25, 0.15)
-	var by: float = 0.72 # altura do eixo do barril
-	# barril: duas metades cônicas (mais gordo no meio, mais fino nas pontas)
-	ProcMesh.cyl(_body, 0.47, 0.88, Vector3(0, by, -0.44), wood, Vector3(90, 0, 0), 0.58, 0.85)
-	ProcMesh.cyl(_body, 0.58, 0.88, Vector3(0, by, 0.44), wood, Vector3(90, 0, 0), 0.47, 0.85)
-	# frisos das tábuas ao longo do barril
-	for i in 12:
-		var ang: float = TAU * float(i) / 12.0
-		var dir := Vector3(cos(ang), sin(ang), 0.0)
-		var c := Vector3(0, by, 0)
-		var front: Vector3 = c + dir * 0.475 + Vector3(0, 0, -0.86)
-		var mid: Vector3 = c + dir * 0.583
-		var back: Vector3 = c + dir * 0.475 + Vector3(0, 0, 0.86)
-		_limb(_body, front, mid, 0.012, wood.darkened(0.4))
-		_limb(_body, mid, back, 0.012, wood.darkened(0.4))
-	# cintas de ferro (duas perto de cada ponta), acompanhando o formato
-	for z: float in [-0.72, -0.5, 0.5, 0.72]:
-		var r: float = lerpf(0.58, 0.47, absf(z) / 0.88) + 0.015
-		ProcMesh.cyl(_body, r, 0.07, Vector3(0, by, z), iron, Vector3(90, 0, 0), -1.0, 0.5, 0.6)
-	# tampa redonda de tábuas na frente
-	ProcMesh.cyl(_body, 0.45, 0.04, Vector3(0, by, -0.89), wood.lightened(0.08), Vector3(90, 0, 0), -1.0, 0.9)
-	for x: float in [-0.15, 0.15]:
-		ProcMesh.rbox(_body, Vector3(0.025, 0.82, 0.02), Vector3(x, by, -0.915), wood.darkened(0.4))
-	ProcMesh.torus(_body, 0.42, 0.47, Vector3(0, by, -0.9), iron, Vector3(90, 0, 0), 0.6)
-	# abertura em cima (onde o Chaves senta): fundo escuro + borda de madeira
-	ProcMesh.sphere(_body, 0.5, Vector3(0, by + 0.5, 0.05), Color(0.12, 0.07, 0.04), Vector3(0.78, 0.12, 1.15))
-	var rim: MeshInstance3D = ProcMesh.torus(_body, 0.34, 0.42, Vector3(0, by + 0.55, 0.05), wood.darkened(0.15), Vector3.ZERO)
-	rim.scale = Vector3(1.0, 0.7, 1.35)
-	# eixo dianteiro de ferro e rodas de madeira com raios (altas e finas)
-	ProcMesh.cyl(_body, 0.045, 1.75, Vector3(0, 0.42, -0.62), rust, Vector3(0, 0, 90), -1.0, 0.6, 0.5)
-	for x: float in [-0.3, 0.3]:
-		_limb(_body, Vector3(x, 0.42, -0.62), Vector3(x * 0.8, by - 0.35, -0.45), 0.03, rust)
-	_spoked_wheel(Vector3(-0.88, 0.42, -0.62), 0.42, wood.lightened(0.15))
-	_spoked_wheel(Vector3(0.88, 0.42, -0.62), 0.42, wood.lightened(0.15))
-	# motor enferrujado atrás
-	var eng := Vector3(0, 0.9, 1.18)
-	ProcMesh.rbox(_body, Vector3(0.72, 0.62, 0.55), eng, rust, Vector3.ZERO, 0.8, 0.4)
-	for i in 5: # aletas de refrigeração
-		ProcMesh.rbox(_body, Vector3(0.76, 0.03, 0.5), eng + Vector3(0, 0.32 + 0.06 * float(i), -0.02), rust.darkened(0.2), Vector3.ZERO, 0.8, 0.4)
-	ProcMesh.rbox(_body, Vector3(0.5, 0.22, 0.4), eng + Vector3(0, 0.66, 0.02), rust.lightened(0.1), Vector3.ZERO, 0.8, 0.3) # tanque
-	ProcMesh.cyl(_body, 0.2, 0.08, eng + Vector3(0, -0.05, 0.3), rust.darkened(0.15), Vector3(90, 0, 0), -1.0, 0.7, 0.4) # tampa redonda
-	# dois escapamentos subindo para trás
-	for sx: float in [-1.0, 1.0]:
-		var p0: Vector3 = eng + Vector3(sx * 0.3, 0.15, 0.1)
-		var p1: Vector3 = eng + Vector3(sx * 0.42, 0.55, 0.5)
-		var p2: Vector3 = p1 + Vector3(sx * 0.03, 0.12, 0.4)
-		_limb(_body, p0, p1, 0.045, rust.darkened(0.1))
-		_limb(_body, p1, p2, 0.085, rust.darkened(0.25))       # silenciador
-		_limb(_body, p2, p2 + Vector3(0, 0.03, 0.12), 0.035, DARK) # ponteira
-		_exhaust_points.append(p2 + Vector3(0, 0.04, 0.2))
-	# eixo traseiro + pneus grossos com cravos
-	ProcMesh.cyl(_body, 0.05, 1.6, Vector3(0, 0.48, 1.0), rust, Vector3(0, 0, 90), -1.0, 0.6, 0.5)
-	for x: float in [-0.3, 0.3]:
-		_limb(_body, Vector3(x, 0.48, 1.0), Vector3(x, by - 0.3, 0.6), 0.035, rust)
-	_knobby_wheel(Vector3(-0.85, 0.48, 1.0), 0.48, 0.42)
-	_knobby_wheel(Vector3(0.85, 0.48, 1.0), 0.48, 0.42)
-	return Vector3(0, 0.86, 0.0)
+	return FendaGang.kart(style, self, c1, c2)
 
 
 ## Roda de carroça: aro de madeira, borracha fina e 8 raios.
@@ -309,189 +224,10 @@ func _knobby_wheel(pos: Vector3, radius: float, width: float) -> void:
 	_spin_radii.append(radius)
 
 
-func _style_plank(wood: Color, accent: Color) -> Vector3:
-	ProcMesh.rbox(_body, Vector3(1.1, 0.12, 2.5), Vector3(0, 0.36, 0.05), wood)
-	for i in 5: # adesivos coloridos
-		var cols: Array[Color] = [Color(0.9, 0.3, 0.8), Color(0.3, 0.8, 0.4), Color(0.95, 0.8, 0.2), Color(0.3, 0.6, 0.95), Color(0.95, 0.4, 0.2)]
-		ProcMesh.cyl(_body, 0.1, 0.02, Vector3(-0.35 + 0.17 * float(i), 0.43, -0.5 + 0.35 * float(i % 3)), cols[i])
-	# cadeira escolar atrás
-	ProcMesh.rbox(_body, Vector3(0.7, 0.07, 0.6), Vector3(0, 0.78, 0.55), wood.lightened(0.1))
-	ProcMesh.rbox(_body, Vector3(0.7, 0.55, 0.07), Vector3(0, 1.05, 0.88), wood.lightened(0.1))
-	for sx: float in [-0.3, 0.3]:
-		ProcMesh.cyl(_body, 0.03, 0.45, Vector3(sx, 0.55, 0.5), METAL)
-	ProcMesh.rbox(_body, Vector3(0.5, 0.4, 0.5), Vector3(0, 0.62, 1.1), accent.darkened(0.5), Vector3.ZERO, 0.5, 0.5)
-	_exhaust(Vector3(0.35, 0.8, 1.0), RUST)
-	_wheel(Vector3(-0.5, 0.2, -1.05), 0.2, 0.15, DARK, Color(0.85, 0.7, 0.2), true, false)
-	_wheel(Vector3(0.5, 0.2, -1.05), 0.2, 0.15, DARK, Color(0.85, 0.7, 0.2), true, false)
-	_wheel(Vector3(-0.8, 0.45, 1.0), 0.45, 0.34, DARK, METAL, false)
-	_wheel(Vector3(0.8, 0.45, 1.0), 0.45, 0.34, DARK, METAL, false)
-	return Vector3(0, 0.84, 0.5)
-
-
-func _style_trike(red: Color, gold: Color) -> Vector3:
-	ProcMesh.rbox(_body, Vector3(0.75, 0.38, 1.6), Vector3(0, 0.62, 0.35), red, Vector3.ZERO, 0.25, 0.3)
-	ProcMesh.rbox(_body, Vector3(0.7, 0.04, 1.62), Vector3(0, 0.82, 0.35), gold, Vector3.ZERO, 0.3, 0.8)
-	# garfo dianteiro (o guidão alto vem do rig)
-	ProcMesh.cyl(_body, 0.05, 0.8, Vector3(0, 0.62, -0.95), red, Vector3(0, 0, 0), -1.0, 0.25, 0.3)
-	# para-lamas
-	ProcMesh.rbox(_body, Vector3(0.3, 0.05, 0.9), Vector3(-0.78, 0.9, 0.9), red, Vector3.ZERO, 0.25, 0.3)
-	ProcMesh.rbox(_body, Vector3(0.3, 0.05, 0.9), Vector3(0.78, 0.9, 0.9), red, Vector3.ZERO, 0.25, 0.3)
-	ProcMesh.cyl(_body, 0.05, 0.6, Vector3(0.42, 0.9, 1.35), METAL.lightened(0.3), Vector3(90, 0, 0), -1.0, 0.2, 0.9)
-	_exhaust_pos = Vector3(0.42, 0.92, 1.7)
-	_wheel(Vector3(0, 0.42, -0.95), 0.42, 0.22, DARK, METAL.lightened(0.3), true)
-	_wheel(Vector3(-0.82, 0.45, 0.95), 0.45, 0.5, DARK, METAL.lightened(0.3), false, false)
-	_wheel(Vector3(0.82, 0.45, 0.95), 0.45, 0.5, DARK, METAL.lightened(0.3), false, false)
-	return Vector3(0, 0.82, 0.5)
-
-
-func _style_armored(steel: Color, trim: Color) -> Vector3:
-	ProcMesh.rbox(_body, Vector3(1.5, 0.7, 1.4), Vector3(0, 0.85, -0.45), steel, Vector3.ZERO, 0.5, 0.6)  # capô
-	ProcMesh.rbox(_body, Vector3(1.0, 0.1, 0.2), Vector3(0, 0.92, -1.17), trim, Vector3.ZERO, 0.4, 0.8)    # grade dourada
-	ProcMesh.rbox(_body, Vector3(0.9, 0.35, 0.05), Vector3(0, 0.92, -1.17), DARK)
-	ProcMesh.rbox(_body, Vector3(1.55, 0.2, 0.3), Vector3(0, 0.45, -1.3), METAL, Vector3.ZERO, 0.4, 0.7)   # para-choque
-	for sx: float in [-0.6, 0.6]:
-		ProcMesh.rbox(_body, Vector3(0.25, 0.22, 0.1), Vector3(sx, 1.05, -1.17), Color(1.0, 0.95, 0.7), Vector3.ZERO, 0.2, 0.0, 1.5)
-	ProcMesh.rbox(_body, Vector3(1.5, 0.12, 1.3), Vector3(0, 0.55, 0.85), steel.darkened(0.2), Vector3.ZERO, 0.5, 0.6) # base traseira
-	# gaiola traseira
-	for sx: float in [-0.7, 0.7]:
-		for sz: float in [0.3, 1.4]:
-			ProcMesh.cyl(_body, 0.045, 1.0, Vector3(sx, 1.15, sz), trim.darkened(0.2), Vector3.ZERO, -1.0, 0.5, 0.6)
-	for i in 4:
-		ProcMesh.cyl(_body, 0.03, 1.1, Vector3(-0.7 + 0.0, 1.15, 0.3 + 0.37 * float(i)), METAL)
-	ProcMesh.rbox(_body, Vector3(1.5, 0.08, 1.2), Vector3(0, 1.68, 0.85), steel, Vector3.ZERO, 0.5, 0.6)
-	ProcMesh.rbox(_body, Vector3(0.45, 0.4, 0.4), Vector3(0, 0.9, 1.1), Color(0.85, 0.7, 0.3)) # saco de dinheiro
-	# escapamentos duplos
-	_exhaust(Vector3(0.6, 0.95, 1.2))
-	ProcMesh.cyl(_body, 0.08, 0.7, Vector3(0.78, 0.95, 1.2), RUST, Vector3(90, 0, 0), -1.0, 0.7, 0.5)
-	# faixa lateral
-	ProcMesh.rbox(_body, Vector3(1.56, 0.1, 0.9), Vector3(0, 0.62, 0.0), trim)
-	_wheel(Vector3(-0.85, 0.5, -0.8), 0.5, 0.45, DARK, METAL, true)
-	_wheel(Vector3(0.85, 0.5, -0.8), 0.5, 0.45, DARK, METAL, true)
-	_wheel(Vector3(-0.85, 0.5, 0.9), 0.5, 0.45, DARK, METAL, false)
-	_wheel(Vector3(0.85, 0.5, 0.9), 0.5, 0.45, DARK, METAL, false)
-	return Vector3(0, 0.95, 0.05)
-
-
-func _style_pinkcar(pink: Color, lilac: Color) -> Vector3:
-	ProcMesh.rbox(_body, Vector3(1.3, 0.45, 2.3), Vector3(0, 0.55, 0.0), pink, Vector3.ZERO, 0.3)
-	ProcMesh.sphere(_body, 0.65, Vector3(0, 0.62, -0.95), pink, Vector3(1.0, 0.55, 1.0), 0.3)
-	for sx: float in [-0.45, 0.45]:
-		ProcMesh.sphere(_body, 0.16, Vector3(sx, 0.7, -1.5), Color(1.0, 0.92, 0.4), Vector3.ONE, 0.2, 1.0)
-	ProcMesh.rbox(_body, Vector3(0.7, 0.2, 0.06), Vector3(0, 0.55, -1.62), lilac)
-	ProcMesh.rbox(_body, Vector3(1.0, 0.8, 0.2), Vector3(0, 1.05, 0.95), pink.lightened(0.15), Vector3(-10, 0, 0), 0.4) # encosto
-	ProcMesh.rbox(_body, Vector3(0.9, 0.08, 0.7), Vector3(0, 0.82, 0.55), pink.darkened(0.1))
-	for sx: float in [-0.65, 0.65]: # corações
-		ProcMesh.sphere(_body, 0.1, Vector3(sx, 0.62, -0.1), Color(0.95, 0.2, 0.4), Vector3(1, 1, 0.3))
-	ProcMesh.rbox(_body, Vector3(0.45, 0.4, 0.5), Vector3(0, 0.8, 1.2), Color(0.8, 0.15, 0.4), Vector3.ZERO, 0.4, 0.2)
-	_exhaust(Vector3(0.4, 0.75, 1.2), lilac)
-	_wheel(Vector3(-0.72, 0.33, -0.85), 0.33, 0.26, DARK, pink.lightened(0.2), true)
-	_wheel(Vector3(0.72, 0.33, -0.85), 0.33, 0.26, DARK, pink.lightened(0.2), true)
-	_wheel(Vector3(-0.72, 0.33, 0.85), 0.33, 0.26, DARK, pink.lightened(0.2), false)
-	_wheel(Vector3(0.72, 0.33, 0.85), 0.33, 0.26, DARK, pink.lightened(0.2), false)
-	return Vector3(0, 0.82, 0.45)
-
-
-func _style_crate(frame: Color, wood: Color, mail: bool) -> Vector3:
-	# triciclo estilo bicicleta (2 rodas dianteiras) + caixote de madeira + motor traseiro
-	var crate_z: float = -0.25 if mail else 0.15
-	ProcMesh.rbox(_body, Vector3(1.0, 0.5, 0.9), Vector3(0, 0.65, crate_z), wood, Vector3.ZERO, 0.9)
-	for i in 3:
-		ProcMesh.rbox(_body, Vector3(1.02, 0.05, 0.92), Vector3(0, 0.52 + 0.14 * float(i), crate_z), wood.darkened(0.25), Vector3.ZERO, 0.9)
-	if mail: # cartas e pacotes
-		ProcMesh.rbox(_body, Vector3(0.5, 0.12, 0.35), Vector3(0.0, 0.95, crate_z), Color(0.95, 0.92, 0.8), Vector3(0, 12, 0))
-		ProcMesh.rbox(_body, Vector3(0.4, 0.3, 0.35), Vector3(-0.25, 1.0, crate_z + 0.1), Color(0.75, 0.6, 0.4))
-	# quadro da bicicleta
-	ProcMesh.cyl(_body, 0.04, 1.8, Vector3(0, 0.7, -0.2), frame, Vector3(90, 0, 0), -1.0, 0.5, 0.3)
-	ProcMesh.cyl(_body, 0.04, 0.9, Vector3(0, 0.98, -0.95), frame, Vector3(-25, 0, 0), -1.0, 0.5, 0.3)
-	ProcMesh.rbox(_body, Vector3(0.3, 0.07, 0.4), Vector3(0, 1.0, 0.6), Color(0.45, 0.28, 0.15))
-	_engine(Vector3(0, 0.8, 1.2), Color(0.8, 0.15, 0.1))
-	ProcMesh.cyl(_body, 0.1, 0.25, Vector3(-0.15, 1.12, 1.15), Color(0.4, 0.5, 0.3)) # tanque
-	_exhaust(Vector3(0.4, 0.95, 1.05), RUST)
-	_wheel(Vector3(-0.55, 0.38, -1.0), 0.38, 0.1, DARK, METAL, true)
-	_wheel(Vector3(0.55, 0.38, -1.0), 0.38, 0.1, DARK, METAL, true)
-	_wheel(Vector3(0, 0.45, 1.2), 0.45, 0.5, DARK, METAL, false, false)
-	return Vector3(0, 0.98, 0.55)
-
-
-func _style_teacup(blue: Color, pink: Color) -> Vector3:
-	var porcelain: Color = blue.lightened(0.25)
-	ProcMesh.cyl(_body, 1.0, 0.1, Vector3(0, 0.38, 0.0), Color(0.93, 0.95, 1.0), Vector3.ZERO, 1.05, 0.2, 0.2)   # pires
-	ProcMesh.cyl(_body, 0.78, 0.7, Vector3(0, 0.78, 0.1), porcelain, Vector3.ZERO, 0.95, 0.2, 0.2)               # xícara
-	ProcMesh.cyl(_body, 0.7, 0.04, Vector3(0, 1.13, 0.1), Color(0.85, 0.7, 0.3), Vector3.ZERO, -1.0, 0.3, 0.8)    # borda dourada
-	ProcMesh.cyl(_body, 0.62, 0.05, Vector3(0, 1.0, 0.1), Color(0.3, 0.1, 0.1))                                    # interior escuro
-	ProcMesh.torus(_body, 0.08, 0.3, Vector3(0.0, 0.85, 1.05), porcelain, Vector3(0, 90, 0))                       # alça
-	ProcMesh.cyl(_body, 0.2, 0.7, Vector3(0, 0.8, -0.9), porcelain, Vector3(-70, 0, 0), 0.1, 0.2, 0.2)             # bico do bule
-	ProcMesh.rbox(_body, Vector3(0.8, 0.5, 0.06), Vector3(0, 0.75, -0.6), Color(0.7, 0.72, 0.75), Vector3.ZERO, 0.3, 0.8)  # grade
-	ProcMesh.rbox(_body, Vector3(1.4, 0.05, 0.5), Vector3(0, 1.3, 1.3), porcelain, Vector3(-10, 0, 0), 0.2, 0.2)   # aerofólio
-	for sx: float in [-0.5, 0.5]:
-		ProcMesh.rbox(_body, Vector3(0.05, 0.4, 0.05), Vector3(sx, 1.1, 1.3), METAL)
-	for sx: float in [-0.6, 0.6]:
-		ProcMesh.sphere(_body, 0.1, Vector3(sx, 0.55, -0.6), pink, Vector3(1, 1, 0.4))
-	ProcMesh.rbox(_body, Vector3(0.7, 0.45, 0.15), Vector3(0, 1.0, 0.8), Color(0.65, 0.12, 0.18)) # banco
-	_exhaust_pos = Vector3(-0.6, 0.6, 1.2)
-	_wheel(Vector3(-0.85, 0.4, -0.85), 0.4, 0.3, DARK, pink, true)
-	_wheel(Vector3(0.85, 0.4, -0.85), 0.4, 0.3, DARK, pink, true)
-	_wheel(Vector3(-0.85, 0.4, 0.85), 0.4, 0.3, DARK, pink, false)
-	_wheel(Vector3(0.85, 0.4, 0.85), 0.4, 0.3, DARK, pink, false)
-	return Vector3(0, 0.8, 0.2)
-
-
-func _style_vintage(burgundy: Color, _c2: Color) -> Vector3:
-	ProcMesh.rbox(_body, Vector3(0.95, 0.65, 1.7), Vector3(0, 0.75, -0.55), burgundy, Vector3.ZERO, 0.25, 0.4)    # capô longo
-	ProcMesh.rbox(_body, Vector3(0.7, 0.55, 0.1), Vector3(0, 0.78, -1.45), METAL.lightened(0.3), Vector3.ZERO, 0.2, 0.9) # radiador
-	for i in 5:
-		ProcMesh.rbox(_body, Vector3(0.03, 0.5, 0.05), Vector3(-0.25 + 0.125 * float(i), 0.78, -1.5), DARK)
-	for sx: float in [-0.5, 0.5]:
-		ProcMesh.sphere(_body, 0.17, Vector3(sx, 0.95, -1.45), Color(0.85, 0.7, 0.25), Vector3.ONE, 0.2, 0.0)
-		ProcMesh.cyl(_body, 0.03, 0.35, Vector3(sx, 0.75, -1.25), DARK)
-	ProcMesh.rbox(_body, Vector3(1.0, 0.45, 1.2), Vector3(0, 0.6, 0.8), burgundy.darkened(0.3), Vector3.ZERO, 0.25, 0.4)  # cockpit
-	ProcMesh.rbox(_body, Vector3(0.7, 0.55, 0.15), Vector3(0, 1.0, 1.25), Color(0.4, 0.25, 0.12))                          # banco
-	ProcMesh.cyl(_body, 0.1, 0.25, Vector3(0.58, 1.0, -0.25), Color(0.85, 0.7, 0.25), Vector3(0, 0, 90), 0.18, 0.2, 0.9) # buzina
-	ProcMesh.cyl(_body, 0.06, 1.6, Vector3(0.6, 0.35, 0.3), METAL.lightened(0.3), Vector3(90, 0, 0), -1.0, 0.2, 0.9)     # escapamento lateral
-	_exhaust_pos = Vector3(0.6, 0.35, 1.15)
-	_wheel(Vector3(-0.78, 0.46, -0.95), 0.46, 0.2, DARK, Color(0.85, 0.7, 0.25), true)
-	_wheel(Vector3(0.78, 0.46, -0.95), 0.46, 0.2, DARK, Color(0.85, 0.7, 0.25), true)
-	_wheel(Vector3(-0.78, 0.46, 1.0), 0.46, 0.22, DARK, Color(0.85, 0.7, 0.25), false)
-	_wheel(Vector3(0.78, 0.46, 1.0), 0.46, 0.22, DARK, Color(0.85, 0.7, 0.25), false)
-	for sx: float in [-0.78, 0.78]: # faixa branca nos pneus (anel nas laterais dos pneus)
-		for sz: float in [-0.95, 1.0]:
-			for side: float in [-1.0, 1.0]:
-				var ring: MeshInstance3D = ProcMesh.torus(_body, 0.27, 0.36, Vector3(sx + side * 0.09, 0.46, sz), Color(0.96, 0.96, 0.92), Vector3(0, 0, 90))
-				ring.scale = Vector3(1.0, 0.25, 1.0)
-	return Vector3(0, 0.9, 0.85)
-
-
-func _style_broom(navy: Color, purple: Color) -> Vector3:
-	_hover = true
-	var wood: Color = Color(0.32, 0.2, 0.12)
-	ProcMesh.cyl(_body, 0.2, 2.4, Vector3(0, 0.6, -0.1), wood, Vector3(90, 0, 0), -1.0, 0.9)
-	ProcMesh.sphere(_body, 0.2, Vector3(0, 0.6, -1.3), wood.lightened(0.1))
-	ProcMesh.cyl(_body, 0.5, 1.0, Vector3(0, 0.6, 1.6), Color(0.72, 0.55, 0.25), Vector3(-90, 0, 0), 0.15, 1.0)  # cerdas
-	ProcMesh.cyl(_body, 0.22, 0.25, Vector3(0, 0.6, 1.0), Color(0.55, 0.4, 0.2), Vector3(90, 0, 0), -1.0, 1.0)    # amarra
-	ProcMesh.rbox(_body, Vector3(0.8, 0.1, 0.8), Vector3(0, 0.82, 0.3), Color(0.25, 0.15, 0.1))                     # plataforma
-	ProcMesh.rbox(_body, Vector3(0.7, 0.8, 0.1), Vector3(0, 1.3, 0.75), navy.darkened(0.2))                         # encosto da cadeira
-	ProcMesh.rbox(_body, Vector3(0.25, 0.25, 0.04), Vector3(0.15, 1.35, 0.69), Color(0.7, 0.55, 0.3))               # remendo
-	ProcMesh.rbox(_body, Vector3(0.7, 0.1, 0.65), Vector3(0, 0.95, 0.3), navy.darkened(0.2))                        # assento
-	for sx: float in [-0.35, 0.35]:
-		ProcMesh.rbox(_body, Vector3(0.06, 0.8, 0.06), Vector3(sx, 1.3, 0.75), wood)
-	# caldeirão roxo borbulhante
-	ProcMesh.sphere(_body, 0.45, Vector3(0, 1.15, 1.2), Color(0.18, 0.2, 0.25), Vector3(1, 0.85, 1), 0.4)
-	ProcMesh.cyl(_body, 0.34, 0.05, Vector3(0, 1.5, 1.2), purple.lightened(0.3), Vector3.ZERO, -1.0, 0.2, 0.0, 2.0)
-	# cristais roxos brilhantes
-	for sx: float in [-0.3, 0.3]:
-		ProcMesh.rbox(_body, Vector3(0.18, 0.18, 0.7), Vector3(sx, 0.4, -0.7), purple, Vector3(10, sx * 40.0, 0), 0.2, 0.0, 2.5)
-	# lanternas penduradas
-	for sx: float in [-0.45, 0.45]:
-		ProcMesh.cyl(_body, 0.01, 0.35, Vector3(sx, 0.4, -0.35), METAL)
-		ProcMesh.sphere(_body, 0.12, Vector3(sx, 0.18, -0.35), Color(1.0, 0.85, 0.4), Vector3(1, 1.3, 1), 0.2, 2.0)
-	_exhaust_pos = Vector3(0, 0.6, 2.0)
-	return Vector3(0, 0.95, 0.3)
-
-
 # ===================================================================== rig (volante/guidão e pés)
 
 ## Onde ficam as mãos e os pés de cada estilo de kart (coordenadas do kart; frente = -Z).
-##  ctrl: "wheel" (volante redondo), "bar" (guidão), "lever" (alavanca da vassoura)
+##  ctrl: "wheel" (volante redondo), "bar" (guidão), "lever" (alavanca)
 ##  grip: centro das mãos; gw: meia distância entre as mãos; anchor: base da coluna de direção
 ##  feet: centro dos pés (y = altura do piso/apoio); feet_x: afastamento lateral dos pés
 func _rig(style: String, seat: Vector3) -> Dictionary:
@@ -499,55 +235,6 @@ func _rig(style: String, seat: Vector3) -> Dictionary:
 		"grip": seat + Vector3(0, 0.46, -0.5), "anchor": seat + Vector3(0, 0.15, -0.85),
 		"feet": seat + Vector3(0, -0.4, -0.5)}
 	match style:
-		"barrel":
-			r["anchor"] = Vector3(0, 1.1, -0.7)
-			r["feet"] = Vector3(0, 0.45, -0.5) # dentro do barril
-		"plank":
-			r["ctrl"] = "bar"
-			r["gw"] = 0.3
-			r["grip"] = seat + Vector3(0, 0.38, -0.5)
-			r["anchor"] = Vector3(0, 0.42, -0.6)
-			r["feet"] = Vector3(0, 0.42, -0.25) # pés na prancha
-		"trike":
-			r["ctrl"] = "bar"
-			r["gw"] = 0.32
-			r["grip"] = seat + Vector3(0, 0.55, -0.5)
-			r["anchor"] = Vector3(0, 1.0, -0.95)
-			r["feet"] = Vector3(0, 0.58, -0.45)
-			r["feet_x"] = 0.22
-		"armored":
-			r["grip"] = seat + Vector3(0, 0.45, -0.5)
-			r["anchor"] = Vector3(0, 1.2, -0.8)
-			r["feet"] = Vector3(0, 0.6, -0.55)
-		"pinkcar":
-			r["ctrl"] = "bar"
-			r["gw"] = 0.28
-			r["grip"] = seat + Vector3(0, 0.45, -0.5)
-			r["anchor"] = Vector3(0, 0.78, -0.6)
-			r["feet"] = Vector3(0, 0.8, -0.35)
-		"crate", "mail":
-			r["ctrl"] = "bar"
-			r["gw"] = 0.32
-			r["grip"] = seat + Vector3(0, 0.4, -0.5)
-			r["anchor"] = Vector3(0, 1.05, -0.85)
-			r["feet"] = Vector3(0, 0.62, -0.35)
-			r["feet_x"] = 0.24
-		"teacup":
-			r["gw"] = 0.16
-			r["grip"] = seat + Vector3(0, 0.45, -0.45)
-			r["anchor"] = Vector3(0, 0.95, -0.55)
-			r["feet"] = Vector3(0, 0.45, -0.45)
-		"vintage":
-			r["grip"] = seat + Vector3(0, 0.45, -0.5)
-			r["anchor"] = Vector3(0, 1.05, 0.1)
-			r["feet"] = Vector3(0, 0.45, 0.3)
-		"broom":
-			r["ctrl"] = "lever"
-			r["gw"] = 0.18
-			r["grip"] = seat + Vector3(0, 0.42, -0.5)
-			r["anchor"] = Vector3(0, 0.78, -0.65)
-			r["feet"] = Vector3(0, 0.5, -0.2) # pés para FORA da vassoura, nos apoios
-			r["feet_x"] = 0.34
 		"longship":
 			r["anchor"] = Vector3(0, 0.75, -0.75)
 			r["feet"] = Vector3(0, 0.58, -0.4)
@@ -576,16 +263,10 @@ func _build_controls(rig: Dictionary, id: String) -> void:
 			ProcMesh.cyl(_body, 0.03, gw * 2.0 + 0.3, grip, METAL, Vector3(0, 0, 90), -1.0, 0.3, 0.8)
 			for sx: float in [-1.0, 1.0]:
 				ProcMesh.cyl(_body, 0.045, 0.14, grip + Vector3(sx * (gw + 0.06), 0, 0), Color(0.1, 0.1, 0.1), Vector3(0, 0, 90))
-			if id == "quico": # buzina de corneta
-				ProcMesh.cyl(_body, 0.03, 0.28, grip + Vector3(-gw - 0.12, 0.1, -0.05), Color(0.8, 0.82, 0.85), Vector3(0, 0, 0), 0.11, 0.2, 0.9)
-				ProcMesh.sphere(_body, 0.08, grip + Vector3(gw + 0.2, 0, 0), Color.BLACK)
-			if id == "popis": # fitinhas no guidão
-				for sx: float in [-1.0, 1.0]:
-					ProcMesh.rbox(_body, Vector3(0.03, 0.3, 0.06), grip + Vector3(sx * (gw + 0.16), -0.15, 0), Color(0.95, 0.4, 0.75) if sx < 0.0 else Color(0.5, 0.8, 0.95))
 		"lever":
 			_limb(_body, anchor, grip, 0.045, Color(0.4, 0.26, 0.15))
 			ProcMesh.cyl(_body, 0.035, gw * 2.0 + 0.2, grip, Color(0.45, 0.3, 0.18), Vector3(0, 0, 90))
-			# apoios dos pés dos dois lados da vassoura
+			# apoios dos pés
 			var feet: Vector3 = rig["feet"]
 			var fx: float = rig["feet_x"]
 			for sx: float in [-1.0, 1.0]:
@@ -645,41 +326,19 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 		_stars.position.y = 0.95
 		return
 	var look: Dictionary = FendaCrew.look(id)
-	if not look.is_empty() or id in ["brunhild", "chaves", "chiquinha", "quico", "nhonho", "popis"]:
+	if not look.is_empty() or id == "brunhild":
 		_head.scale = Vector3.ONE * 1.25 # cabeçona de desenho animado
 	var shirt: Color = Color(0.9, 0.9, 0.9)
 	var hair: Color = Color(0.25, 0.15, 0.1)
-	match id:
-		"chaves": shirt = Color(0.92, 0.92, 0.88)
-		"chiquinha": shirt = Color(0.85, 0.12, 0.12)
-		"quico": shirt = Color(0.08, 0.08, 0.1)
-		"nhonho": shirt = Color(0.85, 0.25, 0.2)
-		"popis": shirt = Color(1.0, 0.55, 0.75)
-		"madruga": shirt = Color(0.1, 0.1, 0.12)
-		"jaiminho": shirt = Color(0.28, 0.38, 0.6)
-		"florinda": shirt = Color(0.9, 0.5, 0.55)
-		"girafales": shirt = Color(0.28, 0.18, 0.12)
-		"barriga": shirt = Color(0.45, 0.28, 0.14)
-		"bruxa": shirt = Color(0.2, 0.32, 0.58)
-		"brunhild": shirt = Color(0.16, 0.36, 0.5)
-	if id in ["jaiminho", "girafales", "bruxa"]:
-		hair = Color(0.7, 0.7, 0.72)
 	if id == "brunhild":
+		shirt = Color(0.16, 0.36, 0.5)
 		hair = Color(0.96, 0.72, 0.28)
-	if id in ["nhonho", "barriga"]:
-		hair = Color(0.08, 0.06, 0.05)
 	shirt = look.get("shirt", shirt)
 	hair = look.get("hair", hair)
 	var skin: Color = look.get("skin", SKIN)
-	var big: float = look.get("big", 1.15 if (id == "nhonho" or id == "barriga") else 1.0)
+	var big: float = look.get("big", 1.0)
 	# corpo
 	ProcMesh.rbox(d, Vector3(0.55 * big, 0.55, 0.38 * big), Vector3(0, 0.3, 0), shirt)
-	if id == "nhonho": # camiseta listrada
-		var stripes: Array[Color] = [Color(0.95, 0.8, 0.15), Color(0.2, 0.7, 0.3), Color(0.25, 0.5, 0.9)]
-		for i in 3:
-			ProcMesh.rbox(d, Vector3(0.6 * big, 0.08, 0.42 * big), Vector3(0, 0.15 + 0.14 * float(i), 0), stripes[i])
-	if id == "girafales" or id == "barriga":
-		ProcMesh.rbox(d, Vector3(0.1, 0.35, 0.05), Vector3(0, 0.38, -0.2), Color(0.8, 0.1, 0.12) if id == "girafales" else Color(0.1, 0.1, 0.1)) # gravata
 	# cabeça
 	ProcMesh.sphere(hd, 0.27 * big, Vector3(0, 0.82, 0), skin)
 	ProcMesh.sphere(hd, 0.285 * big, Vector3(0, 0.87, 0.05), hair, Vector3(1, 0.95, 0.95))
@@ -690,89 +349,10 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 	_build_limbs(d, id, rig, shirt, big)
 	_build_stars()
 	# acessórios por personagem
-	match id:
-		"brunhild":
-			FendaCast.brunhild(d, hd)
-		"chaves":
-			var green: Color = Color(0.36, 0.62, 0.26)
-			var plaid: Color = Color(0.2, 0.42, 0.16)
-			ProcMesh.sphere(hd, 0.31, Vector3(0, 0.95, 0.02), green, Vector3(1.0, 0.72, 1.02), 0.9)   # copa redonda
-			for y: float in [0.97, 1.07]: # listras do xadrez (horizontais)
-				ProcMesh.torus(hd, 0.28 - (y - 0.97) * 1.2, 0.3 - (y - 0.97) * 1.2, Vector3(0, y, 0.02), plaid, Vector3.ZERO)
-			for i in 4: # listras do xadrez (verticais)
-				var piv := Node3D.new()
-				piv.position = Vector3(0, 0.95, 0.02)
-				piv.rotation.y = PI * float(i) / 4.0
-				hd.add_child(piv)
-				var arc: MeshInstance3D = ProcMesh.torus(piv, 0.215, 0.235, Vector3.ZERO, plaid, Vector3(90, 0, 0))
-				arc.scale = Vector3(1.32, 1.0, 1.0)
-			# aba: disco achatado; a metade de trás fica escondida dentro da copa (sobra uma meia-lua na frente)
-			var brim: MeshInstance3D = ProcMesh.cyl(hd, 0.25, 0.035, Vector3(0, 0.92, -0.24), green.darkened(0.12), Vector3(-12, 0, 0), -1.0, 0.9)
-			brim.scale = Vector3(1.0, 1.0, 0.72)
-			for sx: float in [-0.29, 0.29]: # abas das orelhas: ovais achatados
-				ProcMesh.sphere(hd, 0.19, Vector3(sx, 0.8, 0.04), green, Vector3(0.28, 1.0, 0.92), 0.9)
-			ProcMesh.rbox(d, Vector3(0.12, 0.45, 0.04), Vector3(-0.2, 0.3, -0.2), Color(0.9, 0.55, 0.15)) # suspensório
-			ProcMesh.rbox(d, Vector3(0.12, 0.45, 0.04), Vector3(0.2, 0.3, -0.2), Color(0.9, 0.55, 0.15))
-		"chiquinha":
-			ProcMesh.sphere(hd, 0.13, Vector3(-0.36, 0.98, 0.05), hair)
-			ProcMesh.sphere(hd, 0.13, Vector3(0.36, 0.98, 0.05), hair)
-			ProcMesh.sphere(hd, 0.05, Vector3(-0.3, 0.98, 0.05), Color(0.95, 0.85, 0.2))
-			ProcMesh.sphere(hd, 0.05, Vector3(0.3, 0.98, 0.05), Color(0.95, 0.85, 0.2))
-			for sx: float in [-0.12, 0.12]:
-				ProcMesh.torus(hd, 0.075, 0.115, Vector3(sx, 0.86, -0.27), Color.BLACK, Vector3(90, 0, 0))
-		"quico":
-			ProcMesh.sphere(hd, 0.3, Vector3(0, 1.0, 0.0), Color(0.2, 0.35, 0.8), Vector3(1, 0.7, 1))
-			ProcMesh.rbox(hd, Vector3(0.18, 0.2, 0.55), Vector3(0, 1.08, 0.0), Color(0.95, 0.8, 0.15))
-			ProcMesh.rbox(hd, Vector3(0.18, 0.18, 0.5), Vector3(-0.2, 1.05, 0.0), Color(0.85, 0.15, 0.15))
-			_prop = Node3D.new()
-			_prop.position = Vector3(0, 1.33, 0.0)
-			hd.add_child(_prop)
-			ProcMesh.cyl(hd, 0.015, 0.1, Vector3(0, 1.26, 0.0), Color.BLACK)
-			ProcMesh.rbox(_prop, Vector3(0.8, 0.02, 0.09), Vector3.ZERO, Color(0.2, 0.4, 0.85))
-			ProcMesh.rbox(d, Vector3(0.34, 0.07, 0.05), Vector3(0, 0.62, -0.2), Color(0.85, 0.12, 0.15)) # lenço
-		"nhonho":
-			pass
-		"popis":
-			ProcMesh.sphere(hd, 0.13, Vector3(-0.15, 1.12, 0.0), Color(1.0, 0.45, 0.7), Vector3(1.3, 1, 0.6))
-			ProcMesh.sphere(hd, 0.13, Vector3(0.15, 1.12, 0.0), Color(1.0, 0.45, 0.7), Vector3(1.3, 1, 0.6))
-			ProcMesh.sphere(hd, 0.07, Vector3(0, 1.12, 0.0), Color(0.95, 0.3, 0.55))
-		"madruga":
-			ProcMesh.cyl(hd, 0.3, 0.22, Vector3(0, 1.08, 0.0), Color(0.45, 0.62, 0.85), Vector3.ZERO, 0.26)
-			ProcMesh.cyl(hd, 0.44, 0.04, Vector3(0, 0.98, 0.0), Color(0.4, 0.57, 0.8))
-			ProcMesh.rbox(hd, Vector3(0.3, 0.06, 0.05), Vector3(0, 0.72, -0.27), Color(0.1, 0.07, 0.05)) # bigode
-		"jaiminho":
-			ProcMesh.cyl(hd, 0.3, 0.2, Vector3(0, 1.06, 0.0), Color(0.28, 0.38, 0.58), Vector3.ZERO, 0.28)
-			ProcMesh.rbox(hd, Vector3(0.45, 0.05, 0.25), Vector3(0, 0.99, -0.34), Color(0.15, 0.2, 0.3))
-			ProcMesh.rbox(hd, Vector3(0.3, 0.06, 0.05), Vector3(0, 0.72, -0.27), Color(0.75, 0.75, 0.78))
-			ProcMesh.rbox(d, Vector3(0.45, 0.4, 0.18), Vector3(0.38, 0.2, 0.15), Color(0.5, 0.32, 0.18)) # bolsa de cartas
-			ProcMesh.rbox(d, Vector3(0.3, 0.12, 0.05), Vector3(0.38, 0.45, 0.06), Color(0.95, 0.92, 0.8))
-		"florinda":
-			var cols: Array[Color] = [Color(0.95, 0.4, 0.65), Color(0.95, 0.85, 0.3)]
-			for i in 7:
-				var ang: float = TAU * float(i) / 7.0
-				ProcMesh.cyl(hd, 0.075, 0.2, Vector3(sin(ang) * 0.27, 1.02, cos(ang) * 0.24), cols[i % 2], Vector3(0, 0, 90) if i % 2 == 0 else Vector3(90, 0, 0))
-			ProcMesh.rbox(d, Vector3(0.6, 0.35, 0.05), Vector3(0, 0.28, -0.2), Color(0.95, 0.9, 0.8)) # avental
-		"girafales":
-			ProcMesh.cyl(hd, 0.44, 0.04, Vector3(0, 0.99, 0.0), Color(0.35, 0.22, 0.14))
-			ProcMesh.cyl(hd, 0.26, 0.26, Vector3(0, 1.12, 0.0), Color(0.35, 0.22, 0.14))
-			ProcMesh.cyl(hd, 0.025, 0.28, Vector3(0.06, 0.7, -0.36), Color(0.45, 0.28, 0.14), Vector3(90, 0, 0)) # charuto
-			ProcMesh.sphere(hd, 0.03, Vector3(0.06, 0.7, -0.5), Color(1.0, 0.5, 0.1), Vector3.ONE, 0.5, 2.0)
-			ProcMesh.rbox(hd, Vector3(0.3, 0.06, 0.05), Vector3(0, 0.74, -0.27), Color(0.6, 0.6, 0.62))
-		"barriga":
-			ProcMesh.rbox(hd, Vector3(0.32, 0.06, 0.05), Vector3(0, 0.72, -0.31), Color(0.1, 0.07, 0.05))
-			for sx: float in [-0.12, 0.12]:
-				ProcMesh.torus(hd, 0.07, 0.11, Vector3(sx, 0.87, -0.31), Color.BLACK, Vector3(90, 0, 0))
-		"bruxa":
-			ProcMesh.cyl(hd, 0.58, 0.04, Vector3(0, 0.99, 0.0), Color(0.18, 0.3, 0.55))
-			ProcMesh.cyl(hd, 0.32, 0.65, Vector3(0, 1.32, 0.0), Color(0.18, 0.3, 0.55), Vector3.ZERO, 0.05)
-			ProcMesh.cyl(hd, 0.34, 0.1, Vector3(0, 1.08, 0.0), Color(0.45, 0.25, 0.6))
-			ProcMesh.cyl(hd, 0.06, 0.28, Vector3(0, 0.74, -0.38), SKIN, Vector3(-90, 0, 0), 0.01) # nariz de bruxa
-			ProcMesh.sphere(d, 0.2, Vector3(0.1, 1.0, 0.45), Color(0.05, 0.05, 0.07), Vector3(1, 0.8, 1.3)) # gato preto
-			for sx: float in [0.02, 0.18]:
-				ProcMesh.cyl(d, 0.05, 0.1, Vector3(sx, 1.2, 0.4), Color(0.05, 0.05, 0.07), Vector3.ZERO, 0.0)
-				ProcMesh.sphere(d, 0.025, Vector3(sx, 1.08, 0.27), Color(0.95, 0.85, 0.2), Vector3.ONE, 0.2, 1.5)
-		_:
-			FendaCrew.dress(id, d, hd)
+	if id == "brunhild":
+		FendaCast.brunhild(d, hd)
+	else:
+		FendaCrew.dress(id, d, hd)
 
 
 ## Braços até as mãos no volante/guidão e pernas sentadas até o piso, com as roupas de cada personagem.
@@ -786,54 +366,10 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 	var shin: Color = pants
 	var shoe: Color = Color(0.1, 0.08, 0.07)
 	var skirt: Color = Color(0, 0, 0, 0)
-	var bare_forearm: bool = false
-	match id:
-		"brunhild":
-			pants = Color(0.3, 0.22, 0.18)
-			shin = Color(0.88, 0.85, 0.78) # botas de pele
-			shoe = Color(0.35, 0.2, 0.1)
-		"chaves":
-			pants = Color(0.5, 0.33, 0.2)
-			shin = pants
-			shoe = Color(0.35, 0.22, 0.12)
-			bare_forearm = true
-		"chiquinha":
-			pants = SKIN
-			shin = Color(0.96, 0.96, 0.96)
-			skirt = Color(0.2, 0.6, 0.3)
-		"quico":
-			pants = Color(0.08, 0.08, 0.1)
-			shin = Color(0.96, 0.96, 0.96)
-		"nhonho":
-			pants = Color(0.12, 0.12, 0.14)
-			shin = Color(0.96, 0.96, 0.96)
-			bare_forearm = true
-		"popis":
-			pants = SKIN
-			shin = Color(0.96, 0.96, 0.96)
-			skirt = Color(1.0, 0.65, 0.82)
-		"madruga":
-			pants = Color(0.3, 0.42, 0.6)
-			shin = pants
-			shoe = Color(0.55, 0.5, 0.4)
-			bare_forearm = true
-		"jaiminho":
-			pants = Color(0.28, 0.36, 0.55)
-			shin = pants
-		"florinda":
-			pants = SKIN
-			shin = SKIN
-			skirt = Color(0.9, 0.5, 0.55)
-		"girafales":
-			pants = Color(0.25, 0.16, 0.1)
-			shin = pants
-		"barriga":
-			pants = Color(0.42, 0.26, 0.13)
-			shin = pants
-			shoe = Color(0.3, 0.17, 0.08)
-		"bruxa":
-			pants = Color(0.2, 0.32, 0.58) # vestido comprido
-			shin = Color(0.08, 0.08, 0.1)  # botas
+	if id == "brunhild":
+		pants = Color(0.3, 0.22, 0.18)
+		shin = Color(0.88, 0.85, 0.78) # botas de pele
+		shoe = Color(0.35, 0.2, 0.1)
 	var look: Dictionary = FendaCrew.look(id)
 	var skin: Color = look.get("skin", SKIN)
 	pants = look.get("pants", pants)
@@ -862,10 +398,9 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 		var upper: Color = FendaCast.STEEL if robot else shirt
 		if bare:
 			upper = skin
-		var fore: Color = SKIN if bare_forearm else upper
 		var parts: Array[Node3D] = [
 			_limb(d, shoulder, elbow, 0.07 * big, upper),
-			_limb(d, elbow, hand, 0.06 * big, fore),
+			_limb(d, elbow, hand, 0.06 * big, upper),
 			ProcMesh.sphere(d, 0.075, hand, Color(0.35, 0.38, 0.44) if robot else skin),
 		]
 		if robot:
@@ -885,7 +420,7 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 	if bare:
 		shirt = skin
 	_limb(_cheer, Vector3.ZERO, Vector3(0.14, 0.28, 0.0), 0.07 * big, shirt)
-	_limb(_cheer, Vector3(0.14, 0.28, 0.0), Vector3(0.1, 0.58, -0.02), 0.06 * big, SKIN if bare_forearm else shirt)
+	_limb(_cheer, Vector3(0.14, 0.28, 0.0), Vector3(0.1, 0.58, -0.02), 0.06 * big, shirt)
 	ProcMesh.sphere(_cheer, 0.085, Vector3(0.1, 0.62, -0.02), skin)
 
 

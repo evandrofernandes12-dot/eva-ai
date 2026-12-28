@@ -1,7 +1,7 @@
 # Chavinho's Kart (Godot 4.3+ / GDScript)
 
-Kart arcade 3D inspirado em *El Chavo del Ocho* e em *Mario Kart*. MVP jogável: menu → seleção de piloto →
-corrida de 3 voltas contra 7 pilotos de IA (Circuito da Vila) → pódio.
+Kart arcade 3D no tema "Fenda do Tempo" (vikings, dinossauros, magia, futuro e espaço). MVP jogável: menu → seleção de piloto →
+corrida de 3 voltas contra 7 pilotos de IA → pódio.
 
 ## Como rodar
 1. Abra **Godot 4.3+** → *Import* → selecione `chavinhos-kart/project.godot`.
@@ -20,8 +20,8 @@ corrida de 3 voltas contra 7 pilotos de IA (Circuito da Vila) → pódio.
 **Tablet/celular:** os controles de toque aparecem sozinhos (◀ ▶ à esquerda; ACEL, FREIO, DRIFT, ITEM à direita; VOLTAR e pausa). Multitoque suportado.
 
 ## Modos de jogo
-- **Corrida Rápida**: escolha piloto, pista (4) e nº de voltas. Salva a melhor volta de cada pista.
-- **Copa da Vila**: você escolhe 4 pistas e a ordem; corrida contra os mesmos 7 rivais; pontos 15-12-10-8-6-4-2-1 e troféu ouro/prata/bronze.
+- **Corrida Rápida**: escolha piloto, pista (8) e nº de voltas. Salva a melhor volta de cada pista.
+- **Copa**: você escolhe 4 pistas e a ordem; corrida contra os mesmos 7 rivais; pontos 15-12-10-8-6-4-2-1 e troféu ouro/prata/bronze.
 - **Batalha de Balões**: arena circular, 3 balões por kart (cada rodopio estoura um), 2 minutos, vence o último vivo ou quem tiver mais balões.
 - **Desafios**: 6 missões (sem itens, comer sanduíches, mini-turbos de drift, acertar rivais, tempo-limite, pódio largando em último). O progresso é salvo.
 - **Online** (até 8 pessoas, bots completam o grid): Corrida ou Batalha.
@@ -30,7 +30,7 @@ corrida de 3 voltas contra 7 pilotos de IA (Circuito da Vila) → pódio.
 
 Todas têm texturas reais (grama, areia, terra, neve, asfalto, madeira, pedra e metal), capim, pedras, **obstáculos com colisão**, até 3 **rampas** (madeira, ferro e pedra) e um **tobogã** (`TrackPath.gd` escolhe os lugares; `TrackBase.gd` e `Nature.gd` constroem).
 Texturas e céus: [ambientCG](https://ambientcg.com) e [Poly Haven](https://polyhaven.com), licença CC0 (domínio público), em `assets/textures/`.
-Circuito da Vila · Acapulco Sunset (areia freia muito) · Casa da Bruxa do 71 (interior escuro) · Ferro-Velho do Seu Barriga.
+Vila do Tempo · Praia dos Náufragos · Mansão da Vovó Runa · Ferro-Velho Cósmico · Fiorde de Neon · Vale dos Tiranos · Anéis de Saturno · Templo do Sol Robô.
 
 ## Online
 Veja **DEPLOY.md** para publicar a versão web e o servidor. Resumo: amigos entram pelo link da versão web, de qualquer aparelho.
@@ -41,11 +41,11 @@ Veja **DEPLOY.md** para publicar a versão web e o servidor. Resumo: amigos entr
 - Cada jogador simula o próprio kart e envia o estado 20x/s; o anfitrião simula os bots e decide o resultado. Se alguém sair, o kart vira bot.
 
 ## Conteúdo
-- **11 pilotos** (`resources/racers/*.tres`, `RacerStats`): Chaves, Chiquinha, Quico, Nhonho, Popis, Seu Madruga,
-  Jaiminho, Dona Florinda, Prof. Girafales, Seu Barriga e Bruxa do 71 — cada um com kart e visual procedural próprios.
-- **Itens**: Sanduíche de Presunto (turbo), Bola Quadrada e Chinelo da Dona Florinda (teleguiados),
+- **12 pilotos** (`resources/racers/*.tres`, `RacerStats`): Brunhild Trovão, Rexton, Vovó Runa, Ugo Pedrada, Faraó-9, Trixie,
+  Capitã Cometa, Olaf Barbagelo, Zuzu, Kenzo-X, Mamu e Faísca — kart e visual em `FendaCast`, `FendaCrew` e `FendaGang`.
+- **Itens**: Sanduíche de Presunto (turbo), Bola Quadrada e Chinelo Voador (teleguiados),
   Balde de Água e Barril (obstáculos). Caixas de item sorteiam por posição (quem está atrás recebe mais ofensivos).
-- **Pista**: Circuito da Vila (917 m, curvas de até ~30 m de raio, paredes com colisão, zona off-road que reduz a velocidade).
+- **Pista**: Vila do Tempo (917 m, curvas de até ~30 m de raio, paredes com colisão, zona off-road que reduz a velocidade).
 - **Áudio 100% procedural**: motor via `AudioStreamGenerator` (pitch segue a velocidade), SFX sintetizados em `AudioManager`.
 
 ## Arquitetura

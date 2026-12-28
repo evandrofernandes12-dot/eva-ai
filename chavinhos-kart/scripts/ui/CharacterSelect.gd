@@ -36,7 +36,7 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	row.add_child(grid)
 	for stats in Global.racers:
-		var b: Button = UIStyle.button(stats.display_name, 17, Vector2(162, 78))
+		var b: Button = UIStyle.button(stats.display_name, 18, Vector2(162, 118))
 		b.focus_entered.connect(_select.bind(stats))
 		b.mouse_entered.connect(_select.bind(stats))
 		b.pressed.connect(_start.bind(stats))

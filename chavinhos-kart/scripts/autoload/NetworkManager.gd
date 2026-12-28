@@ -14,7 +14,7 @@ signal rooms_updated
 signal connecting_status(message: String)
 
 ## Mude a cada alteração que afete a rede. Cliente e servidor precisam ter a mesma versão.
-const GAME_VERSION: String = "3.1"
+const GAME_VERSION: String = "3.2"
 ## Endereço do servidor oficial (Render). Troque pelo endereço real depois de criar o serviço.
 const DEFAULT_SERVER_URL: String = "wss://chavinhos-kart.onrender.com"
 const PORT: int = 47320
@@ -54,7 +54,7 @@ var _last_seen: Dictionary = {} # peer_id -> ms da última mensagem
 var _ping_t: float = 0.0
 
 var _my_name: String = "Jogador"
-var _my_racer: String = "chaves"
+var _my_racer: String = "brunhild"
 var _udp_tx: PacketPeerUDP
 var _udp_rx: PacketPeerUDP
 var _bcast_t: float = 0.0

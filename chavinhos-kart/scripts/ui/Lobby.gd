@@ -22,7 +22,7 @@ func _ready() -> void:
 		NetworkManager.players = {
 			2: {"name": "Ana", "racer": "rexton", "ready": true, "vote": 4},
 			3: {"name": "Bia", "racer": "brunhild", "ready": true, "vote": 4},
-			4: {"name": "Caio", "racer": "bruxa", "ready": false, "vote": 1},
+			4: {"name": "Caio", "racer": "runa", "ready": false, "vote": 1},
 		}
 	if not NetworkManager.active and not preview_only:
 		Global.goto_online()
