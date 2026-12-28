@@ -1,5 +1,7 @@
 # Fenda Kart (Godot 4.3+ / GDScript)
 
+Versão atual: 4.1 (9 itens novos, vácuo e manobra nas rampas).
+
 Kart arcade 3D no tema "Fenda do Tempo" (vikings, dinossauros, magia, futuro e espaço). MVP jogável: menu → seleção de piloto →
 corrida de 3 voltas contra 7 pilotos de IA → pódio.
 
