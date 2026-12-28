@@ -59,6 +59,17 @@ func play_sfx(sfx_name: String, volume_db: float = 0.0, pitch: float = 1.0) -> v
 	p.play()
 
 
+## Som de algo que aconteceu com um kart: alto se for perto do jogador, baixo ou mudo se for longe.
+func play_near(sfx_name: String, source: Node3D, reach: float = 45.0) -> void:
+	for node in get_tree().get_nodes_in_group("karts"):
+		if node.get("is_player") == true:
+			var d: float = (node as Node3D).global_position.distance_to(source.global_position)
+			if d < reach:
+				play_sfx(sfx_name, -14.0 * d / reach)
+			return
+	play_sfx(sfx_name, -6.0)
+
+
 func _synth(duration: float, gen: Callable) -> AudioStreamWAV:
 	var n: int = int(duration * MIX_RATE)
 	var data := PackedByteArray()
@@ -85,7 +96,7 @@ func _build_sfx() -> void:
 	sfx["pickup"] = _synth(0.3, func(t: float, p: float) -> float:
 		var f: float = 520.0 * pow(2.0, floorf(p * 4.0) / 4.0 * 1.5)
 		return (1.0 if fmod(t * f, 1.0) < 0.5 else -1.0) * 0.28 * (1.0 - p))
-	# Turbo (sanduíche / drift)
+	# Turbo (foguete / drift)
 	sfx["boost"] = _synth(0.7, func(t: float, p: float) -> float:
 		var f: float = 180.0 + 700.0 * p
 		return (sin(TAU * f * t) * 0.35 + (randf() * 2.0 - 1.0) * 0.3) * sin(p * PI))
@@ -98,8 +109,8 @@ func _build_sfx() -> void:
 	# Arremesso
 	sfx["throw"] = _synth(0.25, func(t: float, p: float) -> float:
 		return (randf() * 2.0 - 1.0) * 0.4 * sin(p * PI))
-	# Splash (balde)
-	sfx["splash"] = _synth(0.45, func(t: float, p: float) -> float:
+	# Gosma
+	sfx["gosma"] = _synth(0.45, func(t: float, p: float) -> float:
 		return (randf() * 2.0 - 1.0) * 0.5 * pow(1.0 - p, 2.0))
 	# Faísca de drift (nível subiu)
 	sfx["tick"] = _synth(0.09, func(t: float, p: float) -> float:
@@ -116,6 +127,23 @@ func _build_sfx() -> void:
 	sfx["vidro"] = _synth(0.8, func(t: float, p: float) -> float:
 		var ring: float = sin(TAU * 2350.0 * t) * 0.3 + sin(TAU * 3170.0 * t) * 0.22 + sin(TAU * 4490.0 * t) * 0.16
 		return (ring * (0.6 + 0.4 * sin(t * 170.0)) + (randf() * 2.0 - 1.0) * 0.7 * pow(1.0 - p, 3.0)) * pow(1.0 - p, 2.2))
+	# Martelo do Trovão
+	sfx["trovao"] = _synth(1.0, func(t: float, p: float) -> float:
+		return (sin(TAU * (75.0 - 40.0 * p) * t) * 0.7 + (randf() * 2.0 - 1.0) * (0.9 if p < 0.12 else 0.35 * (0.6 + 0.4 * sin(t * 43.0)))) * pow(1.0 - p, 1.6))
+	# Bola de Neve: gelo se formando
+	sfx["gelo"] = _synth(0.6, func(t: float, p: float) -> float:
+		return (sin(TAU * (1900.0 + 900.0 * p) * t) * 0.25 + sin(TAU * 3300.0 * t) * 0.15 + (randf() * 2.0 - 1.0) * 0.35 * pow(1.0 - p, 4.0)) * (1.0 - p))
+	# Relógio do Tempo: tique-taque que vai ficando grave
+	sfx["relogio"] = _synth(1.2, func(t: float, p: float) -> float:
+		var beat: float = fmod(p * 5.0, 1.0)
+		return sin(TAU * (900.0 - 620.0 * p) * t) * 0.5 * pow(1.0 - beat, 5.0) + sin(TAU * (260.0 - 170.0 * p) * t) * 0.25 * (1.0 - p))
+	# Escudo Rúnico
+	sfx["escudo"] = _synth(0.7, func(t: float, p: float) -> float:
+		return (sin(TAU * 523.0 * t) + sin(TAU * 784.0 * t) + sin(TAU * 1046.0 * t) * p) * 0.22 * sin(p * PI))
+	# Filhote de dino
+	sfx["dino"] = _synth(0.45, func(t: float, p: float) -> float:
+		var f: float = 620.0 + 380.0 * sin(p * PI) + 60.0 * sin(t * 190.0)
+		return (fmod(t * f, 1.0) * 2.0 - 1.0) * 0.32 * sin(p * PI))
 	# Gelatina
 	sfx["boing"] = _synth(0.45, func(t: float, p: float) -> float:
 		return sin(TAU * (150.0 + 260.0 * p + 50.0 * sin(t * 60.0)) * t) * 0.6 * (1.0 - p))

@@ -1,15 +1,15 @@
 class_name ChallengeDefs
 extends RefCounted
-## Desafios especiais. type: no_items | eat | drift | hits | time | place.
+## Desafios especiais. type: no_items | rockets | drift | hits | time | place.
 
 const LIST: Array[Dictionary] = [
 	{"id": "ch_noitems", "title": "Na Raça", "desc": "Vença a corrida sem usar nenhum item.",
 		"type": "no_items", "target": 1, "track": 0, "laps": 3},
-	{"id": "ch_eat", "title": "Fome de Sanduíche", "desc": "Use 4 Sanduíches de Presunto numa mesma corrida.",
-		"type": "eat", "target": 4, "track": 1, "laps": 3},
+	{"id": "ch_eat", "title": "Motor de Cometa", "desc": "Use 4 Foguetes Cometa numa mesma corrida.",
+		"type": "rockets", "target": 4, "track": 1, "laps": 3},
 	{"id": "ch_drift", "title": "Mestre do Drift", "desc": "Solte 6 mini-turbos de drift (nível azul ou mais).",
 		"type": "drift", "target": 6, "track": 2, "laps": 3},
-	{"id": "ch_hits", "title": "Chinelada Geral", "desc": "Acerte 4 rivais com seus itens.",
+	{"id": "ch_hits", "title": "Tempestade de Itens", "desc": "Acerte 4 rivais com seus itens.",
 		"type": "hits", "target": 4, "track": 3, "laps": 3},
 	{"id": "ch_time", "title": "Contra o Relógio", "desc": "Termine 3 voltas na Vila do Tempo em menos de 1:45.",
 		"type": "time", "target": 105, "track": 0, "laps": 3},

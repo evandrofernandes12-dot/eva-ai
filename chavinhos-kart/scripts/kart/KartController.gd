@@ -16,11 +16,15 @@ signal item_used(type: int)
 signal rival_hit
 signal jumped
 signal start_boosted(level: int)
+signal notice(text: String, color: Color) # aviso para quem dirige este kart
 
 const GRAVITY: float = 30.0
 const DRIFT_LEVEL_TIMES: Array[float] = [0.8, 1.7, 2.8]
 const DRIFT_BOOST_TIMES: Array[float] = [0.8, 1.3, 1.9]
 const KART_RADIUS: float = 1.9
+const DRAFT_REACH: float = 13.0    # vácuo: até esta distância do kart da frente
+const DRAFT_NEED: float = 1.1      # segundos colado para ganhar o impulso
+const TRICK_TIME: float = 0.5
 ## Largada turbo: segundos com o acelerador apertado na hora do VAI (apertar no "1" = ideal).
 const START_PERFECT: Vector2 = Vector2(0.1, 1.05)
 const START_GOOD: float = 1.6
@@ -62,6 +66,15 @@ var boost_power: float = 0.0
 var spin_timer: float = 0.0
 var invuln_timer: float = 0.0
 var bump_cooldown: float = 0.0
+var frozen: bool = false           # o rodopio atual é gelo (Bola de Neve)
+var shield_timer: float = 0.0      # Escudo Rúnico: protege do próximo ataque
+var slow_timer: float = 0.0        # Relógio do Tempo
+var sticky_timer: float = 0.0      # Gosma da Runa
+var draft_time: float = 0.0        # há quanto tempo está no vácuo de alguém
+var _draft_cd: float = 0.0
+var trick_timer: float = 0.0       # girando no ar (manobra)
+var _tricked: bool = false
+var _drift_held: bool = false
 var offroad: bool = false
 
 # ---- Empurrão, pulo e largada
@@ -101,6 +114,7 @@ var _hole_free: float = 0.0        # > 0: acabou de voltar, passa por cima dos b
 var _fall_back: float = 0.0        # onde volta para a pista
 
 @onready var visuals: KartVisuals = $Visuals
+var effects: KartEffects
 
 
 func _ready() -> void:
@@ -113,6 +127,8 @@ func _ready() -> void:
 		visuals = null # servidor: só a física
 	elif stats != null and visuals != null:
 		visuals.build(stats)
+		effects = KartEffects.new()
+		add_child(effects)
 		if is_remote and is_human:
 			_add_name_tag()
 
@@ -156,6 +172,9 @@ func _gather_input() -> void:
 		start_hold = start_hold + get_physics_process_delta_time() if in_throttle > 0.0 else 0.0
 	if finished and path != null:
 		_autopilot()
+	if Global.rehearsal == "itens" and path != null and not controls_locked:
+		_autopilot()
+		in_throttle = 1.0
 	if Input.is_action_just_pressed("use_item"):
 		use_item()
 	if Input.is_action_just_pressed("reset_kart"):
@@ -228,7 +247,11 @@ func _physics_process(delta: float) -> void:
 	var top: float = stats.max_speed * speed_mult
 	if offroad:
 		top *= offroad_factor
-	if boost_timer > 0.0:
+	if slow_timer > 0.0:
+		top *= 0.55
+	if sticky_timer > 0.0:
+		top *= 0.35
+	elif boost_timer > 0.0:
 		top += boost_power
 
 	# ---- aceleração / freio
@@ -249,8 +272,10 @@ func _physics_process(delta: float) -> void:
 	if speed > top:
 		speed = move_toward(speed, top, 25.0 * delta)
 
-	# ---- drift
+	# ---- drift, manobra e vácuo
+	_update_trick(delta)
 	_update_drift(delta, steer, can_drive)
+	_update_draft(delta)
 
 	# ---- rotação (curva)
 	var speed_ratio: float = clampf(absf(speed) / (stats.max_speed * 0.4), 0.0, 1.0)
@@ -302,7 +327,7 @@ func _physics_process(delta: float) -> void:
 	_update_look(delta)
 	if visuals != null:
 		visuals.update_visuals(delta, speed, steer, drifting, drift_dir, drift_level,
-			boost_timer > 0.0, spinning, offroad, stats.max_speed)
+			boost_timer > 0.0, spinning and not frozen, offroad, stats.max_speed)
 	if is_player:
 		AudioManager.set_engine(absf(speed) / (stats.max_speed + 8.0), not controls_locked or speed > 1.0)
 	_net_send(delta)
@@ -315,7 +340,11 @@ func _track_features(prev_dist: float, delta: float) -> void:
 		return
 	if airborne and is_on_floor() and velocity.y <= 0.0:
 		airborne = false
-		apply_boost(6.0, 0.6) # pouso
+		if _tricked: # manobra no ar: turbo maior no pouso
+			apply_boost(10.0, 1.3)
+			notice.emit("MANOBRA!", Color(0.6, 1.0, 0.5))
+		else:
+			apply_boost(6.0, 0.6) # pouso
 	if _pad_cd <= 0.0 and is_on_floor() and speed > 4.0 and spin_timer <= 0.0:
 		for p in path.pads:
 			var along: float = path.signed_delta(float(p["d"]), path_dist)
@@ -400,6 +429,10 @@ func _update_look(delta: float) -> void:
 	visuals.pitch = pitch
 	var blink: bool = invuln_timer > 0.0 and spin_timer <= 0.0 and int(Time.get_ticks_msec() / 90) % 2 == 0
 	visuals.visible = cam_hide <= 0.0 and not blink
+	visuals.trick = 1.0 - trick_timer / TRICK_TIME if trick_timer > 0.0 else 0.0
+	if effects != null:
+		effects.visible = cam_hide <= 0.0
+		effects.step(delta, self)
 
 
 func _update_timers(delta: float) -> void:
@@ -409,6 +442,11 @@ func _update_timers(delta: float) -> void:
 			boost_power = 0.0
 	if spin_timer > 0.0:
 		spin_timer -= delta
+		if spin_timer <= 0.0:
+			frozen = false
+	shield_timer = maxf(shield_timer - delta, 0.0)
+	slow_timer = maxf(slow_timer - delta, 0.0)
+	sticky_timer = maxf(sticky_timer - delta, 0.0)
 	if invuln_timer > 0.0:
 		invuln_timer -= delta
 	_hole_free -= delta
@@ -419,7 +457,8 @@ func _update_timers(delta: float) -> void:
 		if _roll_timer <= 0.0:
 			item_rolling = false
 			var total: int = get_tree().get_nodes_in_group("karts").size()
-			held_item = ItemDefs.roll(place, total)
+			var rockets: float = 5.0 if is_player and Global.mode == Global.Mode.CHALLENGE and str(Global.challenge.get("type", "")) == "rockets" else 0.0
+			held_item = ItemDefs.roll(place, total, path == null, rockets)
 			item_changed.emit(held_item)
 
 
@@ -605,7 +644,7 @@ func use_item() -> void:
 		_item_counter += 1
 		net_id = net_slot * 1000 + _item_counter
 		var gm: Node = get_tree().current_scene
-		if gm != null and gm.has_method("send_net") and it != ItemDefs.Type.SANDUICHE and is_multiplayer_authority():
+		if gm != null and gm.has_method("send_net") and is_multiplayer_authority():
 			gm.call("send_net", "item", net_slot, [it, net_id])
 	ItemDefs.spawn(self, it, net_id)
 
@@ -619,10 +658,27 @@ func apply_boost(power: float, duration: float) -> void:
 		AudioManager.play_sfx("boost")
 
 
-func spin_out(duration: float = 1.2) -> void:
+## O ataque não pega? (já atingido, protegido ou com escudo, que se gasta aqui)
+func _blocks_attack() -> bool:
 	if spin_timer > 0.0 or invuln_timer > 0.0 or finished:
-		return
+		return true
+	if shield_timer <= 0.0:
+		return false
+	shield_timer = 0.0
+	invuln_timer = 0.8
+	notice.emit("O ESCUDO PROTEGEU!", Color(0.5, 0.9, 1.0))
+	ItemBase.burst(self, global_position, Color(0.5, 0.9, 1.0), 30)
+	if is_player:
+		AudioManager.play_sfx("vidro")
+	return true
+
+
+## Rodopia (ou congela, com `ice`). Devolve false se não pegou.
+func spin_out(duration: float = 1.2, ice: bool = false) -> bool:
+	if _blocks_attack():
+		return false
 	spin_timer = duration
+	frozen = ice
 	invuln_timer = duration + 1.2
 	drifting = false
 	drift_level = 0
@@ -632,6 +688,93 @@ func spin_out(duration: float = 1.2) -> void:
 	spun_out.emit()
 	if is_player:
 		AudioManager.play_sfx("spin")
+		if ice:
+			notice.emit("CONGELOU!", Color(0.7, 0.95, 1.0))
+	return true
+
+
+## Relógio do Tempo de um rival.
+func slow_down(duration: float) -> bool:
+	if _blocks_attack():
+		return false
+	slow_timer = duration
+	notice.emit("TEMPO LENTO!", Color(0.5, 0.95, 1.0))
+	return true
+
+
+## Pisou na Gosma da Runa. Na batalha vale como acerto (estoura balão).
+func get_stuck() -> bool:
+	if path == null:
+		return spin_out(1.0)
+	if _blocks_attack():
+		return false
+	sticky_timer = 1.5
+	invuln_timer = 2.2
+	drifting = false
+	drift_level = 0
+	boost_timer = 0.0
+	speed *= 0.4
+	notice.emit("GRUDOU NA GOSMA!", Color(0.6, 1.0, 0.4))
+	return true
+
+
+## Mini-Portal: reaparece mais à frente, já andando no sentido da pista.
+func warp_ahead(meters: float) -> void:
+	if path == null:
+		return
+	var d: float = path_dist + meters
+	for extra: float in [0.0, 5.0, -5.0, 10.0, -10.0, 15.0, 20.0]:
+		if path.is_landing(path_dist + meters + extra):
+			d = path_dist + meters + extra
+			break
+	path_dist = fposmod(d, path.length)
+	var keep: float = maxf(speed, stats.max_speed * 0.8)
+	reset_to_track()
+	speed = keep
+	velocity = -global_transform.basis.z * keep
+	invuln_timer = maxf(invuln_timer, 1.0)
+	_hole_free = 1.5
+	apply_boost(6.0, 0.8)
+
+
+## Manobra: tocar em DRIFT durante o pulo da rampa gira o kart e dá um turbo no pouso.
+func do_trick() -> void:
+	if not airborne or _tricked or spin_timer > 0.0:
+		return
+	_tricked = true
+	trick_timer = TRICK_TIME
+	if is_player:
+		AudioManager.play_sfx("throw", 0.0, 1.5)
+
+
+func _update_trick(delta: float) -> void:
+	trick_timer = maxf(trick_timer - delta, 0.0)
+	if not airborne:
+		_tricked = false
+	elif in_drift and not _drift_held:
+		do_trick()
+	_drift_held = in_drift
+
+
+## Vácuo: colado atrás de alguém, na mesma linha, junta embalo e ganha um impulso para ultrapassar.
+func _update_draft(delta: float) -> void:
+	_draft_cd -= delta
+	var near: bool = false
+	if path != null and _draft_cd <= 0.0 and speed > stats.max_speed * 0.7 and spin_timer <= 0.0 and boost_timer <= 0.0 and not finished:
+		for node in get_tree().get_nodes_in_group("karts"):
+			var other: KartController = node as KartController
+			if other == null or other == self or other.finished or absf(other.speed) < stats.max_speed * 0.6:
+				continue
+			var gap: float = path.signed_delta(path_dist, other.path_dist)
+			if gap > 2.0 and gap < DRAFT_REACH and absf(other.lateral - lateral) < 1.8:
+				near = true
+				break
+	draft_time = draft_time + delta if near else maxf(draft_time - delta * 2.0, 0.0)
+	if draft_time >= DRAFT_NEED:
+		draft_time = 0.0
+		_draft_cd = 3.0
+		apply_boost(7.0, 1.2)
+		notice.emit("VÁCUO!", Color(0.8, 0.95, 1.0))
 
 
 func reset_to_track() -> void:
@@ -648,6 +791,8 @@ func reset_to_track() -> void:
 	drifting = false
 	drift_level = 0
 	spin_timer = 0.0
+	frozen = false
+	sticky_timer = 0.0
 	path_idx = -1
 	_update_track_position()
 
@@ -667,6 +812,9 @@ func net_payload() -> PackedFloat32Array:
 		bits += 8
 	if invuln_timer > 0.0:
 		bits += 64
+	for flag: Array in [[shield_timer > 0.0, 128], [slow_timer > 0.0, 256], [frozen, 512], [trick_timer > 0.0, 1024], [sticky_timer > 0.0, 2048]]:
+		if flag[0]:
+			bits += int(flag[1])
 	return PackedFloat32Array([float(net_slot), global_position.x, global_position.y, global_position.z,
 		rotation.y, speed, in_steer, float(bits), velocity.x, velocity.z])
 
@@ -699,6 +847,12 @@ func apply_net_state(d: PackedFloat32Array, at: int = 0) -> void:
 	spin_timer = 0.3 if bits & 8 != 0 else 0.0
 	drift_level = (bits >> 4) & 3
 	invuln_timer = 0.3 if bits & 64 != 0 else 0.0
+	shield_timer = 0.3 if bits & 128 != 0 else 0.0
+	slow_timer = 0.3 if bits & 256 != 0 else 0.0
+	frozen = bits & 512 != 0
+	if bits & 1024 != 0 and trick_timer <= 0.0:
+		trick_timer = TRICK_TIME
+	sticky_timer = 0.3 if bits & 2048 != 0 else 0.0
 	_net_vel = Vector3(d[at + 8], 0.0, d[at + 9])
 	_net_age = 0.0
 	if not _net_has or global_position.distance_to(_net_pos) > 25.0:
@@ -719,6 +873,7 @@ func _remote_step(delta: float) -> void:
 		_net_speed = move_toward(_net_speed, 0.0, 40.0 * delta)
 		boost_timer = 0.0
 		drifting = false
+	trick_timer = maxf(trick_timer - delta, 0.0)
 	var t: float = clampf(delta * 12.0, 0.0, 1.0)
 	global_position = global_position.lerp(_net_pos, t)
 	rotation.y = lerp_angle(rotation.y, _net_rot, t)
@@ -728,7 +883,7 @@ func _remote_step(delta: float) -> void:
 	_update_look(delta)
 	if visuals != null:
 		visuals.update_visuals(delta, speed, _net_steer, drifting, drift_dir, drift_level,
-			boost_timer > 0.0, spin_timer > 0.0, offroad, stats.max_speed)
+			boost_timer > 0.0, spin_timer > 0.0 and not frozen, offroad, stats.max_speed)
 
 
 # ===================================================================== humor do piloto (animações)
@@ -737,7 +892,7 @@ func _remote_step(delta: float) -> void:
 func _update_mood(delta: float) -> void:
 	if visuals == null:
 		return
-	visuals.celebrating = finished
+	visuals.celebrating = finished or trick_timer > 0.0
 	_mood_t -= delta
 	if _mood_t > 0.0:
 		return

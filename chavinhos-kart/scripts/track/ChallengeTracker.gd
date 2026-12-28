@@ -21,7 +21,7 @@ func setup(d: Dictionary, k: KartController) -> void:
 
 func _on_item_used(type: int) -> void:
 	items_used += 1
-	if str(def["type"]) == "eat" and type == ItemDefs.Type.SANDUICHE:
+	if str(def["type"]) == "rockets" and type == ItemDefs.Type.FOGUETE:
 		count += 1
 	_emit()
 
@@ -42,7 +42,7 @@ func progress_text() -> String:
 	var t: String = str(def.get("type", ""))
 	var target: int = int(def.get("target", 0))
 	match t:
-		"eat", "drift", "hits":
+		"rockets", "drift", "hits":
 			return "%s: %d/%d" % [str(def["title"]), count, target]
 		"no_items":
 			return "%s: itens usados %d" % [str(def["title"]), items_used]
@@ -66,9 +66,9 @@ func evaluate(place: int, finish_time: float, finished: bool) -> Dictionary:
 		"no_items":
 			done = finished and place == 1 and items_used == 0
 			text = "Venceu sem itens!" if done else "Precisa vencer sem usar itens (usou %d)." % items_used
-		"eat":
+		"rockets":
 			done = count >= target
-			text = "Sanduíches usados: %d/%d" % [count, target]
+			text = "Foguetes usados: %d/%d" % [count, target]
 		"drift":
 			done = count >= target
 			text = "Mini-turbos: %d/%d" % [count, target]

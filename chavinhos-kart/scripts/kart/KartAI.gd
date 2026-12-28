@@ -30,6 +30,9 @@ func _ready() -> void:
 	lane_offset = randf_range(-4.5, 4.5)
 	_wobble = randf() * 10.0
 	_react = _new_reaction()
+	kart.jumped.connect(func() -> void:
+		if randf() < _smart * 0.55:
+			kart.do_trick())
 	# alguns bots também acertam a largada
 	if randf() < _smart * 0.5:
 		kart.start_hold = randf_range(0.5, 1.5)
@@ -360,19 +363,31 @@ func _handle_items(delta: float) -> void:
 
 
 func _good_moment() -> bool:
-	var throws: bool = kart.held_item == ItemDefs.Type.BOLA_QUADRADA or kart.held_item == ItemDefs.Type.CHINELO
+	var item: int = kart.held_item
+	var throws: bool = ItemDefs.is_thrown(item)
 	if battle_mode:
 		var rival: KartController = _nearest_rival()
-		return not throws or (rival != null and kart.global_position.distance_to(rival.global_position) < 55.0)
+		var far: float = kart.global_position.distance_to(rival.global_position) if rival != null else 999.0
+		return far < (11.0 if item == ItemDefs.Type.MARTELO else 55.0) or not (throws or item == ItemDefs.Type.MARTELO)
 	if _smart < 0.5:
 		return true # fácil: usa sem pensar
-	if kart.held_item == ItemDefs.Type.SANDUICHE:
+	if item == ItemDefs.Type.ESCUDO or item == ItemDefs.Type.PORTAL:
+		return kart.is_on_floor()
+	if item == ItemDefs.Type.RELOGIO:
+		return kart.place > 1
+	if item == ItemDefs.Type.FOGUETE:
 		return kart.boost_timer <= 0.0 and not _drifting and kart.path.turn_angle(kart.path_dist + 4.0, 45.0) < 0.4
 	for node in get_tree().get_nodes_in_group("karts"):
 		var other: KartController = node as KartController
 		if other == null or other == kart or other.finished:
 			continue
 		var gap: float = kart.path.signed_delta(kart.path_dist, other.path_dist)
+		if item == ItemDefs.Type.MARTELO:
+			if absf(gap) < 11.0 and other.invuln_timer <= 0.0:
+				return true
+			continue
+		if item == ItemDefs.Type.NEVE and absf(other.lateral - kart.lateral) > 3.5:
+			continue
 		if throws and gap > 5.0 and gap < 60.0 and other.invuln_timer <= 0.0:
 			return true
 		if not throws and gap < -4.0 and gap > -24.0 and absf(other.lateral - kart.lateral) < 4.0:

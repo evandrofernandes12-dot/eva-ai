@@ -163,6 +163,21 @@ static func slide_height(along: float) -> float:
 	return SLIDE_HEIGHT * (1.0 - smoothstep(0.0, 1.0, t)) + 0.28 * sin(t * TAU * 3.0) * sin(t * PI)
 
 
+## Dá para reaparecer aqui (Mini-Portal)? Longe de rampas, tobogã, pedras e buracos.
+func is_landing(d: float) -> bool:
+	if on_slide(d, 12.0, 4.0) or obstacle_near(d, 10.0):
+		return false
+	for r in ramps:
+		var gap: float = signed_delta(r, d)
+		if gap > -10.0 and gap < RAMP_LENGTH + 4.0:
+			return false
+	for h: Dictionary in hazards:
+		var ahead: float = signed_delta(d, float(h["d"]))
+		if ahead > -float(h["len"]) - 2.0 and ahead < 9.0:
+			return false
+	return true
+
+
 ## Está no tobogã (ou a menos de `before` metros dele)?
 func on_slide(d: float, before: float = 0.0, after: float = 0.0) -> bool:
 	if slide < 0.0:

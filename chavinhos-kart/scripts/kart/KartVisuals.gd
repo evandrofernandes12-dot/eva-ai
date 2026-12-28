@@ -43,6 +43,8 @@ var _anim_t: float = 0.0
 var _head_yaw: float = 0.0
 var _hit_t: float = 0.0
 var _jolt: float = 0.0
+var _trick_on: bool = false
+var trick: float = 0.0           # 0 a 1: giro da manobra no ar
 var pitch: float = 0.0           # nariz para cima na rampa / no pulo
 var _look_active: float = 0.0
 var _look_cd: float = 0.0
@@ -118,6 +120,13 @@ func update_visuals(delta: float, speed: float, steer: float, drifting: bool, dr
 			if absf(_spin_angle) < 0.01:
 				_spin_angle = 0.0
 			rotation.y = _spin_angle
+		if trick > 0.0: # manobra: uma volta completa
+			_spin_angle = 0.0
+			rotation.y = smoothstep(0.0, 1.0, trick) * TAU
+			_trick_on = true
+		elif _trick_on:
+			_trick_on = false
+			rotation.y = 0.0
 
 	_animate_driver(delta, steer, drifting, drift_dir, spinning)
 

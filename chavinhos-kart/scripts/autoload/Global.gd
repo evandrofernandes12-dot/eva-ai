@@ -278,13 +278,20 @@ func finish_secret(order: Array[Dictionary]) -> void:
 
 
 ## Ensaio (só por argumento, --ensaio=castelo[:plateia|:podio|:trofeus|:portal|:torcida]): vai direto para a corrida secreta.
+## --ensaio=itens:1,2,g usa esses itens sozinho (número do tipo; g/r/s/t = congelar, ficar lento, grudar, manobra).
 var rehearsal: String = ""
+var rehearsal_items: PackedStringArray = []
 
 
 func rehearse(what: String) -> void:
 	var p: PackedStringArray = what.split(":")
 	rehearsal = p[1] if p.size() > 1 else "corrida"
 	selected_racer = racers[0]
+	if p[0] == "itens":
+		rehearsal = "itens"
+		rehearsal_items = p[1].split(",")
+		start_quick(0, 3)
+		return
 	if rehearsal == "trofeus":
 		for id in ["naves", "castelo", "dinos", "doces"]:
 			Save.add_secret_trophy(id)

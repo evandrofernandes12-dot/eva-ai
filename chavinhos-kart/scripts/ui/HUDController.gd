@@ -53,6 +53,8 @@ func bind(g: GameManager) -> void:
 	_minimap.setup(g)
 	player.start_boosted.connect(func(level: int) -> void:
 		_flash("LARGADA PERFEITA!" if level == 2 else "BOA LARGADA!", Color(0.4, 1.0, 0.9), 1.2))
+	player.notice.connect(func(text: String, color: Color) -> void: _flash(text, color, 1.1))
+	player.jumped.connect(_hint_trick)
 	if g.online:
 		var rb: Node = _pause_panel.find_child("Restart", true, false)
 		if rb != null:
@@ -119,7 +121,7 @@ func _build_ui() -> void:
 	_top_center.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(_top_center)
 	_item_icon = ItemIcon.new()
-	_item_icon.custom_minimum_size = Vector2(100, 100)
+	_item_icon.custom_minimum_size = Vector2(116, 116)
 	_top_center.add_child(_item_icon)
 	_item_name = UIStyle.label("", 16, Color.WHITE, 5)
 	_item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -337,7 +339,7 @@ func _process(delta: float) -> void:
 
 	# item (com "roleta" enquanto sorteia)
 	if player.item_rolling:
-		_item_icon.item = int(Time.get_ticks_msec() / 90) % 5 + 1
+		_item_icon.item = int(Time.get_ticks_msec() / 90) % ItemDefs.COUNT + 1
 		_item_name.text = "..."
 	else:
 		_item_icon.item = player.held_item
@@ -430,6 +432,16 @@ func _on_closing(seconds: float) -> void:
 		_flash("A corrida fecha em %d segundos!" % int(seconds), Color(1.0, 0.6, 0.3), 3.0)
 
 
+## Ensina a manobra nos primeiros pulos de cada corrida.
+var _hints: int = 0
+
+func _hint_trick() -> void:
+	if _hints >= 2 or player.finished:
+		return
+	_hints += 1
+	_flash("Toque em DRIFT no ar!", Color(0.6, 1.0, 0.5), 0.7)
+
+
 func _on_balloon_popped(kart: KartController, remaining: int) -> void:
 	if kart.is_player:
 		_flash("Estourou um balão! Restam %d" % remaining, Color(1.0, 0.5, 0.4), 1.5)
@@ -454,45 +466,22 @@ func _flash(text: String, color: Color, hold: float = 1.8) -> void:
 
 # ===================================================================== widgets internos
 
-## Ícone do item: moldura arredondada + formas simples desenhadas com _draw (sem texturas).
+## Ícone do item: moldura arredondada + fundo na cor do item + desenho (assets/itens).
 class ItemIcon extends Control:
 	var item: int = 0
 
 	func _draw() -> void:
 		var c: Vector2 = size * 0.5
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.05, 0.02, 0.65)
+		var tone: Color = ItemDefs.COLORS.get(item, Color(0.08, 0.05, 0.02)) as Color
+		sb.bg_color = Color(tone.darkened(0.45), 0.85) if item != 0 else Color(0.08, 0.05, 0.02, 0.5)
 		sb.border_color = Color(1.0, 0.85, 0.35, 0.95) if item != 0 else Color(1, 1, 1, 0.5)
 		sb.set_border_width_all(4)
 		sb.set_corner_radius_all(18)
 		draw_style_box(sb, Rect2(Vector2.ZERO, size))
-		match item:
-			ItemDefs.Type.SANDUICHE:
-				draw_rect(Rect2(c.x - 32, c.y - 18, 64, 12), Color(0.85, 0.6, 0.3))
-				draw_rect(Rect2(c.x - 34, c.y - 6, 68, 6), Color(0.3, 0.7, 0.25))
-				draw_rect(Rect2(c.x - 34, c.y, 68, 8), Color(0.95, 0.55, 0.6))
-				draw_rect(Rect2(c.x - 30, c.y + 8, 60, 5), Color(1.0, 0.85, 0.3))
-				draw_rect(Rect2(c.x - 32, c.y + 13, 64, 12), Color(0.8, 0.55, 0.28))
-			ItemDefs.Type.BOLA_QUADRADA:
-				draw_rect(Rect2(c.x - 27, c.y - 27, 18, 54), Color(0.9, 0.2, 0.2))
-				draw_rect(Rect2(c.x - 9, c.y - 27, 18, 54), Color(0.95, 0.8, 0.15))
-				draw_rect(Rect2(c.x + 9, c.y - 27, 18, 54), Color(0.2, 0.4, 0.9))
-			ItemDefs.Type.BALDE:
-				draw_colored_polygon(PackedVector2Array([
-					Vector2(c.x - 24, c.y - 22), Vector2(c.x + 24, c.y - 22),
-					Vector2(c.x + 17, c.y + 26), Vector2(c.x - 17, c.y + 26)]), Color(0.65, 0.68, 0.72))
-				draw_rect(Rect2(c.x - 22, c.y - 26, 44, 9), Color(0.3, 0.6, 0.95))
-			ItemDefs.Type.BARRIL:
-				draw_rect(Rect2(c.x - 24, c.y - 28, 48, 56), Color(0.5, 0.3, 0.14))
-				draw_rect(Rect2(c.x - 25, c.y - 18, 50, 7), Color(0.15, 0.15, 0.17))
-				draw_rect(Rect2(c.x - 25, c.y + 10, 50, 7), Color(0.15, 0.15, 0.17))
-			ItemDefs.Type.CHINELO:
-				draw_set_transform(c, 0.0, Vector2(0.6, 1.0))
-				draw_circle(Vector2.ZERO, 28.0, Color(0.2, 0.55, 0.85))
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				draw_rect(Rect2(c.x - 14, c.y - 6, 28, 8), Color(0.95, 0.92, 0.92))
-			_:
-				pass
+		var tex: Texture2D = ItemDefs.icon(item)
+		if tex != null:
+			draw_texture_rect(tex, Rect2(Vector2(5, 5), size - Vector2(10, 10)), false)
 
 
 ## Balões restantes (Batalha).

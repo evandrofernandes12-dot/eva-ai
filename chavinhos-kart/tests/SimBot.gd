@@ -16,6 +16,11 @@ var _t: float = 0.0
 var _stats: Dictionary = {}
 var _done: bool = false
 var _bad_nose: int = 0 # vezes em que ficou encalhado na ponta da mureta
+var _items: bool = false # itens=1: todos os karts usam todos os itens, sem parar
+var _used: Dictionary = {}
+var _hits: int = 0
+var _tricks: int = 0
+var _drafts: int = 0
 var _missing: bool = false # faltou algum elemento na pista
 
 
@@ -26,6 +31,7 @@ func _ready() -> void:
 		if a.begins_with("secreta="):
 			_secret = a.trim_prefix("secreta=")
 		_cup = _cup or a == "copa=1"
+		_items = _items or a == "itens=1"
 		_crooked = _crooked or a == "torto=1"
 	Engine.time_scale = float(SPEED)
 	Engine.physics_ticks_per_second = 60 * SPEED
@@ -61,6 +67,8 @@ func _physics_process(delta: float) -> void:
 	if g != _game:
 		_game = g
 		_setup(g)
+	if _items and not g.karts[0].controls_locked:
+		_shower(g)
 	if _crooked and not g.player.controls_locked:
 		_throw_crooked(g.player)
 	for k in g.karts:
@@ -77,6 +85,21 @@ func _physics_process(delta: float) -> void:
 			s["onde"] = Vector3i(k.global_position)
 		if k.global_position.y < -1.0:
 			s["caiu"] += 1
+
+
+## Chuva de itens: a cada 1,2 s cada kart usa o próximo tipo.
+func _shower(g: GameManager) -> void:
+	if _t < _next:
+		return
+	_next = _t + 1.2
+	_throws += 1
+	for i in g.karts.size():
+		var k: KartController = g.karts[i]
+		if k.finished or k.eliminated or k.spin_timer > 0.0:
+			continue
+		k.item_rolling = false
+		k.held_item = (_throws + i) % ItemDefs.COUNT + 1
+		k.use_item()
 
 
 ## A cada 3 s: kart no pé da rampa, virado para o muro e com turbo.
@@ -145,6 +168,11 @@ func _setup(g: GameManager) -> void:
 		k.jumped.connect(func() -> void: s["pulo"] += 1)
 		k.boosted.connect(func(_p: float) -> void: s["turbo"] += 1)
 		k.bumped.connect(func() -> void: s["batida"] += 1)
+		k.item_used.connect(func(type: int) -> void: _used[type] = int(_used.get(type, 0)) + 1)
+		k.rival_hit.connect(func() -> void: _hits += 1)
+		k.notice.connect(func(text: String, _c: Color) -> void:
+			_tricks += 1 if text == "MANOBRA!" else 0
+			_drafts += 1 if text == "VÁCUO!" else 0)
 	if g.lap_manager != null:
 		var p: TrackPath = g.track.path
 		_missing = p.slide < 0.0 or p.obstacles.size() < 3 or p.ramps.size() < 2
@@ -170,7 +198,10 @@ func _finish(problem: String) -> void:
 			tot[f] += s[f]
 	var off: float = 100.0 * float(tot["fora"]) / maxf(float(tot["n"]), 1.0)
 	print("SIM total pista=%d voltas=%d fora=%.1f%% %s" % [_index, laps, off, tot])
+	print("SIM   itens usados %s, acertos %d, manobras %d, vácuos %d" % [_used, _hits, _tricks, _drafts])
 	var bad: PackedStringArray = []
+	if _items and (_used.size() < ItemDefs.COUNT or _hits < 10):
+		bad.append("faltou item ou acerto")
 	if _secret != "" or _cup:
 		_check_secret(bad, problem, off)
 		return
@@ -207,7 +238,7 @@ func _finish(problem: String) -> void:
 			bad.append("bots quase não fazem drift")
 		if off > 15.0:
 			bad.append("bots saem demais da pista")
-	print("SIM pista=%d %s" % [_index, "PASSOU" if bad.is_empty() else "FALHOU: " + ", ".join(bad)])
+	print("SIM pista=%d%s %s" % [_index, " itens" if _items else "", "PASSOU" if bad.is_empty() else "FALHOU: " + ", ".join(bad)])
 	get_tree().quit(0 if bad.is_empty() else 1)
 
 

@@ -88,11 +88,42 @@ func _ready() -> void:
 	loaded = true
 	print("CARGA total %d ms" % (Time.get_ticks_msec() - began))
 	_start_sequence()
+	if Global.rehearsal == "itens":
+		_show_items()
 	if Global.rehearsal == "podio" or Global.rehearsal in ["portal", "torcida"] and next_secret != "":
 		if Global.rehearsal == "torcida":
 			player.race_progress = -9.0 # chega em último
 		await get_tree().create_timer(3.0).timeout
 		lap_manager._end_race()
+
+
+## Ensaio dos itens: usa um a um, com um rival por perto, para conferir as imagens.
+func _show_items() -> void:
+	while player.controls_locked:
+		await get_tree().physics_frame
+	await get_tree().create_timer(3.0, false, true).timeout
+	for what in Global.rehearsal_items:
+		player.invuln_timer = 0.0
+		var rival: KartController = karts[0] if karts[0] != player else karts[1]
+		rival.global_position = track.path.point_at(player.path_dist + 11.0) + track.path.right_at(player.path_dist + 11.0) * player.lateral + Vector3.UP * 0.3
+		rival.invuln_timer = 0.0
+		rival.refresh_path_position()
+		match what:
+			"g":
+				player.spin_out(1.5, true)
+			"r":
+				player.slow_down(3.0)
+			"s":
+				player.get_stuck()
+			"t":
+				player.velocity.y = 9.0
+				player.airborne = true
+				player.do_trick()
+			_:
+				player.held_item = int(what)
+				player.use_item()
+		print("ENSAIO ", what)
+		await get_tree().create_timer(2.6, false, true).timeout
 
 
 ## Carrega em etapas: entre uma e outra a tela atualiza a barra (o servidor não tem tela).
@@ -617,7 +648,7 @@ func on_event(kind: String, slot: int, data: Array) -> void:
 	elif kind == "hit":
 		for n in get_tree().get_nodes_in_group("net_items"):
 			if int(n.get("net_id")) == int(data[0]):
-				n.queue_free()
+				n.call("spend_hit")
 	elif kind == "takeover" and k != null:
 		k.set_multiplayer_authority(1)
 		k.is_human = false

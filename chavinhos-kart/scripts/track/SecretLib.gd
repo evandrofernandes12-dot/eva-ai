@@ -132,7 +132,7 @@ static func _material(old: BaseMaterial3D) -> Material:
 		m = photo(DIR + tag.substr(3) + ".jpg", Color.WHITE)
 		m.uv1_scale = Vector3(1, -1, 1) # nos .glb a imagem fica de cabeça para baixo
 		m.uv1_offset = Vector3(0, 1, 0)
-		if tag in ["im_brinq_janela", "im_video_grade", "im_video_placa"]:
+		if tag in ["im_brinq_janela", "im_video_grade", "im_video_placa", "im_item_portal"]:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	elif tag in ["vc", "vcl", "cristal"]:
 		m = StandardMaterial3D.new()

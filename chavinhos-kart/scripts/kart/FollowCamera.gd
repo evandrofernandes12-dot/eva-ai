@@ -38,6 +38,9 @@ func _physics_process(delta: float) -> void:
 	var dist: float = distance + (0.8 if target.boost_timer > 0.0 else 0.0)
 	var desired: Vector3 = target.global_position - _heading * dist + Vector3.UP * (height + 2.2 * _start_lift)
 	desired = _keep_inside(desired)
+	if global_position.distance_to(desired) > 30.0: # Mini-Portal ou volta à pista: a câmera vai junto
+		global_position = desired
+		_heading = fwd.normalized()
 	global_position = global_position.lerp(desired, clampf(delta * 9.0, 0.0, 1.0))
 	var look_at_pos: Vector3 = target.global_position + Vector3.UP * look_height + _heading * 3.0
 	if _shake > 0.0:
