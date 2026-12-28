@@ -101,7 +101,7 @@ func _start(stats: RacerStats) -> void:
 
 func _mode_title() -> String:
 	if Global.mode == Global.Mode.CUP:
-		return "COPA DA VILA"
+		return "COPA"
 	if Global.mode == Global.Mode.BATTLE:
 		return "BATALHA DE BALÕES"
 	if Global.mode == Global.Mode.CHALLENGE:

@@ -42,7 +42,7 @@ func _ready() -> void:
 	box.add_child(gap)
 
 	var first: Button = _mode_button(box, "CORRIDA RÁPIDA", _go_mode.bind(Global.Mode.QUICK))
-	_mode_button(box, "COPA DA VILA (4 pistas)", _go_mode.bind(Global.Mode.CUP))
+	_mode_button(box, "COPA (escolha 4 pistas)", _go_mode.bind(Global.Mode.CUP))
 	_mode_button(box, "BATALHA DE BALÕES", _go_mode.bind(Global.Mode.BATTLE))
 	_mode_button(box, "DESAFIOS", _go_mode.bind(Global.Mode.CHALLENGE))
 	_mode_button(box, "JOGAR ONLINE", Global.goto_online)

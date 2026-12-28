@@ -168,7 +168,7 @@ func _headline() -> Array:
 			}
 			var names: Dictionary = {"gold": "OURO", "silver": "PRATA", "bronze": "BRONZE", "": "nenhum desta vez"}
 			return [str(titles[_trophy_kind]), "Troféu: %s" % str(names[_trophy_kind])]
-		return ["COPA - ETAPA %d/%d" % [Global.cup_stage + 1, Global.CUP_TRACKS.size()], TrackCatalog.track_name(Global.track_index)]
+		return ["COPA - ETAPA %d/%d" % [Global.cup_stage + 1, Global.cup_tracks.size()], TrackCatalog.track_name(Global.track_index)]
 	if Global.mode == Global.Mode.BATTLE:
 		return ["BATALHA ENCERRADA", ""]
 	if Global.mode == Global.Mode.CHALLENGE:
@@ -216,7 +216,7 @@ func _build_ui(order: Array[Dictionary], standings: Array[Dictionary]) -> void:
 		if Global.cup_has_next():
 			first = _btn(left, "PRÓXIMA PISTA", Global.cup_next_race)
 		else:
-			first = _btn(left, "NOVA COPA", Global.start_cup)
+			first = _btn(left, "NOVA COPA", Global.goto_cup_setup)
 		_btn(left, "MENU PRINCIPAL", Global.goto_menu)
 	else:
 		first = _btn(left, "CORRER DE NOVO", Global.goto_race)

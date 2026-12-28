@@ -12,12 +12,13 @@ const RACER_IDS: Array[String] = [
 ]
 const TOTAL_RACERS: int = 8
 const DEFAULT_LAPS: int = 3
-const CUP_TRACKS: Array[int] = [0, 1, 2, 3]
+const CUP_LENGTH: int = 4
 const CUP_POINTS: Array[int] = [15, 12, 10, 8, 6, 4, 2, 1]
 
 const SCENE_MENU: String = "res://scenes/main/MainMenu.tscn"
 const SCENE_SELECT: String = "res://scenes/ui/CharacterSelect.tscn"
 const SCENE_TRACKS: String = "res://scenes/ui/TrackSelect.tscn"
+const SCENE_CUP: String = "res://scenes/ui/CupSetup.tscn"
 const SCENE_CHALLENGES: String = "res://scenes/ui/ChallengeSelect.tscn"
 const SCENE_ONLINE: String = "res://scenes/ui/OnlineMenu.tscn"
 const SCENE_LOBBY: String = "res://scenes/ui/Lobby.tscn"
@@ -35,6 +36,7 @@ var laps: int = DEFAULT_LAPS
 
 # ---- Copa
 var cup_stage: int = 0
+var cup_tracks: Array[int] = [0, 1, 2, 3] # escolhidas pelo jogador, na ordem
 var cup_points: Dictionary = {}       # id do piloto -> pontos
 var cup_stats: Dictionary = {}        # id do piloto -> RacerStats
 var cup_opponents: Array[RacerStats] = []
@@ -123,7 +125,7 @@ func after_character_select() -> void:
 		Mode.QUICK:
 			goto_tracks()
 		Mode.CUP:
-			start_cup()
+			goto_cup_setup()
 		Mode.BATTLE:
 			start_battle()
 		Mode.CHALLENGE:
@@ -139,14 +141,15 @@ func start_quick(index: int, lap_count: int = DEFAULT_LAPS) -> void:
 	goto_race()
 
 
-func start_cup() -> void:
+func start_cup(tracks: Array[int]) -> void:
+	cup_tracks = tracks.duplicate()
 	mode = Mode.CUP
 	cup_stage = 0
 	cup_points.clear()
 	cup_stats.clear()
 	cup_opponents.clear()
 	cup_opponents = _random_opponents()
-	track_index = CUP_TRACKS[0]
+	track_index = cup_tracks[0]
 	laps = DEFAULT_LAPS
 	goto_race()
 
@@ -195,12 +198,12 @@ func cup_standings() -> Array[Dictionary]:
 
 
 func cup_has_next() -> bool:
-	return cup_stage + 1 < CUP_TRACKS.size()
+	return cup_stage + 1 < cup_tracks.size()
 
 
 func cup_next_race() -> void:
 	cup_stage += 1
-	track_index = CUP_TRACKS[clampi(cup_stage, 0, CUP_TRACKS.size() - 1)]
+	track_index = cup_tracks[clampi(cup_stage, 0, cup_tracks.size() - 1)]
 	goto_race()
 
 
@@ -221,6 +224,10 @@ func goto_select() -> void:
 
 func goto_tracks() -> void:
 	_go(SCENE_TRACKS)
+
+
+func goto_cup_setup() -> void:
+	_go(SCENE_CUP)
 
 
 func goto_challenges() -> void:
