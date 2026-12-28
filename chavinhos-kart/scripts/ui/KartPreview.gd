@@ -25,7 +25,7 @@ func _ready() -> void:
 	cam.environment = env
 	cam.fov = 38.0
 	_viewport.add_child(cam)
-	cam.look_at_from_position(Vector3(3.6, 2.6, 4.6), Vector3(0, 0.8, 0), Vector3.UP)
+	cam.look_at_from_position(Vector3(3.6, 2.8, 4.6), Vector3(0, 1.12, 0), Vector3.UP)
 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-40.0, -30.0, 0.0)
