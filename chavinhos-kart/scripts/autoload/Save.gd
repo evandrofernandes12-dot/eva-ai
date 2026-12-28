@@ -1,4 +1,5 @@
 extends Node
+## (A pasta e o arquivo mantêm o nome antigo do jogo de propósito: é onde estão os recordes de quem já joga.)
 ## Configurações e progresso salvos em user://chavinho_save.cfg (recordes, desafios, troféus, opções).
 
 const PATH: String = "user://chavinho_save.cfg"

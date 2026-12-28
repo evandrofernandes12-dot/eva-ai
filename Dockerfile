@@ -1,4 +1,4 @@
-# Servidor online oficial do Chavinho's Kart (roda o projeto Godot em modo headless).
+# Servidor online oficial do Fenda Kart (roda o projeto Godot em modo headless).
 # Usado pelo Render (plano gratuito). A porta vem da variável PORT do Render.
 FROM debian:bookworm-slim
 
