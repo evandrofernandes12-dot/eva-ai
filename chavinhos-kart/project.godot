@@ -1,10 +1,10 @@
 ; Engine configuration file.
-; Gerado para o MVP "Chavinho's Kart" (Godot 4.3+)
+; Gerado para o MVP "Fenda Kart" (Godot 4.3+)
 config_version=5
 
 [application]
 
-config/name="Chavinho's Kart"
+config/name="Fenda Kart"
 config/description="Kart arcade 3D inspirado no universo de El Chavo del Ocho."
 run/main_scene="res://scenes/main/MainMenu.tscn"
 config/features=PackedStringArray("4.3", "Mobile")

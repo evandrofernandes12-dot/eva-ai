@@ -31,7 +31,7 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 8)
 	margin.add_child(box)
 
-	var title: Label = UIStyle.label("CHAVINHO'S KART", 76, UIStyle.YELLOW, 16)
+	var title: Label = UIStyle.label("FENDA KART", 76, UIStyle.YELLOW, 16)
 	box.add_child(title)
 	box.add_child(UIStyle.label("Uma corrida maluca pela Fenda do Tempo!", 26, Color.WHITE, 7))
 	box.add_child(UIStyle.label("Ouro %d  ·  Prata %d  ·  Bronze %d  ·  Desafios %d/%d" % [

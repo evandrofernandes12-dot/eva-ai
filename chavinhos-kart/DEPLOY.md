@@ -1,4 +1,4 @@
-# Publicar o Chavinho's Kart (para você e os amigos)
+# Publicar o Fenda Kart (para você e os amigos)
 
 Assim funciona:
 - **Versão web** (`https://evandrofernandes12-dot.github.io/eva-ai/`): tablet, celular, iPhone, notebook e PC abrem pelo link, sem instalar nada. Cada envio para o repositório atualiza o jogo sozinho.

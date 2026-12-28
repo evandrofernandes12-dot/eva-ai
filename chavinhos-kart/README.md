@@ -1,4 +1,4 @@
-# Chavinho's Kart (Godot 4.3+ / GDScript)
+# Fenda Kart (Godot 4.3+ / GDScript)
 
 Kart arcade 3D no tema "Fenda do Tempo" (vikings, dinossauros, magia, futuro e espaço). MVP jogável: menu → seleção de piloto →
 corrida de 3 voltas contra 7 pilotos de IA → pódio.

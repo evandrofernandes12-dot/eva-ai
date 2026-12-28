@@ -121,7 +121,7 @@ func host_dedicated() -> int:
 	active = true
 	is_host = true
 	dedicated = true
-	room_name = "Servidor Chavinho"
+	room_name = "Servidor Fenda Kart"
 	players = {}
 	settings = {"battle": false, "track": 0, "laps": 3}
 	# o plano gratuito tem pouca CPU: 30 passos por segundo bastam para os bots
