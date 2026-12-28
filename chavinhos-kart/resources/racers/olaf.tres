@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RacerStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/kart/RacerStats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "olaf"
+display_name = "Olaf Barbagelo"
+description = "Viking gigante e comilão. Demora a arrancar, mas ninguém tira o barril dele da pista."
+kart_style = "meadbarrel"
+max_speed = 30.0
+acceleration = 12.5
+handling = 1.8
+drift_boost = 0.95
+weight = 1.7
+body_color = Color(0.6, 0.38, 0.2, 1)
+accent_color = Color(0.2, 0.42, 0.7, 1)
+ai_skill = 0.9

@@ -11,9 +11,9 @@ const LIST: Array[Dictionary] = [
 		"type": "drift", "target": 6, "track": 2, "laps": 3},
 	{"id": "ch_hits", "title": "Chinelada Geral", "desc": "Acerte 4 rivais com seus itens.",
 		"type": "hits", "target": 4, "track": 3, "laps": 3},
-	{"id": "ch_time", "title": "Contra o Relógio", "desc": "Termine 3 voltas no Circuito da Vila em menos de 1:45.",
+	{"id": "ch_time", "title": "Contra o Relógio", "desc": "Termine 3 voltas na Vila do Tempo em menos de 1:45.",
 		"type": "time", "target": 105, "track": 0, "laps": 3},
-	{"id": "ch_podium", "title": "Subida de Rampa", "desc": "Largue em último e chegue no pódio (top 3) em Acapulco.",
+	{"id": "ch_podium", "title": "Subida de Rampa", "desc": "Largue em último e chegue no pódio (top 3) na Praia dos Náufragos.",
 		"type": "place", "target": 3, "track": 1, "laps": 3},
 ]
 

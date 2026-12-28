@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RacerStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/kart/RacerStats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "ugo"
+display_name = "Ugo Pedrada"
+description = "Homem das cavernas que virou inventor. O kart é de pedra, mas o motor é a laser."
+kart_style = "stonecar"
+max_speed = 29.0
+acceleration = 14.0
+handling = 1.95
+drift_boost = 1.05
+weight = 1.4
+body_color = Color(0.55, 0.54, 0.52, 1)
+accent_color = Color(0.86, 0.54, 0.22, 1)
+ai_skill = 0.9

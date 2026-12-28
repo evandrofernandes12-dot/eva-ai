@@ -28,11 +28,13 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 30)
 	root.add_child(row)
 
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 12)
+	var list := GridContainer.new()
+	list.columns = 2
+	list.add_theme_constant_override("h_separation", 10)
+	list.add_theme_constant_override("v_separation", 12)
 	row.add_child(list)
 	for i in TrackCatalog.count():
-		var b: Button = UIStyle.button(TrackCatalog.track_name(i), 24, Vector2(430, 84))
+		var b: Button = UIStyle.button(TrackCatalog.track_name(i), 20, Vector2(285, 100))
 		b.focus_entered.connect(_select.bind(i))
 		b.mouse_entered.connect(_select.bind(i))
 		b.pressed.connect(_tap.bind(i))

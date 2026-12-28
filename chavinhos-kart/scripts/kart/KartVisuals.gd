@@ -203,6 +203,7 @@ func _build_kart(style: String, c1: Color, c2: Color) -> Vector3:
 		"broom": return _style_broom(c1, c2)
 		"longship": return FendaCast.longship(self, c1, c2)
 		"rocket": return FendaCast.rocket(self, c1, c2)
+		"cauldron", "stonecar", "sarcophagus", "eggshell", "minijet", "meadbarrel": return FendaCrew.kart(style, self, c1, c2)
 	return _style_barrel(c1, c2)
 
 
@@ -554,6 +555,8 @@ func _rig(style: String, seat: Vector3) -> Dictionary:
 			r["anchor"] = Vector3(0, 1.15, -0.75)
 			r["grip"] = seat + Vector3(0, 0.4, -0.66)
 			r["feet"] = Vector3(0, 0.6, -0.4)
+		_:
+			FendaCrew.rig(style, r)
 	return r
 
 
@@ -636,7 +639,13 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 		_build_stars()
 		_stars.position.y = 0.95 # por cima do capacete
 		return
-	if id in ["brunhild", "chaves", "chiquinha", "quico", "nhonho", "popis"]:
+	if id == "trixie":
+		FendaCrew.trixie(self, d, hd, rig)
+		_build_stars()
+		_stars.position.y = 0.95
+		return
+	var look: Dictionary = FendaCrew.look(id)
+	if not look.is_empty() or id in ["brunhild", "chaves", "chiquinha", "quico", "nhonho", "popis"]:
 		_head.scale = Vector3.ONE * 1.25 # cabeçona de desenho animado
 	var shirt: Color = Color(0.9, 0.9, 0.9)
 	var hair: Color = Color(0.25, 0.15, 0.1)
@@ -659,7 +668,10 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 		hair = Color(0.96, 0.72, 0.28)
 	if id in ["nhonho", "barriga"]:
 		hair = Color(0.08, 0.06, 0.05)
-	var big: float = 1.15 if (id == "nhonho" or id == "barriga") else 1.0
+	shirt = look.get("shirt", shirt)
+	hair = look.get("hair", hair)
+	var skin: Color = look.get("skin", SKIN)
+	var big: float = look.get("big", 1.15 if (id == "nhonho" or id == "barriga") else 1.0)
 	# corpo
 	ProcMesh.rbox(d, Vector3(0.55 * big, 0.55, 0.38 * big), Vector3(0, 0.3, 0), shirt)
 	if id == "nhonho": # camiseta listrada
@@ -669,12 +681,12 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 	if id == "girafales" or id == "barriga":
 		ProcMesh.rbox(d, Vector3(0.1, 0.35, 0.05), Vector3(0, 0.38, -0.2), Color(0.8, 0.1, 0.12) if id == "girafales" else Color(0.1, 0.1, 0.1)) # gravata
 	# cabeça
-	ProcMesh.sphere(hd, 0.27 * big, Vector3(0, 0.82, 0), SKIN)
+	ProcMesh.sphere(hd, 0.27 * big, Vector3(0, 0.82, 0), skin)
 	ProcMesh.sphere(hd, 0.285 * big, Vector3(0, 0.87, 0.05), hair, Vector3(1, 0.95, 0.95))
 	for sx: float in [-0.1, 0.1]:
 		ProcMesh.sphere(hd, 0.055, Vector3(sx, 0.85, -0.25 * big), Color.WHITE)
 		ProcMesh.sphere(hd, 0.03, Vector3(sx, 0.85, -0.295 * big), Color.BLACK)
-	ProcMesh.sphere(hd, 0.05, Vector3(0, 0.78, -0.28 * big), Color(0.95, 0.65, 0.5)) # nariz
+	ProcMesh.sphere(hd, 0.05, Vector3(0, 0.78, -0.28 * big), look.get("nose", Color(0.95, 0.65, 0.5)) as Color) # nariz
 	_build_limbs(d, id, rig, shirt, big)
 	_build_stars()
 	# acessórios por personagem
@@ -759,6 +771,8 @@ func _build_driver(id: String, rig: Dictionary) -> void:
 			for sx: float in [0.02, 0.18]:
 				ProcMesh.cyl(d, 0.05, 0.1, Vector3(sx, 1.2, 0.4), Color(0.05, 0.05, 0.07), Vector3.ZERO, 0.0)
 				ProcMesh.sphere(d, 0.025, Vector3(sx, 1.08, 0.27), Color(0.95, 0.85, 0.2), Vector3.ONE, 0.2, 1.5)
+		_:
+			FendaCrew.dress(id, d, hd)
 
 
 ## Braços até as mãos no volante/guidão e pernas sentadas até o piso, com as roupas de cada personagem.
@@ -820,6 +834,13 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 		"bruxa":
 			pants = Color(0.2, 0.32, 0.58) # vestido comprido
 			shin = Color(0.08, 0.08, 0.1)  # botas
+	var look: Dictionary = FendaCrew.look(id)
+	var skin: Color = look.get("skin", SKIN)
+	pants = look.get("pants", pants)
+	shin = look.get("shin", shin)
+	shoe = look.get("shoe", shoe)
+	skirt = look.get("skirt", skirt)
+	var bare: bool = look.get("bare", false) # braços de fora
 	# quadril
 	ProcMesh.rbox(d, Vector3(0.5 * big, 0.2, 0.42 * big), Vector3(0, 0.02, 0.02), pants)
 	if skirt.a > 0.0:
@@ -839,11 +860,13 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 		var elbow: Vector3 = shoulder.lerp(hand, 0.5) + Vector3(side * 0.09, -0.1, 0.04)
 		var robot: bool = id == "brunhild" and side > 0.0 # braço direito de metal
 		var upper: Color = FendaCast.STEEL if robot else shirt
+		if bare:
+			upper = skin
 		var fore: Color = SKIN if bare_forearm else upper
 		var parts: Array[Node3D] = [
 			_limb(d, shoulder, elbow, 0.07 * big, upper),
 			_limb(d, elbow, hand, 0.06 * big, fore),
-			ProcMesh.sphere(d, 0.075, hand, Color(0.35, 0.38, 0.44) if robot else SKIN),
+			ProcMesh.sphere(d, 0.075, hand, Color(0.35, 0.38, 0.44) if robot else skin),
 		]
 		if robot:
 			for joint: Vector3 in [shoulder, elbow]:
@@ -859,9 +882,11 @@ func _build_limbs(d: Node3D, id: String, rig: Dictionary, shirt: Color, big: flo
 	d.add_child(_cheer)
 	if id == "brunhild":
 		shirt = FendaCast.STEEL
+	if bare:
+		shirt = skin
 	_limb(_cheer, Vector3.ZERO, Vector3(0.14, 0.28, 0.0), 0.07 * big, shirt)
 	_limb(_cheer, Vector3(0.14, 0.28, 0.0), Vector3(0.1, 0.58, -0.02), 0.06 * big, SKIN if bare_forearm else shirt)
-	ProcMesh.sphere(_cheer, 0.085, Vector3(0.1, 0.62, -0.02), SKIN)
+	ProcMesh.sphere(_cheer, 0.085, Vector3(0.1, 0.62, -0.02), skin)
 
 
 # ===================================================================== animação do piloto

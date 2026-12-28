@@ -33,7 +33,7 @@ func _ready() -> void:
 
 	var title: Label = UIStyle.label("CHAVINHO'S KART", 76, UIStyle.YELLOW, 16)
 	box.add_child(title)
-	box.add_child(UIStyle.label("Corrida maluca pela Vila!", 26, Color.WHITE, 7))
+	box.add_child(UIStyle.label("Uma corrida maluca pela Fenda do Tempo!", 26, Color.WHITE, 7))
 	box.add_child(UIStyle.label("Ouro %d  ·  Prata %d  ·  Bronze %d  ·  Desafios %d/%d" % [
 		Save.trophy_count("gold"), Save.trophy_count("silver"), Save.trophy_count("bronze"),
 		Save.challenges_done_count(), ChallengeDefs.LIST.size()], 18, Color(1, 1, 0.85), 4))

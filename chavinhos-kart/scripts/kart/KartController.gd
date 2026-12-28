@@ -274,7 +274,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and velocity.y <= 0.0:
 		velocity.y = -1.0
 	else:
-		velocity.y -= GRAVITY * delta
+		velocity.y -= GRAVITY * (path.gravity if path != null else 1.0) * delta
 	_track_features(prev_dist, delta)
 
 	_separate_from_karts()

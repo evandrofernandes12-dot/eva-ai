@@ -4,7 +4,7 @@ extends TrackBase
 
 
 func _init_theme() -> void:
-	track_title = "ACAPULCO SUNSET"
+	track_title = "PRAIA DOS NÁUFRAGOS"
 	offroad_factor = 0.45
 	ground_color = Color(0.95, 0.82, 0.58)       # areia
 	road_color = Color(0.62, 0.42, 0.25)         # tábuas do deque

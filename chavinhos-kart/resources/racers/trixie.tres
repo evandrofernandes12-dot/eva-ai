@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RacerStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/kart/RacerStats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = "trixie"
+display_name = "Trixie"
+description = "Filhote de tricerátops, fofa e muito forte. Arranca rápido na casca do próprio ovo."
+kart_style = "eggshell"
+max_speed = 27.5
+acceleration = 18.5
+handling = 2.3
+drift_boost = 1.15
+weight = 1.0
+body_color = Color(0.98, 0.95, 0.86, 1)
+accent_color = Color(0.45, 0.78, 0.72, 1)
+ai_skill = 0.92

@@ -9,6 +9,7 @@ var length: float = 0.0
 var half_width: float = 9.0
 var wall_limit: float = 0.0 # distância do centro até o muro (0 = sem limite)
 var count: int = 0
+var gravity: float = 1.0 # 1 = normal; menos que isso deixa os pulos mais longos
 
 ## Elementos da pista (iguais em todos os aparelhos: dependem só do traçado).
 const RAMP_LENGTH: float = 8.0

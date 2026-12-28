@@ -30,11 +30,13 @@ func _ready() -> void:
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 30)
 	root.add_child(row)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 10)
+	var list := GridContainer.new()
+	list.columns = 2
+	list.add_theme_constant_override("h_separation", 10)
+	list.add_theme_constant_override("v_separation", 10)
 	row.add_child(list)
 	for i in TrackCatalog.count():
-		var b: Button = UIStyle.button("", 24, Vector2(500, 76))
+		var b: Button = UIStyle.button("", 19, Vector2(290, 92))
 		b.pressed.connect(_toggle.bind(i))
 		list.add_child(b)
 		_buttons.append(b)

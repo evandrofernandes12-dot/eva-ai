@@ -31,12 +31,12 @@ func _ready() -> void:
 
 	# ---- grade de pilotos
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	row.add_child(grid)
 	for stats in Global.racers:
-		var b: Button = UIStyle.button(stats.display_name, 20, Vector2(190, 78))
+		var b: Button = UIStyle.button(stats.display_name, 17, Vector2(162, 78))
 		b.focus_entered.connect(_select.bind(stats))
 		b.mouse_entered.connect(_select.bind(stats))
 		b.pressed.connect(_start.bind(stats))
@@ -49,14 +49,14 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 8)
 	row.add_child(right)
 	_preview = KartPreview.new()
-	_preview.custom_minimum_size = Vector2(560, 190)
+	_preview.custom_minimum_size = Vector2(480, 190)
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_preview)
 	_name_label = UIStyle.label("", 46, Color.WHITE, 10)
 	right.add_child(_name_label)
 	_desc_label = UIStyle.label("", 22, Color(1, 1, 0.9), 5)
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc_label.custom_minimum_size = Vector2(540, 60)
+	_desc_label.custom_minimum_size = Vector2(460, 60)
 	right.add_child(_desc_label)
 	for key in ["Velocidade", "Aceleração", "Manobra", "Peso"]:
 		var line := HBoxContainer.new()

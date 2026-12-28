@@ -4,7 +4,7 @@ extends TrackBase
 
 
 func _init_theme() -> void:
-	track_title = "CASA DA BRUXA DO 71"
+	track_title = "MANSÃO DA VOVÓ RUNA"
 	indoor = true
 	offroad_factor = 0.6
 	road_half_width = 8.0

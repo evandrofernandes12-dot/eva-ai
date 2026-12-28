@@ -56,6 +56,7 @@ var hill_tint: Color = Color(0, 0, 0, 0) # com alfa > 0, põe morros em volta
 var green_is_leaf: bool = true
 var obstacle_kinds: Array[String] = ["pedra", "tronco", "caixotes"]
 var slide_colors: Array[Color] = [Color(0.95, 0.75, 0.1), Color(0.9, 0.25, 0.15)] # tobogã: escorregador e laterais
+var gravity: float = 1.0            # 1 = normal; menos que isso deixa os pulos mais longos
 var solid_scenery: bool = false     # o cenário tem obstáculos com colisão (arena)
 
 
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_init_theme()
 	KartVisuals.dust_color = dust_color
 	path = TrackPath.new(_make_centerline(), road_half_width)
+	path.gravity = gravity
 	var boxes: Array[float] = []
 	for f in item_box_dists:
 		boxes.append(f * path.length)

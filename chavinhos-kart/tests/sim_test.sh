@@ -1,8 +1,12 @@
 #!/bin/bash
 # Corridas simuladas (bots) em paralelo. Falha se a física ou a IA quebrar em alguma pista.
 LOG=$(mktemp -d); PIDS=(); FAIL=0
-JOBS=("pista=0" "pista=1" "pista=2" "pista=3" "pista=4" "pista=5" "pista=0 torto=1" "pista=1 torto=1" "pista=2 torto=1" "pista=3 torto=1" "pista=4 torto=1")
+N=8 # pistas do catálogo; a número N é a Batalha de Balões
+JOBS=(); for i in $(seq 0 $N); do JOBS+=("pista=$i"); done
+for i in $(seq 0 $((N - 1))); do JOBS+=("pista=$i torto=1"); done
+# em duas levas, para não faltar processador
 for i in "${!JOBS[@]}"; do
+  [ "$i" = $((N + 1)) ] && wait "${PIDS[@]}"
   timeout 150 godot --headless --path . -- --simbot ${JOBS[$i]} >"$LOG/$i.log" 2>&1 & PIDS+=($!)
 done
 for i in "${!JOBS[@]}"; do echo "SIM == ${JOBS[$i]}"; wait "${PIDS[$i]}" || FAIL=1; grep SIM "$LOG/$i.log"; done

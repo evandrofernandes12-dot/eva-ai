@@ -5,7 +5,7 @@ extends TrackBase
 
 
 func _init_theme() -> void:
-	track_title = "CIRCUITO DA VILA"
+	track_title = "VILA DO TEMPO"
 	offroad_factor = 0.55
 	ground_color = Color(0.58, 0.42, 0.27)
 	road_color = Color(0.32, 0.31, 0.34)
