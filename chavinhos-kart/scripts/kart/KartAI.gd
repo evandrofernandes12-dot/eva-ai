@@ -20,6 +20,7 @@ var _drifting: bool = false      # quer manter o drift
 var _drift_dir: float = 0.0
 var _drift_t: float = 0.0
 var _drift_cd: float = 0.0
+var _hazard_near: bool = false
 var _wait: bool = false          # perigo fechando a pista inteira logo à frente
 
 
@@ -81,6 +82,8 @@ func _race_step(delta: float) -> void:
 		lane = signf(kart.lateral) * (path.half_width + path.wall_limit) * 0.5 # errou a entrada: vai pelo corredor do lado
 	if not path.hazards.is_empty():
 		lane = _hazard_lane(lane)
+		if _hazard_near:
+			target_d = kart.path_dist + minf(look, 10.0 + speed_abs * 0.25)
 	var target: Vector3 = path.point_at(target_d) + path.right_at(target_d) * lane
 	var ang: float = kart.angle_to(target)
 
@@ -156,6 +159,7 @@ func _around_obstacles(lane: float, look: float, limit: float) -> float:
 ## De vez em quando o bot "não vê" um perigo e se dá mal, como uma pessoa.
 func _hazard_lane(lane: float) -> float:
 	_wait = false
+	_hazard_near = false
 	var path: TrackPath = kart.path
 	var v: float = maxf(kart.speed, 12.0)
 	var near: Array[Dictionary] = []
@@ -171,23 +175,32 @@ func _hazard_lane(lane: float) -> float:
 	if near.is_empty():
 		return lane
 	_drifting = false
+	_hazard_near = true
+	var closest: float = INF # quanto a fileira mais próxima atrapalha na melhor faixa
 	var best: float = lane
 	var best_cost: float = INF
 	for c: float in [lane, -7.4, -5.0, -2.5, 0.0, 2.5, 5.0, 7.4]:
 		var cost: float = absf(c - lane) * 0.15 + absf(c - kart.lateral) * 0.12
+		var row: float = 0.0
 		for h in near:
+			var after: float = path.signed_delta(kart.path_dist, float(h["d"])) - first
+			if after > 10.0: # uma fileira de cada vez (e um olho na seguinte)
+				continue
 			var gap: float = maxf(path.signed_delta(kart.path_dist, float(h["d"])), 0.0)
 			var span: float = float(h["len"])
 			for k in 3:
 				var at: float = float(h["d"]) + span * 0.5 * float(k)
 				var t: float = path.clock + (gap + span * 0.5 * float(k)) / v + 0.12 * float(k - 1)
 				if path.hazard_hits(h, t, at, c, 1.1):
-					cost += 30.0 / (1.0 + gap * 0.06)
+					cost += (30.0 if after < 1.0 else 12.0) / (1.0 + gap * 0.06)
+					if after < 1.0:
+						row = 1.0
 					break
+		closest = minf(closest, row)
 		if cost < best_cost:
 			best_cost = cost
 			best = c
-	_wait = best_cost > 9.0 and first > 1.0 and first < v * 0.8 + 5.0
+	_wait = closest > 0.5 and first > 1.0 and first < v * 0.8 + 5.0
 	return best
 
 

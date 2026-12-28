@@ -124,14 +124,14 @@ func _step(t: float, dt: float) -> void:
 	var look: Vector3
 	if t < STOP_AT: # de lado, na linha de chegada
 		var u: float = smoothstep(0.0, 1.0, t / STOP_AT)
-		eye = _spot(lerpf(3.0, 7.0, u), _side * 12.0, 1.7)
+		eye = _spot(lerpf(2.5, 8.0, u), _side * 8.8, 1.6)
 		look = mid + Vector3(0, 1.1, 0)
-		_cam.fov = lerpf(64.0, 50.0, u)
+		_cam.fov = lerpf(62.0, 66.0, u)
 	elif t < ENTER_FROM - 0.4: # a fenda se abre: os karts em primeiro plano, de lado, e o portal ao fundo
 		var u: float = smoothstep(0.0, 1.0, (t - STOP_AT) / 1.3)
-		eye = _spot(7.0, _side * 12.0, 1.7).lerp(_spot(-1.0, _side * 11.4, 3.2), u)
-		look = (mid + Vector3(0, 1.1, 0)).lerp(_spot(PORTAL_D - 5.0, -_side * 1.0, 4.6), u)
-		_cam.fov = lerpf(50.0, 62.0, u)
+		eye = _spot(8.0, _side * 8.8, 1.6).lerp(_spot(1.6, _side * 9.2, 2.6), u)
+		look = (mid + Vector3(0, 1.1, 0)).lerp(_spot(PORTAL_D - 7.0, -_side * 1.0, 3.9), u)
+		_cam.fov = 66.0
 	else: # de lado, na boca do portal
 		var u: float = smoothstep(0.0, 1.0, (t - ENTER_FROM + 0.4) / 2.6)
 		eye = _spot(PORTAL_D - lerpf(12.5, 10.5, u), _side * 12.3, 2.4)

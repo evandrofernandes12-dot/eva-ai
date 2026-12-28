@@ -97,6 +97,7 @@ var best_lap: float = INF
 
 # ---- Buracos das pistas secretas
 var _fall_t: float = 0.0           # > 0: caindo
+var _hole_free: float = 0.0        # > 0: acabou de voltar, passa por cima dos buracos
 var _fall_back: float = 0.0        # onde volta para a pista
 
 @onready var visuals: KartVisuals = $Visuals
@@ -354,7 +355,7 @@ func _check_hazards() -> void:
 					if is_player:
 						AudioManager.play_sfx("boing")
 			"buraco":
-				if y < 0.7 and velocity.y <= 0.5:
+				if y < 0.7 and velocity.y <= 0.5 and _hole_free <= 0.0:
 					_fall_t = 1.1
 					_fall_back = float(h["d"]) - float(h.get("o", 0.0)) - 7.0
 					drifting = false
@@ -374,8 +375,9 @@ func _fall_step(delta: float) -> void:
 	if _fall_t <= 0.0:
 		path_dist = fposmod(_fall_back, path.length)
 		reset_to_track()
-		speed = stats.max_speed * 0.35
-		invuln_timer = 1.5
+		speed = stats.max_speed * 0.45
+		invuln_timer = 2.6
+		_hole_free = 2.6
 	if visuals != null:
 		visuals.pitch = -0.7 if _fall_t > 0.0 else 0.0
 		visuals.visible = true
@@ -409,6 +411,7 @@ func _update_timers(delta: float) -> void:
 		spin_timer -= delta
 	if invuln_timer > 0.0:
 		invuln_timer -= delta
+	_hole_free -= delta
 	if bump_cooldown > 0.0:
 		bump_cooldown -= delta
 	if item_rolling:

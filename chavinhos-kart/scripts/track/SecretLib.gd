@@ -130,6 +130,8 @@ static func _material(old: BaseMaterial3D) -> Material:
 		m = photo("res://assets/textures/" + tag.substr(3, cut - 3), hex(int(rest[0])))
 	elif tag.begins_with("im_"): # imagem própria da pista
 		m = photo(DIR + tag.substr(3) + ".jpg", Color.WHITE)
+		m.uv1_scale = Vector3(1, -1, 1) # nos .glb a imagem fica de cabeça para baixo
+		m.uv1_offset = Vector3(0, 1, 0)
 		if tag in ["im_brinq_janela", "im_video_grade", "im_video_placa"]:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	elif tag in ["vc", "vcl", "cristal"]:

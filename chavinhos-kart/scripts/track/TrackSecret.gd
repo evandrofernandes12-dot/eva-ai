@@ -3,6 +3,9 @@ extends TrackBase
 ## Pista secreta (as 8 usam este mesmo código). O traçado e os perigos vêm de SecretTracks; o cenário,
 ## dos .glb feitos em tools/cenarios. O servidor monta só a física, sem carregar nenhum modelo.
 
+## Pistas claras precisam de menos luz na "câmera" para as cores não lavarem.
+const EXPOSURE: Dictionary = {"submersa": 0.66, "doces": 0.72, "brinquedos": 0.68, "dinos": 0.9, "videogame": 0.92}
+
 var id: String = "castelo"
 var data: Dictionary = {}
 var life: SecretLife
@@ -144,6 +147,7 @@ func _build_environment() -> void:
 	env.fog_density = float(l["nevD"]) * 0.6
 	env.fog_sky_affect = 0.0
 	polish(env)
+	env.tonemap_exposure = float(EXPOSURE.get(id, 1.0))
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
