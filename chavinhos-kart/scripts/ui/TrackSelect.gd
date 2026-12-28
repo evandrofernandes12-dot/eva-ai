@@ -35,7 +35,7 @@ func _ready() -> void:
 		var b: Button = UIStyle.button(TrackCatalog.track_name(i), 24, Vector2(430, 84))
 		b.focus_entered.connect(_select.bind(i))
 		b.mouse_entered.connect(_select.bind(i))
-		b.pressed.connect(_start)
+		b.pressed.connect(_tap.bind(i))
 		list.add_child(b)
 		_buttons.append(b)
 
@@ -53,10 +53,9 @@ func _ready() -> void:
 	col.add_child(_name_label)
 	_desc_label = UIStyle.label("", 20, Color(1, 1, 0.9), 4)
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc_label.custom_minimum_size = Vector2(400, 70)
+	_desc_label.custom_minimum_size = Vector2(400, 32)
 	col.add_child(_desc_label)
 	_best_label = UIStyle.label("", 22, Color(0.7, 1.0, 0.7), 4)
-	col.add_child(_best_label)
 	var laps_row := HBoxContainer.new()
 	laps_row.add_child(UIStyle.label("Voltas: ", 24, Color.WHITE, 5))
 	_laps_opt = OptionButton.new()
@@ -64,6 +63,8 @@ func _ready() -> void:
 	for n in [3, 5, 7]:
 		_laps_opt.add_item(str(n), n)
 	laps_row.add_child(_laps_opt)
+	laps_row.add_child(UIStyle.label("     ", 24, Color.WHITE, 0))
+	laps_row.add_child(_best_label)
 	col.add_child(laps_row)
 
 	var bottom := HBoxContainer.new()
@@ -87,7 +88,15 @@ func _select(i: int) -> void:
 	_desc_label.text = str(info["desc"])
 	var best: float = Save.best_time(str(info["id"]))
 	_best_label.text = "Melhor volta: %s" % Global.format_time(best) if best > 0.0 else "Melhor volta: --"
-	_preview.set_points(TrackCatalog.preview_points(i))
+	_preview.set_points(TrackCatalog.preview_points(i), TrackCatalog.photo(i))
+
+
+## No toque, tocar na pista só mostra a foto; quem larga é o botão CORRER.
+func _tap(i: int) -> void:
+	if DisplayServer.is_touchscreen_available():
+		_select(i)
+	else:
+		_start()
 
 
 func _start() -> void:

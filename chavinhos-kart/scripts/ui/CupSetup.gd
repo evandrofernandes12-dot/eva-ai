@@ -94,7 +94,7 @@ func _shuffle() -> void:
 
 
 func _show_track(i: int) -> void:
-	_preview.set_points(TrackCatalog.preview_points(i))
+	_preview.set_points(TrackCatalog.preview_points(i), TrackCatalog.photo(i))
 	_desc_label.text = "%s: %s" % [TrackCatalog.track_name(i), str(TrackCatalog.info(i)["desc"])]
 
 

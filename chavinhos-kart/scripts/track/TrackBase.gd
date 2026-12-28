@@ -185,6 +185,7 @@ func _build_environment() -> void:
 		if sky_photo != "":
 			var photo := PanoramaSkyMaterial.new()
 			photo.panorama = ProcMesh.texture(sky_photo)
+			sky.radiance_size = Sky.RADIANCE_SIZE_128
 			sky.sky_material = photo
 			env.fog_sky_affect = 0.0
 			sun_energy *= 0.78 # a foto já clareia bastante as sombras

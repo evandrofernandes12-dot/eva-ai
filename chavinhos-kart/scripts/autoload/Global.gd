@@ -49,6 +49,7 @@ var new_record: bool = false
 
 func _ready() -> void:
 	randomize()
+	_tune_for_mobile()
 	for id in RACER_IDS:
 		var res: RacerStats = load("res://resources/racers/%s.tres" % id) as RacerStats
 		if res != null:
@@ -67,6 +68,17 @@ func _ready() -> void:
 		var bot := Node.new() # jogador simulado do teste automático (tests/online_test.sh)
 		bot.set_script(load("res://tests/NetBot.gd"))
 		add_child(bot)
+
+
+## Celular e tablet: menos memória e menos pontos por quadro (os textos continuam nítidos).
+func _tune_for_mobile() -> void:
+	if not DisplayServer.is_touchscreen_available():
+		return
+	RenderingServer.directional_shadow_atlas_set_size(2048, true)
+	var view: Viewport = get_viewport()
+	view.msaa_3d = Viewport.MSAA_2X
+	var big: float = maxf(DisplayServer.window_get_size().x, DisplayServer.window_get_size().y)
+	view.scaling_3d_scale = clampf(1500.0 / maxf(big, 1.0), 0.55, 1.0)
 
 
 func _start_dedicated_server() -> void:
