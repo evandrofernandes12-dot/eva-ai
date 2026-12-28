@@ -5,6 +5,7 @@ extends Node3D
 
 var _cup_final: bool = false
 var _trophy_kind: String = ""
+var _secret: Dictionary = {}
 var _podium_visuals: Array[KartVisuals] = []
 
 
@@ -33,6 +34,9 @@ func _ready() -> void:
 				e["time"] = 0.0
 				final_order.append(e)
 			order = final_order
+	_secret = Global.secret_result
+	if not _secret.is_empty() and not _cup_final: # quem sobe no pódio são os três da corrida secreta
+		order.assign(_secret["order"])
 
 	_build_world()
 	var layout: Array[Vector2] = [Vector2(0.0, 2.2), Vector2(-3.6, 1.5), Vector2(3.6, 1.0)]
@@ -65,7 +69,7 @@ func _build_world() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	TrackBase.polish(env)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -99,7 +103,9 @@ func _build_block(entry: Dictionary, lay: Vector2, rank_idx: int) -> void:
 	add_child(visuals)
 	visuals.build(entry["stats"] as RacerStats)
 	if rank_idx == 0:
-		visuals.give_trophy() # o vencedor ergue o troféu
+		# o vencedor ergue o troféu (o da pista secreta, no online)
+		var special: Node3D = SecretLib.model("trofeus", "trofeu_" + str(_secret["id"])) if not _secret.is_empty() and Global.mode == Global.Mode.ONLINE else null
+		visuals.give_trophy(special)
 	else:
 		visuals.celebrating = true
 	_podium_visuals.append(visuals)
@@ -159,7 +165,22 @@ func _build_confetti() -> void:
 	add_child(p)
 
 
+## Título e texto quando houve corrida secreta.
+func _secret_lines() -> Array:
+	var w: Dictionary = _secret["winner"]
+	var where: String = str((SecretTracks.DATA[str(_secret["id"])] as Dictionary)["nome"])
+	var me: bool = bool(w["is_player"])
+	var text: String = "%s venceu em %s e leva %d pontos!" % ["Você" if me else str(w["name"]), where, Global.SECRET_PRIZE]
+	if me and Global.mode == Global.Mode.ONLINE:
+		text += "\nTroféu guardado na sua Sala de Troféus!"
+	elif bool(_secret["my_hit"]):
+		text += "\nSua torcida acertou: +%d ponto!" % Global.CHEER_PRIZE
+	return ["VOCÊ VENCEU!" if me else "%s VENCEU!" % str(w["name"]).to_upper(), text]
+
+
 func _headline() -> Array:
+	if not _secret.is_empty() and not _cup_final:
+		return _secret_lines()
 	if Global.mode == Global.Mode.CUP:
 		if _cup_final:
 			var titles: Dictionary = {
@@ -167,7 +188,8 @@ func _headline() -> Array:
 				"bronze": "TERCEIRO LUGAR NA COPA!", "": "FIM DA COPA",
 			}
 			var names: Dictionary = {"gold": "OURO", "silver": "PRATA", "bronze": "BRONZE", "": "nenhum desta vez"}
-			return [str(titles[_trophy_kind]), "Troféu: %s" % str(names[_trophy_kind])]
+			var extra: String = "\n" + str(_secret_lines()[1]) if not _secret.is_empty() else ""
+			return [str(titles[_trophy_kind]), "Troféu: %s%s" % [str(names[_trophy_kind]), extra]]
 		return ["COPA - ETAPA %d/%d" % [Global.cup_stage + 1, Global.cup_tracks.size()], TrackCatalog.track_name(Global.track_index)]
 	if Global.mode == Global.Mode.BATTLE:
 		return ["BATALHA ENCERRADA", ""]
@@ -235,6 +257,13 @@ func _build_ui(order: Array[Dictionary], standings: Array[Dictionary]) -> void:
 		for i in standings.size():
 			var e: Dictionary = standings[i]
 			col.add_child(UIStyle.label("%dº  %-16s %3d pts" % [i + 1, str(e["name"]), int(e["points"])], 22,
+				UIStyle.YELLOW if bool(e["is_player"]) else Color.WHITE, 4))
+	elif not _secret.is_empty(): # corrida normal + pontos da corrida secreta
+		var points: Dictionary = _secret["points"]
+		for e in Global.race_results:
+			var base: int = Global.CUP_POINTS[clampi(int(e["place"]) - 1, 0, Global.CUP_POINTS.size() - 1)]
+			var bonus: int = int(points.get(int(e["slot"]), 0))
+			col.add_child(UIStyle.label("%dº  %-16s %2d%s" % [int(e["place"]), str(e["name"]), base, " + %d" % bonus if bonus > 0 else ""], 22,
 				UIStyle.YELLOW if bool(e["is_player"]) else Color.WHITE, 4))
 	else:
 		for e in order:

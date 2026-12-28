@@ -26,6 +26,12 @@ var _ready_peers: Dictionary = {}
 var _started: bool = false
 var _concluded: bool = false
 var loaded: bool = false # pista e karts prontos
+# ---- corrida secreta (Copa e Online)
+var secret_id: String = ""   # esta corrida É a secreta
+var next_secret: String = "" # pista secreta que se abre no fim desta corrida
+var my_cheer: int = -1       # slot do finalista para quem este jogador torce
+const PORTAL_WAIT: float = 11.5 # cena do portal
+const CHEER_WAIT: float = 14.0  # sorteio + escolha da torcida (online)
 const WAIT_ALL: float = 20.0 # servidor: espera no máximo isto todos carregarem
 
 
@@ -38,6 +44,19 @@ func _ready() -> void:
 	var cfg: Dictionary = NetworkManager.config if online else {}
 	is_battle = Global.mode == Global.Mode.BATTLE or (online and bool(cfg.get("battle", false)))
 	total_laps = int(cfg.get("laps", Global.laps)) if online else Global.laps
+	if Global.secret_running:
+		if online:
+			_secret_from_config(cfg)
+		else:
+			for e: Dictionary in Global.secret["base"]:
+				if bool(e["is_player"]):
+					my_cheer = int((Global.secret["bets"] as Dictionary).get(int(e["slot"]), -1))
+		secret_id = str(Global.secret["id"])
+		total_laps = 1
+	elif online:
+		next_secret = str(cfg.get("next", ""))
+	elif Global.mode == Global.Mode.CUP:
+		next_secret = Global.draw_secret()
 
 	if online:
 		multiplayer.peer_disconnected.connect(_on_peer_left)
@@ -45,6 +64,8 @@ func _ready() -> void:
 	Transition.hold = true
 	var began: int = Time.get_ticks_msec()
 	await _step(0.1)
+	if secret_id != "":
+		await SecretLib.ensure(secret_id, 25.0)
 	_build_track(int(cfg.get("track", Global.track_index)))
 	print("CARGA pista %d ms" % (Time.get_ticks_msec() - began))
 	await _step(0.4)
@@ -56,10 +77,22 @@ func _ready() -> void:
 		hud = HUD_SCENE.instantiate()
 		add_child(hud)
 		hud.call("bind", self) # HUDController.bind(game)
+	elif secret_id != "" and not NetworkManager.is_headless():
+		var tv := SpectatorHUD.new()
+		add_child(tv)
+		tv.bind(self)
+		hud = tv
+	if next_secret != "":
+		SecretLib.fetch(next_secret) # vai baixando a pista secreta durante a corrida
 
 	loaded = true
 	print("CARGA total %d ms" % (Time.get_ticks_msec() - began))
 	_start_sequence()
+	if Global.rehearsal in ["portal", "torcida"] and next_secret != "":
+		if Global.rehearsal == "torcida":
+			player.race_progress = -9.0 # chega em último
+		await get_tree().create_timer(3.0).timeout
+		lap_manager._end_race()
 
 
 ## Carrega em etapas: entre uma e outra a tela atualiza a barra (o servidor não tem tela).
@@ -98,6 +131,10 @@ func _on_server_lost() -> void:
 # ===================================================================== montagem
 
 func _build_track(index: int) -> void:
+	if secret_id != "":
+		track = TrackSecret.make(secret_id)
+		add_child(track)
+		return
 	var path: String = TrackCatalog.ARENA_SCENE if is_battle else str(TrackCatalog.info(index)["scene"])
 	track = (load(path) as PackedScene).instantiate() as TrackBase
 	add_child(track)
@@ -108,7 +145,11 @@ func _build_slots(cfg: Dictionary) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
 	if online:
 		for s in cfg["slots"]:
-			slots.append({"stats": Global.get_racer(str(s["racer"])), "peer": int(s["peer"]), "name": str(s["name"])})
+			slots.append({"stats": Global.get_racer(str(s["racer"])), "peer": int(s["peer"]), "name": str(s["name"]), "slot": int(s.get("slot", slots.size()))})
+		return slots
+	if secret_id != "":
+		for f: Dictionary in Global.secret["finalists"]:
+			slots.append({"stats": f["stats"], "peer": -1 if bool(f["is_player"]) else 0, "name": str(f["name"]), "slot": int(f["slot"])})
 		return slots
 	var player_stats: RacerStats = Global.selected_racer if Global.selected_racer != null else Global.racers[0]
 	var opponents: Array[RacerStats] = Global.pick_opponents()
@@ -144,7 +185,7 @@ func _spawn_karts(slots: Array[Dictionary]) -> void:
 				# humanos remotos e bots de OUTRO anfitrião são só recebidos pela rede
 				kart.is_remote = not (peer == 0 and is_host)
 		kart.name = "Kart_%d" % i
-		kart.net_slot = i
+		kart.net_slot = int(s.get("slot", i))
 		kart.stats = s["stats"] as RacerStats
 		kart.is_human = peer != 0
 		kart.racer_name = str(s["name"])
@@ -156,6 +197,8 @@ func _spawn_karts(slots: Array[Dictionary]) -> void:
 		kart.path = null if is_battle else track.path
 		kart.transform = track.start_transforms[i]
 		karts_root.add_child(kart)
+		if secret_id == "naves" and kart.visuals != null:
+			kart.visuals.wear_ship(kart.stats)
 		if is_battle:
 			var ai: Node = kart.get_node_or_null("KartAI")
 			if ai != null:
@@ -185,6 +228,10 @@ func _setup_mode() -> void:
 	add_child(lap_manager)
 	lap_manager.online = online
 	lap_manager.net_client = online and not is_host
+	if secret_id != "":
+		lap_manager.close_rule = LapManager.Close.SECRET
+	elif next_secret != "":
+		lap_manager.close_rule = LapManager.Close.PORTAL
 	lap_manager.setup(karts, checkpoints, total_laps, track.path)
 	lap_manager.countdown_tick.connect(_on_countdown_tick)
 	lap_manager.race_finished.connect(_on_finished)
@@ -254,8 +301,13 @@ func _on_countdown_tick(value: int) -> void:
 func _physics_process(delta: float) -> void:
 	if not loaded:
 		return
-	if is_battle or player == null and not online:
+	if is_battle:
 		return
+	# os perigos seguem o relógio da corrida (antes da largada, um relógio próprio)
+	if lap_manager.clock > LapManager.NOT_STARTED:
+		track.path.clock = lap_manager.clock
+	else:
+		track.path.clock += delta
 	if online and is_host:
 		_step_broadcast(delta)
 	_band_timer += delta
@@ -267,8 +319,9 @@ func _physics_process(delta: float) -> void:
 	if player != null:
 		lead = player.race_progress
 	else:
+		var people: bool = karts.any(func(k: KartController) -> bool: return k.is_human)
 		for k in karts: # servidor: os bots acompanham a pessoa mais à frente
-			if k.is_human:
+			if k.is_human or not people:
 				lead = maxf(lead, k.race_progress)
 	for k in karts:
 		if k.is_player or k.is_remote or not k.is_multiplayer_authority() and online:
@@ -301,16 +354,141 @@ func _conclude(results: Array) -> void:
 	_concluded = true
 	var typed: Array[Dictionary] = []
 	typed.assign(results)
+	if secret_id != "":
+		_conclude_secret(typed)
+		return
 	Global.race_results = typed
+	if online and is_host:
+		for e in typed:
+			_give_points(int(e["slot"]), Global.CUP_POINTS[clampi(int(e["place"]) - 1, 0, Global.CUP_POINTS.size() - 1)])
 	if not online:
 		Global.record_race(typed)
 		_save_progress(typed)
+	if next_secret != "" and typed.size() >= 3:
+		_open_portal(typed)
+		return
+	_leave_race()
+
+
+func _leave_race() -> void:
 	await get_tree().create_timer(1.5).timeout
 	if NetworkManager.dedicated:
 		await get_tree().create_timer(12.0).timeout
 		NetworkManager.return_to_lobby()
 		return
 	Global.goto_podium()
+
+
+# ===================================================================== portal e corrida secreta
+
+func _give_points(slot: int, amount: int) -> void:
+	var k: KartController = kart_by_slot(slot)
+	if k != null and k.is_human:
+		NetworkManager.add_points(k.get_multiplayer_authority(), amount)
+
+
+## Fim da corrida normal: o portal se abre, os três entram e os outros escolhem para quem torcer.
+func _open_portal(results: Array[Dictionary]) -> void:
+	Global.set_secret(next_secret, results)
+	var my_slot: int = player.net_slot if player != null else -1
+	var began: int = Time.get_ticks_msec()
+	if not NetworkManager.is_headless():
+		await get_tree().create_timer(0.4).timeout
+		if hud != null:
+			hud.queue_free()
+			hud = null
+		var root: Node3D = get_node("Karts") as Node3D
+		root.visible = false
+		root.process_mode = Node.PROCESS_MODE_DISABLED
+		AudioManager.set_engine(0.0, false)
+		var show := PortalShow.new()
+		add_child(show)
+		show.play(track.path, Global.secret["finalists"])
+		await show.finished
+		var cheer := CheerScreen.new()
+		cheer.setup(next_secret, Global.secret["finalists"], my_slot, CHEER_WAIT if online else 0.0)
+		cheer.chosen.connect(_on_cheer)
+		add_child(cheer)
+		if not online:
+			await cheer.finished
+	if not online:
+		Global.fill_bets()
+		Global.goto_secret_race()
+		return
+	if is_host:
+		await get_tree().create_timer(PORTAL_WAIT + CHEER_WAIT - float(Time.get_ticks_msec() - began) / 1000.0).timeout
+		Global.fill_bets()
+		NetworkManager.start_secret(_secret_config())
+		return
+	await get_tree().create_timer(60.0).timeout # reserva: o servidor não chamou
+	Global.goto_podium()
+
+
+## O jogador escolheu para quem torcer.
+func _on_cheer(slot: int) -> void:
+	if player == null:
+		return
+	Global.secret["bets"][player.net_slot] = slot
+	if online and not is_host:
+		NetworkManager.race_send_event("cheer", player.net_slot, [slot])
+
+
+func _is_finalist(slot: int) -> bool:
+	if Global.secret.is_empty():
+		return false
+	for f: Dictionary in Global.secret["finalists"]:
+		if int(f["slot"]) == slot:
+			return true
+	return false
+
+
+## Servidor: tudo o que os aparelhos precisam para montar a corrida secreta.
+func _secret_config() -> Dictionary:
+	var base: Array = []
+	var slots: Array = []
+	for e: Dictionary in Global.secret["base"]:
+		var k: KartController = kart_by_slot(int(e["slot"]))
+		var peer: int = k.get_multiplayer_authority() if k != null and k.is_human else 0
+		var item: Dictionary = {
+			"slot": int(e["slot"]), "racer": (e["stats"] as RacerStats).id, "name": str(e["name"]),
+			"peer": peer, "place": int(e["place"]), "time": float(e["time"]),
+		}
+		base.append(item)
+		if int(e["place"]) <= 3:
+			slots.append(item)
+	return {"battle": false, "track": 0, "laps": 1, "secret": str(Global.secret["id"]), "slots": slots, "base": base, "bets": Global.secret["bets"]}
+
+
+## Online: todos (até quem perdeu o resultado) montam a mesma lista a partir do que o servidor mandou.
+func _secret_from_config(cfg: Dictionary) -> void:
+	var base: Array[Dictionary] = []
+	var me: int = NetworkManager.my_id() if not NetworkManager.dedicated else -1
+	for b: Dictionary in cfg["base"]:
+		base.append({
+			"slot": int(b["slot"]), "stats": Global.get_racer(str(b["racer"])), "name": str(b["name"]), "place": int(b["place"]),
+			"time": float(b["time"]), "is_player": int(b["peer"]) == me, "score_text": "", "peer": int(b["peer"]),
+		})
+	Global.set_secret(str(cfg["secret"]), base)
+	Global.secret["bets"] = cfg["bets"]
+	for e in base:
+		if bool(e["is_player"]):
+			my_cheer = int((cfg["bets"] as Dictionary).get(int(e["slot"]), -1))
+
+
+func _conclude_secret(results: Array[Dictionary]) -> void:
+	var order: Array[Dictionary] = []
+	for r in results:
+		for e: Dictionary in Global.secret["base"]:
+			if int(e["slot"]) == int(r["slot"]):
+				order.append(e)
+	if not order.is_empty():
+		Global.finish_secret(order)
+		if online and is_host:
+			var points: Dictionary = Global.secret_result["points"]
+			for e: Dictionary in Global.secret["base"]:
+				if points.has(int(e["slot"])) and int(e["peer"]) != 0:
+					NetworkManager.add_points(int(e["peer"]), int(points[int(e["slot"])]))
+	_leave_race()
 
 
 func _save_progress(typed: Array[Dictionary]) -> void:
@@ -421,6 +599,11 @@ func on_event_up(sender: int, kind: String, slot: int, data: Array) -> void:
 		var k: KartController = kart_by_slot(slot)
 		if k == null or k.get_multiplayer_authority() != sender or data.size() != 2 or not (data[1] is int):
 			return
+	elif kind == "cheer":
+		var fan: KartController = kart_by_slot(slot)
+		if _concluded and secret_id == "" and fan != null and fan.get_multiplayer_authority() == sender and not _is_finalist(slot) and _is_finalist(int(data[0])):
+			Global.secret["bets"][slot] = int(data[0])
+		return
 	elif kind != "hit":
 		return
 	on_event(kind, slot, data)

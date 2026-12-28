@@ -9,6 +9,7 @@ var _rotate_hint: Control
 var hold: bool = false
 var _loading: Control
 var _bar: ProgressBar
+var _loading_text: Label
 
 
 func _ready() -> void:
@@ -35,6 +36,7 @@ func _build_loading() -> void:
 	var l: Label = UIStyle.label("PREPARANDO A CORRIDA...", 48, UIStyle.YELLOW, 10)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(l)
+	_loading_text = l
 	_bar = ProgressBar.new()
 	_bar.custom_minimum_size = Vector2(560, 26)
 	_bar.show_percentage = false
@@ -80,6 +82,7 @@ func go(scene_path: String) -> void:
 	await tw.finished
 	if scene_path == Global.SCENE_RACE:
 		_bar.value = 0.05
+		_loading_text.text = "ATRAVESSANDO O PORTAL..." if Global.secret_running else "PREPARANDO A CORRIDA..."
 		_loading.visible = true
 		# dois quadros: garante que o aviso apareça antes do trabalho pesado
 		await get_tree().process_frame

@@ -20,6 +20,10 @@ signal closing_started(seconds: float)
 var online: bool = false
 var net_client: bool = false # online: quem encerra é o servidor
 var _close_in: float = -1.0
+## Quando a corrida acaba: NORMAL = todos chegam ou acaba o tempo; PORTAL = quando três chegam;
+## SECRET = logo depois do vencedor.
+enum Close { NORMAL, PORTAL, SECRET }
+var close_rule: int = Close.NORMAL
 
 var total_laps: int = 3
 var karts: Array[KartController] = []
@@ -131,12 +135,28 @@ func _finish_kart(kart: KartController) -> void:
 	kart_finished.emit(kart, kart.place, race_time)
 	if kart.is_player:
 		AudioManager.play_sfx("finish")
+	if close_rule != Close.NORMAL:
+		_special_close()
+	elif kart.is_player:
 		if not online:
 			get_tree().create_timer(FINISH_GRACE_TIME).timeout.connect(_end_race)
-	if online:
+	if online and close_rule == Close.NORMAL:
 		_update_online_close()
 	if finished_order.size() >= karts.size() and not net_client:
 		_end_race()
+
+
+func _special_close() -> void:
+	var seconds: float = NetworkManager.close_time # reserva: se os outros demorarem demais
+	if close_rule == Close.SECRET:
+		seconds = 4.5
+	elif finished_order.size() >= 3:
+		seconds = 1.3
+	elif finished_order.size() > 1:
+		return
+	if net_client:
+		seconds += 15.0
+	_close_in = seconds if _close_in < 0.0 else minf(_close_in, seconds)
 
 
 ## Online: fecha 40 s depois da primeira chegada, ou logo depois que todas as pessoas chegarem.
@@ -160,7 +180,7 @@ func humans_racing() -> int:
 
 ## Servidor: alguém saiu; se não sobrou ninguém correndo, não espera os bots.
 func on_human_left() -> void:
-	if online and not net_client and running and humans_racing() == 0:
+	if online and close_rule == Close.NORMAL and not net_client and running and humans_racing() == 0:
 		_close_in = FINISH_GRACE_TIME if _close_in < 0.0 else minf(_close_in, FINISH_GRACE_TIME)
 
 
@@ -185,7 +205,6 @@ func _end_race() -> void:
 		var est: float = race_time + remaining / maxf(k.stats.max_speed * 0.8, 10.0)
 		results.append(_entry(k, next_place, est))
 		next_place += 1
-	Global.race_results = results
 	race_finished.emit(results)
 
 

@@ -180,7 +180,9 @@ func _refresh() -> void:
 		var tag: String = " (anfitrião)" if int(id) == 1 else ""
 		var ready_mark: String = "  [PRONTO]" if bool(p["ready"]) and (NetworkManager.dedicated or int(id) != 1) else ""
 		var me: bool = int(id) == NetworkManager.my_id()
-		_players_box.add_child(UIStyle.label("%s - %s%s%s" % [str(p["name"]), racer.display_name, tag, ready_mark],
+		var pts: int = int(p.get("pts", 0))
+		var score: String = "  (%d pts)" % pts if pts > 0 else ""
+		_players_box.add_child(UIStyle.label("%s - %s%s%s%s" % [str(p["name"]), racer.display_name, tag, score, ready_mark],
 			22, UIStyle.YELLOW if me else Color.WHITE, 4))
 	if NetworkManager.players.is_empty():
 		_players_box.add_child(UIStyle.label("Aguardando jogadores...", 20, Color(0.8, 0.8, 0.8), 3))

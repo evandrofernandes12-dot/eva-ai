@@ -21,12 +21,16 @@ sleep 12
 kill -STOP "$Fabi"   # internet da Fabi congela no meio da corrida
 bot Edu dirige
 check "quem chega no meio fica na sala" 'wait_for Edu "sala_corrida_em_andamento" 25'
-check "a corrida termina mesmo com gente parada" 'wait_for Ana "resultado corrida=1" 150'
+check "a corrida termina mesmo com gente parada" 'wait_for Ana "resultado corrida=1" 280'
 check "quem ficou parado também recebe o resultado" 'wait_for Bia "resultado corrida=1" 10'
 R=$(grep "resultado corrida=1" "$LOG/Ana.log"); echo "      $R"
 check "8 karts no resultado" '[[ "$R" == *"karts=8"* ]]'
 check "nomes dos jogadores no resultado" '[[ "$R" == *:Ana* && "$R" == *:Bia* && "$R" == *:Fabi* ]]'
 check "os karts dos outros se mexem na tela da Ana" '[ "$(sed -E "s/.*mexeram=([0-9]+).*/\1/" <<<"$R")" -ge 7 ]'
+check "a corrida secreta aconteceu" 'grep -q "secreta id=" "$LOG/Ana.log"'
+check "todos viram o mesmo vencedor" '[ "$(grep -h "secreta venceu" "$LOG/Ana.log" "$LOG/Bia.log" | sed "s/.*venceu=//; s/ id=.*//" | sort -u | wc -l)" = 1 ]'
+check "a torcida da Bia chegou ao servidor" '[ "$(grep -m1 torceu "$LOG/Bia.log" | sed "s/.*slot=//")" = "$(grep -m1 "secreta id=" "$LOG/Bia.log" | sed "s/.*torcida=//")" ]'
+grep -h "secreta\|torceu" "$LOG"/*.log | sed "s/^/      /"
 check "nenhum kart foge da pista" '[ "$(sed -E "s/.*lateral_max=([0-9]+).*/\1/" <<<"$R")" -le 16 ]'
 check "Caio saiu no meio pelo menu de pausa e voltou ao menu" 'grep -q no_menu "$LOG/Caio.log"'
 grep -h "largou frente" "$LOG"/*.log | sed "s/^/      /"

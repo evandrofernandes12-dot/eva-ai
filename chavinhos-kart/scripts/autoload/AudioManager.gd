@@ -112,6 +112,22 @@ func _build_sfx() -> void:
 	sfx["finish"] = _synth(1.2, func(t: float, p: float) -> float:
 		var f: float = 392.0 if p < 0.2 else (523.0 if p < 0.4 else (659.0 if p < 0.6 else 784.0))
 		return (sin(TAU * f * t) * 0.4 + sin(TAU * f * 2.0 * t) * 0.15) * (1.0 - p * 0.8))
+	# Porta-fantasma: vidro quebrando
+	sfx["vidro"] = _synth(0.8, func(t: float, p: float) -> float:
+		var ring: float = sin(TAU * 2350.0 * t) * 0.3 + sin(TAU * 3170.0 * t) * 0.22 + sin(TAU * 4490.0 * t) * 0.16
+		return (ring * (0.6 + 0.4 * sin(t * 170.0)) + (randf() * 2.0 - 1.0) * 0.7 * pow(1.0 - p, 3.0)) * pow(1.0 - p, 2.2))
+	# Gelatina
+	sfx["boing"] = _synth(0.45, func(t: float, p: float) -> float:
+		return sin(TAU * (150.0 + 260.0 * p + 50.0 * sin(t * 60.0)) * t) * 0.6 * (1.0 - p))
+	# Caindo no buraco
+	sfx["queda"] = _synth(0.9, func(t: float, p: float) -> float:
+		return sin(TAU * (820.0 - 330.0 * p) * t) * 0.4 * (1.0 - p * 0.7))
+	# Portal
+	sfx["portal_abre"] = _synth(2.6, func(t: float, p: float) -> float:
+		var hum: float = sin(TAU * (48.0 + 34.0 * p) * t) * 0.55 + sin(TAU * (97.0 + 70.0 * p) * t + sin(t * 9.0) * 2.0) * 0.25
+		return (hum + (randf() * 2.0 - 1.0) * 0.22 * (0.4 + 0.6 * sin(t * 31.0))) * minf(p * 5.0, 1.0) * minf((1.0 - p) * 3.0, 1.0))
+	sfx["portal_entra"] = _synth(0.6, func(t: float, p: float) -> float:
+		return (sin(TAU * (240.0 + 900.0 * p * p) * t) * 0.4 + (randf() * 2.0 - 1.0) * 0.3) * sin(PI * minf(p * 1.6, 1.0)) * (1.0 - p * 0.4))
 	# Botões de menu
 	sfx["click"] = _synth(0.08, func(t: float, p: float) -> float:
 		return sin(TAU * 880.0 * t) * 0.35 * (1.0 - p))

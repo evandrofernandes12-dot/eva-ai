@@ -14,6 +14,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Envio com [teste] na mensagem: publica já em .../eva-ai/teste/, sem mexer no jogo que está no ar.
+  ensaio:
+    if: contains(github.event.head_commit.message, '[teste]')
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar modelos de exportação
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          cp -r /root/.local/share/godot/export_templates/* "$HOME/.local/share/godot/export_templates/"
+
+      - name: Preparar projeto
+        working-directory: chavinhos-kart
+        run: godot --headless --import || true
+
+      - name: Exportar versão web
+        working-directory: chavinhos-kart
+        run: bash tools/exporta_web.sh "$GITHUB_SHA"
+
+      - name: Publicar na pasta de teste
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: chavinhos-kart/build/web
+          publish_branch: gh-pages
+          destination_dir: teste
+
   build:
     runs-on: ubuntu-latest
     container: barichello/godot-ci:4.3
@@ -29,28 +58,25 @@ jobs:
         working-directory: chavinhos-kart
         run: godot --headless --import || true
 
-      # Corridas só com bots em todas as pistas e na batalha, ao mesmo tempo.
+      # Corridas só com bots em todas as pistas, nas secretas e na batalha, ao mesmo tempo.
       - name: Testar a jogabilidade
         working-directory: chavinhos-kart
-        timeout-minutes: 6
+        timeout-minutes: 9
         run: bash tests/sim_test.sh
 
       # Servidor + jogadores simulados: se o online quebrar, a versão nova não é publicada.
       - name: Testar o online
         working-directory: chavinhos-kart
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: bash tests/online_test.sh
 
       - name: Exportar versão web
+        if: ${{ !contains(github.event.head_commit.message, '[teste]') }}
         working-directory: chavinhos-kart
-        run: |
-          mkdir -p build/web
-          godot --headless --export-release "Web" build/web/index.html
-          touch build/web/.nojekyll
-          bash tools/versionar_web.sh build/web "$GITHUB_SHA"
-          ls -la build/web
+        run: bash tools/exporta_web.sh "$GITHUB_SHA"
 
       - name: Publicar na branch gh-pages
+        if: ${{ !contains(github.event.head_commit.message, '[teste]') }}
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

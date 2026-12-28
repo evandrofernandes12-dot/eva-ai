@@ -29,6 +29,11 @@ var slide: float = -1.0            # distância onde o tobogã começa (-1 = nã
 var obstacles: Array[Dictionary] = [] # { d, lat, r, kind }: kind = índice na lista da pista
 var box_dists: Array[float] = []   # onde ficam as caixas de item
 
+## Perigos das pistas secretas (ver SecretTracks). Seguem só o relógio da corrida, então são
+## iguais em todos os aparelhos: { vis, ef, d, len, lat, half, per, fase, de, ate, lado }.
+var hazards: Array = []
+var clock: float = 0.0
+
 
 func _init(pts: PackedVector3Array, p_half_width: float) -> void:
 	points = pts
@@ -275,3 +280,35 @@ func turn_angle(d: float, ahead: float) -> float:
 	var t0: Vector3 = tangent_at(d)
 	var t1: Vector3 = tangent_at(d + ahead)
 	return absf(t0.signed_angle_to(t1, Vector3.UP))
+
+
+# ===================================================================== perigos (pistas secretas)
+
+## Fração (0 a 1) do ciclo do perigo no instante t.
+func hazard_phase(h: Dictionary, t: float) -> float:
+	return fposmod(t / float(h["per"]) + float(h["fase"]), 1.0)
+
+
+func hazard_live(h: Dictionary, t: float) -> bool:
+	var f: float = hazard_phase(h, t)
+	return f >= float(h["de"]) and f <= float(h["ate"])
+
+
+## Posição lateral do perigo: fantasma, bala, comilão e trem atravessam a pista.
+func hazard_lat(h: Dictionary, t: float) -> float:
+	match str(h["vis"]):
+		"fantasma", "comilao":
+			return sin(hazard_phase(h, t) * TAU) * 6.2
+		"bala":
+			return lerpf(-17.0, 17.0, hazard_phase(h, t))
+		"trem":
+			return lerpf(-75.0, 75.0, hazard_phase(h, t))
+	return float(h["lat"])
+
+
+## O perigo pega quem estiver em (d, lat) no instante t?
+func hazard_hits(h: Dictionary, t: float, d: float, lat: float, margin: float = 0.0) -> bool:
+	var along: float = signed_delta(float(h["d"]), d)
+	if along < -margin or along > float(h["len"]) + margin or not hazard_live(h, t):
+		return false
+	return absf(lat - hazard_lat(h, t)) < float(h["half"]) + margin

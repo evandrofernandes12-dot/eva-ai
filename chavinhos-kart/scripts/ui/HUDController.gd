@@ -36,6 +36,7 @@ var _board_rows: Array[Label] = []
 var _touch_layout: bool = false
 var _board_t: float = 0.0
 var _waiting: bool = false
+var _flash_later: String = "" # nome da pista secreta, mostrado na contagem
 
 
 func _ready() -> void:
@@ -57,6 +58,9 @@ func bind(g: GameManager) -> void:
 		if rb != null:
 			(rb as Control).visible = false
 		(_pause_panel.find_child("Quit", true, false) as Button).text = "SAIR DA CORRIDA"
+	if g.secret_id != "":
+		(_pause_panel.find_child("Restart", true, false) as Control).visible = false
+		_flash_later = str((SecretTracks.DATA[g.secret_id] as Dictionary)["nome"])
 	if battle != null:
 		battle.countdown_tick.connect(_on_countdown)
 		battle.balloon_popped.connect(_on_balloon_popped)
@@ -385,7 +389,7 @@ func _on_countdown(value: int) -> void:
 		_msg_label.text = ""
 	_center_label.text = str(value) if value > 0 else "VAI!"
 	if value == 3:
-		_flash("Acelere quando aparecer o 1!", Color(0.7, 0.95, 1.0), 2.6)
+		_flash(_flash_later if _flash_later != "" else "Acelere quando aparecer o 1!", Color(0.7, 0.95, 1.0), 2.6)
 	_center_label.scale = Vector2(1.6, 1.6)
 	_center_label.modulate = Color.WHITE
 	var tw: Tween = create_tween()
@@ -410,8 +414,14 @@ func _on_final_lap(kart: KartController) -> void:
 
 
 func _on_kart_finished(kart: KartController, place: int, _time: float) -> void:
+	if game.secret_id != "":
+		if place == 1:
+			_flash("VOCÊ VENCEU! +%d PONTOS" % Global.SECRET_PRIZE if kart.is_player else "%s venceu" % kart.shown_name(), UIStyle.YELLOW, 4.0)
+		return
 	if kart.is_player:
 		_flash("CHEGOU! %dº LUGAR" % place, UIStyle.YELLOW, 3.5)
+	elif game.next_secret != "" and place < 3 and not player.finished:
+		_flash("Portal: falta%s %d vaga%s!" % ["m" if place == 1 else "", 3 - place, "s" if place == 1 else ""], Color(0.6, 0.85, 1.0), 2.5)
 
 
 ## Online: o primeiro chegou e a corrida vai fechar.

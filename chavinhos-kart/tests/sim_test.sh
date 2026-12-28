@@ -4,9 +4,10 @@ LOG=$(mktemp -d); PIDS=(); FAIL=0
 N=8 # pistas do catálogo; a número N é a Batalha de Balões
 JOBS=(); for i in $(seq 0 $N); do JOBS+=("pista=$i"); done
 for i in $(seq 0 $((N - 1))); do JOBS+=("pista=$i torto=1"); done
-# em duas levas, para não faltar processador
+JOBS+=("copa=1"); for s in naves dinos castelo submersa doces brinquedos vulcao videogame; do JOBS+=("secreta=$s"); done
+# em levas, para não faltar processador
 for i in "${!JOBS[@]}"; do
-  [ "$i" = $((N + 1)) ] && wait "${PIDS[@]}"
+  [ "$i" -gt 0 ] && [ $((i % (N + 1))) = 0 ] && wait "${PIDS[@]}"
   timeout 150 godot --headless --path . -- --simbot ${JOBS[$i]} >"$LOG/$i.log" 2>&1 & PIDS+=($!)
 done
 for i in "${!JOBS[@]}"; do echo "SIM == ${JOBS[$i]}"; wait "${PIDS[$i]}" || FAIL=1; grep SIM "$LOG/$i.log"; done

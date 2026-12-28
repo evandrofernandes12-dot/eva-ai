@@ -442,9 +442,17 @@ func react_bump() -> void:
 
 
 ## Usado no pódio: o piloto ergue um troféu dourado.
-func give_trophy() -> void:
+func give_trophy(special: Node3D = null) -> void:
 	celebrating = true
 	if _cheer == null or _trophy != null:
+		return
+	if special != null: # troféu da pista secreta
+		_trophy = Node3D.new()
+		_trophy.position = Vector3(0.1, 0.66, -0.02)
+		_trophy.rotation.y = PI
+		_cheer.add_child(_trophy)
+		special.scale = Vector3.ONE * 0.36
+		_trophy.add_child(special)
 		return
 	var gold: Color = Color(0.98, 0.8, 0.22)
 	_trophy = Node3D.new()
@@ -610,3 +618,30 @@ func _build_fx() -> void:
 	_sparks.initial_velocity_max = 5.0
 	_sparks.gravity = Vector3(0, -9.0, 0)
 	_body.add_child(_sparks)
+
+
+## Corrida de Naves: o kart perde as rodas, ganha asas e turbinas e passa a flutuar.
+func wear_ship(stats: RacerStats) -> void:
+	var kit: Node3D = SecretLib.model("naves_moldes", "kit_nave")
+	if kit == null or _body == null:
+		return
+	for n in _spin_nodes:
+		n.visible = false
+	kit.position = Vector3.ZERO
+	_body.add_child(kit)
+	_paint_kit(kit, stats.body_color)
+	_hover = true
+
+
+func _paint_kit(node: Node, color: Color) -> void:
+	for c in node.get_children():
+		_paint_kit(c, color)
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi == null or mi.mesh == null:
+		return
+	for i in mi.mesh.get_surface_count():
+		var tag: String = mi.mesh.surface_get_material(i).resource_name
+		if tag == "kit_cor":
+			mi.set_surface_override_material(i, ProcMesh.mat(color, 0.3, 0.2))
+		elif tag == "kit_luz":
+			mi.set_surface_override_material(i, SecretLib.neon(color.lerp(Color(0.4, 0.95, 1.0), 0.6), 2.0))

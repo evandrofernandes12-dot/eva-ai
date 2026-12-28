@@ -1,9 +1,13 @@
 extends Node
+## Também: secreta=castelo (uma pista secreta) e copa=1 (uma etapa inteira: corrida, portal, torcida, pontos).
 ## Corrida simulada só com bots, 4x mais rápida: confere física e IA sem ninguém olhar. Uso:
 ##   godot --headless --path . -- --simbot pista=0      (número no catálogo; depois da última = Batalha de Balões)
 
 const SPEED: int = 4
 var _index: int = 0
+var _secret: String = ""
+var _cup: bool = false
+var _finished: int = 0
 var _crooked: bool = false # torto=1: joga um kart torto na rampa, a toda, para os dois lados
 var _throws: int = 0
 var _next: float = 0.0
@@ -19,13 +23,23 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("pista="):
 			_index = int(a.trim_prefix("pista="))
+		if a.begins_with("secreta="):
+			_secret = a.trim_prefix("secreta=")
+		_cup = _cup or a == "copa=1"
 		_crooked = _crooked or a == "torto=1"
 	Engine.time_scale = float(SPEED)
 	Engine.physics_ticks_per_second = 60 * SPEED
 	Engine.max_physics_steps_per_frame = 64
 	process_physics_priority = 100
 	await get_tree().create_timer(1.0).timeout
-	if _index >= TrackCatalog.count():
+	if _secret != "":
+		Global.set_secret(_secret, Global.sample_results(2))
+		Global.fill_bets()
+		Global.goto_secret_race()
+	elif _cup:
+		Global.start_cup([0, 1])
+		Global.laps = 1
+	elif _index >= TrackCatalog.count():
 		Global.start_battle()
 	else:
 		Global.start_quick(_index, 2)
@@ -106,12 +120,22 @@ func _throw_crooked(k: KartController) -> void:
 
 
 func _setup(g: GameManager) -> void:
-	g.player.is_player = false # o kart do jogador também vira bot
-	if not _crooked:
+	if _cup:
+		_t = 0.0
+		print("SIM copa: ", "corrida secreta em %s, jogador %s" % [g.secret_id, "correndo" if g.player != null else "assistindo"] if g.secret_id != "" else "corrida normal")
+	if _cup or _secret != "":
+		g.lap_manager.kart_finished.connect(func(k: KartController, place: int, t: float) -> void:
+			_finished = place
+			print("SIM   chegou %dº slot %d em %.1f s" % [place, k.net_slot, t]))
+	if g.player != null and not _crooked:
+		g.player.is_player = false # o kart do jogador também vira bot
 		var ai := KartAI.new()
 		ai.name = "KartAI"
 		ai.battle_mode = g.is_battle
 		g.player.add_child(ai)
+	elif g.player != null:
+		g.player.is_player = false
+	_stats.clear()
 	for k in g.karts:
 		var s: Dictionary = {"n": 0, "fora": 0, "alt": 0.0, "onde": Vector3i.ZERO, "alem": -99.0, "caiu": 0, "drift": 0, "parede": 0, "giro": 0, "pulo": 0, "turbo": 0, "batida": 0, "voltas": []}
 		_stats[k.name] = s
@@ -124,6 +148,10 @@ func _setup(g: GameManager) -> void:
 	if g.lap_manager != null:
 		var p: TrackPath = g.track.path
 		_missing = p.slide < 0.0 or p.obstacles.size() < 3 or p.ramps.size() < 2
+		if g.secret_id != "":
+			print("SIM secreta=%s comprimento=%.1f (dados %.1f) perigos=%d" % [g.secret_id, p.length, float(SecretTracks.DATA[g.secret_id]["L"]), p.hazards.size()])
+			g.lap_manager.race_finished.connect(func(_r: Array) -> void: print("SIM   progresso no fim: ", g.karts.map(func(k: KartController) -> String: return "%.2f" % k.race_progress)))
+			return
 		print("SIM pista=%d comprimento=%.0f rampa=%s turbos=%s" % [_index, g.track.path.length, g.track.path.ramps, g.track.path.pads])
 		print("SIM   tobogã em %.0f, obstáculos: %s" % [g.track.path.slide, g.track.path.obstacles.map(func(o: Dictionary) -> String: return "%.0f/%.1f" % [o["d"], o["lat"]])])
 		g.lap_manager.lap_completed.connect(func(k: KartController, _lap: int, t: float) -> void:
@@ -143,6 +171,9 @@ func _finish(problem: String) -> void:
 	var off: float = 100.0 * float(tot["fora"]) / maxf(float(tot["n"]), 1.0)
 	print("SIM total pista=%d voltas=%d fora=%.1f%% %s" % [_index, laps, off, tot])
 	var bad: PackedStringArray = []
+	if _secret != "" or _cup:
+		_check_secret(bad, problem, off)
+		return
 	if problem != "":
 		bad.append(problem)
 	if _bad_nose > 0:
@@ -177,4 +208,32 @@ func _finish(problem: String) -> void:
 		if off > 15.0:
 			bad.append("bots saem demais da pista")
 	print("SIM pista=%d %s" % [_index, "PASSOU" if bad.is_empty() else "FALHOU: " + ", ".join(bad)])
+	get_tree().quit(0 if bad.is_empty() else 1)
+
+
+func _check_secret(bad: PackedStringArray, problem: String, off: float) -> void:
+	if problem != "":
+		bad.append(problem)
+	if _finished < 1:
+		bad.append("ninguém chegou")
+	if off > 20.0:
+		bad.append("bots saem demais da pista")
+	for key in _stats:
+		if _stats[key]["alem"] > 0.6:
+			bad.append("%s passou do muro" % key)
+	var res: Dictionary = Global.secret_result
+	if res.is_empty() or (res["order"] as Array).size() != 3:
+		bad.append("faltou o resultado da corrida secreta")
+	elif _cup:
+		var sum: int = 0
+		for id in Global.cup_points:
+			sum += int(Global.cup_points[id])
+		var want: int = 58 + Global.SECRET_PRIZE + (res["points"] as Dictionary).size() - 1
+		print("SIM copa: vencedor %s, pontos %s, soma %d (esperado %d)" % [res["winner"]["name"], res["points"], sum, want])
+		if sum != want:
+			bad.append("pontos errados")
+		if Global.race_results.size() != 8:
+			bad.append("resultado normal perdido")
+	var label: String = "copa" if _cup else "secreta=" + _secret
+	print("SIM %s %s" % [label, "PASSOU" if bad.is_empty() else "FALHOU: " + ", ".join(bad)])
 	get_tree().quit(0 if bad.is_empty() else 1)

@@ -20,6 +20,7 @@ var _drifting: bool = false      # quer manter o drift
 var _drift_dir: float = 0.0
 var _drift_t: float = 0.0
 var _drift_cd: float = 0.0
+var _wait: bool = false          # perigo fechando a pista inteira logo à frente
 
 
 func _ready() -> void:
@@ -78,6 +79,8 @@ func _race_step(delta: float) -> void:
 	var lane: float = _around_obstacles(clampf(wanted + _avoid, -max_lane, max_lane), look, path.half_width - 1.4)
 	if path.on_slide(kart.path_dist, 3.0) and absf(kart.lateral) > path.half_width + 0.4:
 		lane = signf(kart.lateral) * (path.half_width + path.wall_limit) * 0.5 # errou a entrada: vai pelo corredor do lado
+	if not path.hazards.is_empty():
+		lane = _hazard_lane(lane)
 	var target: Vector3 = path.point_at(target_d) + path.right_at(target_d) * lane
 	var ang: float = kart.angle_to(target)
 
@@ -102,6 +105,9 @@ func _race_step(delta: float) -> void:
 			kart.in_brake = 0.0
 	if lining_up and not kart.drifting and absf(kart.lateral) > path.half_width - 1.5 and speed_abs > kart.stats.max_speed * 0.6:
 		kart.in_throttle = 0.0 # muito aberto: alivia para não errar a entrada
+	if _wait and not kart.finished and speed_abs > 7.0: # todas as faixas fechadas: espera passar
+		kart.in_throttle = 0.0
+		kart.in_brake = 1.0
 	if kart.finished:
 		kart.in_throttle = 0.7
 	kart.in_drift = _drifting
@@ -144,6 +150,45 @@ func _around_obstacles(lane: float, look: float, limit: float) -> float:
 			return right
 		return right if kart.lateral >= lat else left
 	return lane
+
+
+## Pistas secretas: escolhe a faixa que estará livre quando o kart chegar lá.
+## De vez em quando o bot "não vê" um perigo e se dá mal, como uma pessoa.
+func _hazard_lane(lane: float) -> float:
+	_wait = false
+	var path: TrackPath = kart.path
+	var v: float = maxf(kart.speed, 12.0)
+	var near: Array[Dictionary] = []
+	var first: float = INF
+	for h: Dictionary in path.hazards:
+		var gap: float = path.signed_delta(kart.path_dist, float(h["d"]))
+		if gap < -float(h["len"]) or gap > v * 1.5 + 8.0 or str(h["ef"]) == "pulo":
+			continue
+		if fposmod(float(h["d"]) * 7.31 + float(kart.net_slot) * 3.7, 1.0) > 0.55 + _smart * 0.42:
+			continue
+		near.append(h)
+		first = minf(first, gap)
+	if near.is_empty():
+		return lane
+	_drifting = false
+	var best: float = lane
+	var best_cost: float = INF
+	for c: float in [lane, -7.4, -5.0, -2.5, 0.0, 2.5, 5.0, 7.4]:
+		var cost: float = absf(c - lane) * 0.15 + absf(c - kart.lateral) * 0.12
+		for h in near:
+			var gap: float = maxf(path.signed_delta(kart.path_dist, float(h["d"])), 0.0)
+			var span: float = float(h["len"])
+			for k in 3:
+				var at: float = float(h["d"]) + span * 0.5 * float(k)
+				var t: float = path.clock + (gap + span * 0.5 * float(k)) / v + 0.12 * float(k - 1)
+				if path.hazard_hits(h, t, at, c, 1.1):
+					cost += 30.0 / (1.0 + gap * 0.06)
+					break
+		if cost < best_cost:
+			best_cost = cost
+			best = c
+	_wait = best_cost > 9.0 and first > 1.0 and first < v * 0.8 + 5.0
+	return best
 
 
 func _ramp_near(distance: float) -> bool:

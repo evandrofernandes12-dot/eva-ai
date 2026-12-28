@@ -18,6 +18,7 @@ var _moved: Dictionary = {}
 var _item_t: float = 0.0
 var _podium_seen: bool = false
 var _quitting: bool = false
+var _cheered: bool = false
 
 
 func _ready() -> void:
@@ -65,10 +66,26 @@ func _physics_process(delta: float) -> void:
 			say("no_menu")
 			get_tree().quit()
 		return
-	if g == null or not g.loaded or g.player == null:
+	if g == null or not g.loaded:
+		return
+	if g.secret_id != "": # corrida secreta: corre se for finalista, senão só assiste
+		if g != _game:
+			_game = g
+			say("secreta id=%s %s torcida=%d" % [g.secret_id, "correndo" if g.player != null else "assistindo", g.my_cheer])
+		if g.player != null and g.lap_manager.running and mode == "dirige":
+			_drive(g.player, delta)
+		return
+	if g.player == null:
+		return
+	if g._concluded:
+		if not _cheered and not Global.secret.is_empty() and not g._is_finalist(g.player.net_slot):
+			_cheered = true
+			g._on_cheer(int(Global.secret["finalists"][1]["slot"]))
+			say("torceu slot=%d" % int(Global.secret["finalists"][1]["slot"]))
 		return
 	if g != _game:
 		_game = g
+		_cheered = false
 		_races += 1
 		_race_t = 0.0
 		_max_lateral = 0.0
@@ -123,3 +140,7 @@ func _report() -> void:
 		names.append("%d:%s" % [int(e["place"]), str(e["name"])])
 	say("resultado corrida=%d karts=%d mexeram=%d lateral_max=%.1f tempo=%.0f [%s]" % [
 		_races, Global.race_results.size(), _moved.size(), _max_lateral, _race_t, ", ".join(names)])
+	if Global.secret_result.is_empty():
+		say("secreta SEM RESULTADO")
+	else:
+		say("secreta venceu=%s id=%s acertou=%s" % [Global.secret_result["winner"]["name"], Global.secret_result["id"], Global.secret_result["my_hit"]])

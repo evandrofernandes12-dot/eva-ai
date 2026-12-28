@@ -68,3 +68,13 @@ func trophy_count(kind: String) -> int:
 func add_trophy(kind: String) -> void:
 	_cfg.set_value("trophies", kind, trophy_count(kind) + 1)
 	save()
+
+
+# ---- troféus das pistas secretas (só no online), um tipo por pista
+func secret_trophies(id: String) -> int:
+	return int(_cfg.get_value("secret_trophies", id, 0))
+
+
+func add_secret_trophy(id: String) -> void:
+	_cfg.set_value("secret_trophies", id, secret_trophies(id) + 1)
+	save()

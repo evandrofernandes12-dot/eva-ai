@@ -14,7 +14,7 @@ signal rooms_updated
 signal connecting_status(message: String)
 
 ## Mude a cada alteração que afete a rede. Cliente e servidor precisam ter a mesma versão.
-const GAME_VERSION: String = "3.2"
+const GAME_VERSION: String = "4.0"
 ## Endereço do servidor oficial (Render). Troque pelo endereço real depois de criar o serviço.
 const DEFAULT_SERVER_URL: String = "wss://chavinhos-kart.onrender.com"
 const PORT: int = 47320
@@ -401,6 +401,7 @@ func start_race() -> void:
 		"track": int(settings["track"]),
 		"laps": int(settings["laps"]),
 		"slots": slots,
+		"next": Global.draw_secret(), # pista secreta desta rodada: os aparelhos já vão baixando
 	}
 	if dedicated:
 		cfg["track"] = _pick_track()
@@ -419,7 +420,28 @@ func _net_begin_race(cfg: Dictionary) -> void:
 	config = cfg
 	racing = true
 	Global.mode = Global.Mode.ONLINE
-	Global.goto_race()
+	if cfg.has("secret"):
+		Global.goto_secret_race()
+	else:
+		Global.goto_race()
+
+
+## Servidor: leva todo mundo da corrida normal para a corrida secreta (três correm, os outros assistem).
+func start_secret(cfg: Dictionary) -> void:
+	if not is_host or not racing:
+		return
+	_race_elapsed = 0.0
+	config = cfg
+	for id in participants:
+		if id != 1:
+			_net_begin_race.rpc_id(id, cfg)
+	Global.goto_secret_race()
+
+
+## Pontos somados enquanto a pessoa estiver na sala.
+func add_points(id: int, amount: int) -> void:
+	if is_host and players.has(id):
+		players[id]["pts"] = int(players[id].get("pts", 0)) + amount
 
 
 ## Anfitrião: todos voltam para a sala.

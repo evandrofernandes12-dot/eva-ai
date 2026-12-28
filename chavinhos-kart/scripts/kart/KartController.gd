@@ -95,6 +95,10 @@ var finished: bool = false
 var finish_time: float = 0.0
 var best_lap: float = INF
 
+# ---- Buracos das pistas secretas
+var _fall_t: float = 0.0           # > 0: caindo
+var _fall_back: float = 0.0        # onde volta para a pista
+
 @onready var visuals: KartVisuals = $Visuals
 
 
@@ -201,6 +205,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_gather_input()
 	_update_timers(delta)
+	if _fall_t > 0.0:
+		_fall_step(delta)
+		return
 	var prev_dist: float = path_dist
 	_update_track_position()
 	if path != null and path.wall_limit > 0.0 and absf(lateral) > path.wall_limit + 1.5:
@@ -276,6 +283,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * (path.gravity if path != null else 1.0) * delta
 	_track_features(prev_dist, delta)
+	if path != null and not path.hazards.is_empty() and not controls_locked and not finished:
+		_check_hazards()
 
 	_separate_from_karts()
 
@@ -325,6 +334,53 @@ func _track_features(prev_dist: float, delta: float) -> void:
 				jumped.emit()
 				if is_player:
 					AudioManager.play_sfx("throw", 0.0, 0.6)
+
+
+## Perigos das pistas secretas: rodar, quicar na gelatina ou cair no buraco.
+func _check_hazards() -> void:
+	var y: float = global_position.y
+	for h: Dictionary in path.hazards:
+		if not path.hazard_hits(h, path.clock, path_dist, lateral):
+			continue
+		match str(h["ef"]):
+			"giro":
+				if y < (6.0 if str(h["vis"]) in ["trem", "rex", "gato", "tentaculo"] else 2.2):
+					spin_out(1.2)
+			"pulo":
+				if y < 1.3 and velocity.y <= 0.5 and speed > 4.0:
+					velocity.y = 12.0
+					airborne = true
+					jumped.emit()
+					if is_player:
+						AudioManager.play_sfx("boing")
+			"buraco":
+				if y < 0.7 and velocity.y <= 0.5:
+					_fall_t = 1.1
+					_fall_back = float(h["d"]) - float(h.get("o", 0.0)) - 7.0
+					drifting = false
+					drift_level = 0
+					boost_timer = 0.0
+					velocity.y = 0.0
+					spun_out.emit()
+					if is_player:
+						AudioManager.play_sfx("queda")
+					return
+
+
+func _fall_step(delta: float) -> void:
+	_fall_t -= delta
+	velocity.y -= GRAVITY * delta
+	global_position += Vector3(velocity.x * 0.45, velocity.y, velocity.z * 0.45) * delta
+	if _fall_t <= 0.0:
+		path_dist = fposmod(_fall_back, path.length)
+		reset_to_track()
+		speed = stats.max_speed * 0.35
+		invuln_timer = 1.5
+	if visuals != null:
+		visuals.pitch = -0.7 if _fall_t > 0.0 else 0.0
+		visuals.visible = true
+		visuals.update_visuals(delta, speed, 0.0, false, 0.0, 0, false, false, false, stats.max_speed)
+	_net_send(delta)
 
 
 ## Aparência: inclina na rampa, pisca enquanto está protegido e some se tapar a câmera.

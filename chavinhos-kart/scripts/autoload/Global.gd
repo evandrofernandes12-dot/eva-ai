@@ -45,6 +45,16 @@ var challenge: Dictionary = {}
 var challenge_result: Dictionary = {}  # { done: bool, text: String }
 var new_record: bool = false
 
+# ---- Corrida secreta (Copa e Online): os três primeiros atravessam o portal
+const SECRET_PRIZE: int = 30     # o dobro do 1º lugar
+const CHEER_PRIZE: int = 1       # para quem torceu pelo vencedor
+var secret_running: bool = false
+## { id, base: resultado da corrida normal, finalists: [3 entradas dele], bets: {slot: slot do finalista} }
+var secret: Dictionary = {}
+## { id, winner, order: [entradas], hits: [slots que acertaram], my_hit, points: {slot: pontos extras} }
+var secret_result: Dictionary = {}
+var _last_secret: String = ""
+
 
 func _ready() -> void:
 	randomize()
@@ -57,6 +67,9 @@ func _ready() -> void:
 			push_warning("Piloto não encontrado: %s" % id)
 	if not racers.is_empty():
 		selected_racer = racers[0]
+	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if a.begins_with("--ensaio="):
+			call_deferred("rehearse", a.trim_prefix("--ensaio="))
 	if "--server" in OS.get_cmdline_args() or "--server" in OS.get_cmdline_user_args():
 		call_deferred("_start_dedicated_server")
 	elif "--simbot" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tests/SimBot.gd"):
@@ -218,6 +231,85 @@ func cup_next_race() -> void:
 	goto_race()
 
 
+# ===================================================================== corrida secreta
+
+## Sorteia a próxima pista secreta (nunca a mesma duas vezes seguidas).
+func draw_secret() -> String:
+	var pool: Array[String] = []
+	for id in SecretTracks.IDS:
+		if id != _last_secret:
+			pool.append(id)
+	_last_secret = pool.pick_random()
+	return _last_secret
+
+
+func set_secret(id: String, base: Array[Dictionary]) -> void:
+	secret = {"id": id, "base": base, "finalists": base.slice(0, 3), "bets": {}}
+	secret_result = {}
+
+
+## Quem não escolheu (e os bots) torce na sorte.
+func fill_bets() -> void:
+	var finalists: Array = secret["finalists"]
+	for e: Dictionary in secret["base"]:
+		var slot: int = int(e["slot"])
+		if int(e["place"]) > 3 and not (secret["bets"] as Dictionary).has(slot):
+			secret["bets"][slot] = int((finalists.pick_random() as Dictionary)["slot"])
+
+
+## `order` = os três na ordem de chegada da corrida secreta (entradas do resultado normal).
+func finish_secret(order: Array[Dictionary]) -> void:
+	var winner: Dictionary = order[0]
+	var points: Dictionary = {int(winner["slot"]): SECRET_PRIZE}
+	var my_hit: bool = false
+	for e: Dictionary in secret["base"]:
+		var slot: int = int(e["slot"])
+		if int((secret["bets"] as Dictionary).get(slot, -1)) == int(winner["slot"]):
+			points[slot] = CHEER_PRIZE
+			my_hit = my_hit or bool(e["is_player"])
+	if mode == Mode.CUP:
+		for e: Dictionary in secret["base"]:
+			var st: RacerStats = e["stats"] as RacerStats
+			cup_points[st.id] = int(cup_points.get(st.id, 0)) + int(points.get(int(e["slot"]), 0))
+	elif mode == Mode.ONLINE and bool(winner["is_player"]):
+		Save.add_secret_trophy(str(secret["id"]))
+	secret_result = {"id": str(secret["id"]), "winner": winner, "order": order, "points": points, "my_hit": my_hit}
+	race_results.assign(secret["base"])
+
+
+## Ensaio (só por argumento, --ensaio=castelo[:plateia|:portal|:torcida]): vai direto para a corrida secreta.
+var rehearsal: String = ""
+
+
+func rehearse(what: String) -> void:
+	var p: PackedStringArray = what.split(":")
+	rehearsal = p[1] if p.size() > 1 else "corrida"
+	selected_racer = racers[0]
+	if rehearsal in ["portal", "torcida"]:
+		_last_secret = ""
+		start_cup([0, 1])
+		return
+	set_secret(p[0], sample_results(2 if rehearsal == "corrida" else 5))
+	fill_bets()
+	goto_secret_race()
+
+
+## Resultado de mentira, com o jogador em `mine`º lugar.
+func sample_results(mine: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var pool: Array[RacerStats] = racers.filter(func(r: RacerStats) -> bool: return r != selected_racer)
+	for i in TOTAL_RACERS:
+		var me: bool = i + 1 == mine
+		var st: RacerStats = selected_racer if me else pool.pop_back()
+		out.append({"slot": i, "stats": st, "name": st.display_name, "place": i + 1, "time": 90.0 + float(i), "is_player": me, "score_text": ""})
+	return out
+
+
+func goto_secret_race() -> void:
+	secret_running = true
+	_go(SCENE_RACE)
+
+
 # ===================================================================== navegação
 
 func _go(path: String) -> void:
@@ -254,6 +346,9 @@ func goto_lobby() -> void:
 
 
 func goto_race() -> void:
+	secret_running = false
+	secret = {}
+	secret_result = {}
 	_go(SCENE_RACE)
 
 
