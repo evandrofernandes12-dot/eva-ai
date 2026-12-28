@@ -10,7 +10,9 @@ def reduz(o,r):
     while o.modifiers.find('d')>0: bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_move_up(modifier='d')
     bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d')
 D={n:o for n,o,l in PECAS}
-limpa(D['botas'],.006); reduz(D['luva'],.62); reduz(D['pescoco'],.3); reduz(D['botas'],.6); reduz(D['tunica'],.6)
+import tiara; tiara.compensa([o for n,o,l in PECAS if n in TIARA or (n.endswith('_r') and n[:-2] in TIARA)])   # os espelhos também
+for o in ROSTO: o.hide_render=True
+limpa(D['botas'],.006); reduz(D['luva'],.62); reduz(D['botas'],.6); reduz(D['tunica'],.6)
 for m in M.values():
     b=[n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0]
     if not b.inputs['Emission Color'].is_linked: b.inputs['Emission Color'].default_value=(0,0,0,1)
@@ -23,6 +25,7 @@ def une(objs,nome):
     objs[0].name=nome; return objs[0]
 FORA={'penas_elmo'}; BASE=[(n,o,l) for n,o,l in PECAS if n not in FORA and l!='R']
 ESCU={'rosto':.3,'tunica':.5,'calca':.45,'botas':.55,'luva':.9,'pescoco':.3,'costas':.5,'peitoral':1.35,'broche':1.6,'casaco':.62,'cinto':1.0,'tabardo':1.1,'cupula1':1.4,'cupula-1':1.4,'bochecha':.6,'boch0':1.6,'boch1':1.6,'boch2':1.5,'sobrancelha':1.8,'bico':1.8,'testa':1.5,'palato':.3,'olho':1.5,'joia':1.4}
+for n in TIARA: ESCU[n]=2.4 if n in('arco_t','reb_t') or n.startswith(('lam_t','asa_t')) else .3 if n in('palato','narina') else 1.5
 def caixa_uv(me):
     # projeta por eixo dominante (suavizado pelos vizinhos), em metros; ilhas = faces vizinhas no mesmo eixo
     F=[tuple(p.vertices) for p in me.polygons]; Nf=np.array([p.normal for p in me.polygons]); P=np.array([x.co for x in me.vertices]); av={}
@@ -126,7 +129,7 @@ for o in(ASA,AR_):   # bater: a asa dobra para a frente, mais na ponta
     for i,x in enumerate(o.data.vertices):
         c=x.co; d=min(1.2,abs(c.x)/.8); a=-sg*.55*d**1.25; k.data[i].co=V((c.x*math.cos(a)-c.y*math.sin(a),c.x*math.sin(a)+c.y*math.cos(a),c.z+.05*d*d))
 ARMO.data.pose_position='POSE'
-FIC=(ARMO,CORPO,PLU,ASA,AR_,A)
+FIC=(ARMO,CORPO,PLU,ASA,AR_,A,*ROSTO)
 for o in list(bpy.data.objects):
     if o not in FIC: bpy.data.objects.remove(o)
 for o in FIC[1:]: print(o.name,sum(len(p.vertices)-2 for p in o.data.polygons),'tri',[m.name for m in o.data.materials])

@@ -1,8 +1,8 @@
 extends Node
 ## FUSÃO do herói com o pet lendário (os dois no nível 100), durante uma caçada do Rei.
 ## O pet voa para dentro do herói numa espiral de luz e vira armadura (scripts/armaduras.gd):
-## lanceiro + urso = prata com capacete de urso; arqueiro + lobo = negra com capacete de lobo;
-## guerreiro + cavalo alado = branca e dourada com asas; mago + fênix = de fogo com asas e penas douradas.
+## lanceiro + urso = prata com capacete; arqueiro + lobo = negra com elmo fino (tiara) de lobo;
+## guerreiro + cavalo alado = branca e dourada com asas; mago + fênix = de fogo com asas e elmo fino (tiara) de fênix.
 ## Fundidos, os golpes ficam FORCA vezes mais fortes (main._recalc). Dura até a fera da caçada cair
 ## (ou DURA_TESTE segundos no teste da área DEV, sem missão). O botão FUNDIR fica em botoes_acao.gd.
 
@@ -51,7 +51,9 @@ var _sup := {}                 # MeshInstance3D -> materiais de superfície de a
 ## Guerreiro (scripts/personagens/guerreiro_cavalo/): Cavalo_Corpo, Cavalo_Penas, Cavalo_Capa (forma "voar"), Asa_l/Asa_r,
 ## Espada_Alada e Escudo_Alado (entram nos encaixes da classe). O elmo é aberto: aparece o rosto do próprio herói.
 ## Lanceiro (scripts/personagens/lanceiro_urso/): Urso_Corpo, Urso_Pelo, Urso_Olhos, Lanca_Gelo e Escudo_Urso.
-const ROSTO := ["guerreiro", "lanceiro"]   # classes em que o rosto do herói continua visível
+const ROSTO := ["guerreiro", "lanceiro", "arqueiro", "mago"]   # classes em que aparece o rosto do próprio herói
+const TIARA := ["arqueiro", "mago"]   # elmo fino, só um arco na testa: o cabelo também aparece
+const CABELO_RESERVA := "res://models/herois/A2.gltf"   # quem só tinha capuz (careca por baixo) ganha este cabelo
 const COM_ARMAS := ["guerreiro", "lanceiro"]   # a arma e o escudo do modelo entram nos encaixes da classe
 const FOLGA_ESCUDO := Vector3(0.03, 0, 0)       # a armadura é fina: o escudo encosta mais no braço
 const VEL_CAPA := 6.0          # velocidade (m/s) em que a capa voa por inteiro
@@ -301,6 +303,7 @@ func _vestir() -> void:
 ## O herói inteiro dá lugar ao personagem do Blender; as malhas com pele seguem os ossos dele.
 func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 	var rosto := ROSTO.has(j.classe)
+	var cabelo := false
 	for ch in sk.get_children():   # corpo, roupa, cabelo e o que está preso nos ossos (aljava): o modelo já tem tudo
 		if rosto and ch is MeshInstance3D:
 			var nome := String(ch.name)
@@ -308,11 +311,17 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 				continue
 			if nome.begins_with("SuperHero") or nome.begins_with("Superhero"):
 				_por_rosto(sk, ch as MeshInstance3D)
+			if TIARA.has(j.classe) and nome.begins_with("Hair"):
+				if (ch as MeshInstance3D).visible:
+					cabelo = cabelo or not nome.begins_with("Hair_Beard")
+				continue
 		if COM_ARMAS.has(j.classe) and ch is BoneAttachment3D and (ch as BoneAttachment3D).bone_name in ["hand_r", "lowerarm_l"]:
 			continue   # encaixes da espada e do escudo: só a malha da classe some (_por_arma)
 		if ch is MeshInstance3D or ch is BoneAttachment3D:
 			_vis[ch] = (ch as Node3D).visible
 			(ch as Node3D).visible = false
+	if TIARA.has(j.classe) and not cabelo:
+		_por_cabelo(sk)
 	var ik := sk.get_node_or_null("ArcoIK")
 	var cena: Node = load(caminho).instantiate()
 	for n in cena.find_children("*", "MeshInstance3D", true, false):
@@ -357,7 +366,7 @@ func _vestir_modelo(sk: Skeleton3D, caminho: String) -> void:
 			_capa = mi
 		_pecas.append(mi)
 	cena.free()
-	if rosto:
+	if rosto and not TIARA.has(j.classe):
 		_ap = Fit.find_node_of(_modelo, "AnimationPlayer") as AnimationPlayer
 		if _ap != null:
 			_anim_atk = Fit.find_anim(_ap, [Heroi.ANIMS[j.classe]["atk"]])
@@ -390,6 +399,22 @@ func _por_arma(sk: Skeleton3D, mi: MeshInstance3D, osso: String, rot: Vector3, n
 			mi.transform = Transform3D(Basis.from_euler(rot * (PI / 180.0)), base.position)
 		_pecas.append(mi)
 		return
+
+## Cabelo curto para o herói que só tinha capuz, na cor da barba dele (se tiver).
+func _por_cabelo(sk: Skeleton3D) -> void:
+	var cena: Node = load(CABELO_RESERVA).instantiate()
+	for n in cena.find_children("Hair_SimpleParted*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var barba := sk.get_node_or_null("Hair_Beard") as MeshInstance3D
+		if barba != null and barba.get_active_material(0) != null:
+			mi.material_override = barba.get_active_material(0)
+		mi.owner = null
+		mi.get_parent().remove_child(mi)
+		sk.add_child(mi)
+		mi.transform = Transform3D.IDENTITY
+		mi.skeleton = mi.get_path_to(sk)
+		_pecas.append(mi)
+	cena.free()
 
 ## Só a cabeça e o pescoço da malha do herói (o resto do corpo é a armadura), com a mesma pele e os mesmos materiais.
 func _por_rosto(sk: Skeleton3D, corpo: MeshInstance3D) -> void:

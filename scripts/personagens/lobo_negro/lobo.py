@@ -30,7 +30,7 @@ T2=recorta(TUN,lambda p:p[2]>.9 and (abs(p[0])>.15 or p[2]>1.40)); malha('tunica
 malha('calca',*recorta(CAL,lambda p:p[2]>.33)[:2],['tecido'],recorta(CAL,lambda p:p[2]>.33)[2])
 B2=incha(BOT,.004); malha('botas',*B2[:2],['couro'],B2[2])
 H=recorta(PELE,lambda p:p[0]>.66); H=incha(H,.004); malha('luva',*H[:2],['couro'],H[2],lado='L')
-NK=recorta(PELE,lambda p:abs(p[0])<.2 and p[2]<1.66 and p[2]>1.42); NK=incha(NK,.006); malha('pescoco',*NK[:2],['preto'],NK[2])
+tubo('pescoco',[(0,.045,1.44),(0,.035,1.48),(0,.026,1.505),(0,.023,1.532)],[.088,.078,.071,.067],'preto',lambda P:{'neck_01':1.0} if P[2]>1.47 else {'spine_03':1.0},seg=14,up=(1,0,0))
 # ---- eixos
 TO=Eixo(TUN,(0,.03,0),(0,0,1),(0,-1,0),.88,1.5,.5,lambda p:abs(p[0])<.235)
 AR=Eixo(TUN,(0,.065,1.456),(1,0,0),(0,0,1),.24,.71,.3,lambda p:p[0]>.2)
@@ -103,7 +103,8 @@ for k in range(5):
     t=-.045+.036*k; placa('escarpe%d'%k,FO,-88,88,lambda s,t=t:t-.004,lambda s,t=t:t+.046+(.012 if k<4 else .02)*a_(s),lambda s,v,k=k:.010+.004*v,'foot_l' if k<3 else 'ball_l','L',nu=7,nv=2,borda=.05,bv=.14,quilha=.003)
 placa('biqueira',FO,-88,88,lambda s:.098,lambda s:.158,lambda s,v:.013-.075*max(0,v-.25)**2.2,'ball_l','L',nu=7,nv=4,borda=.05,bv=.06)
 placa('tornozelo',PE,-95,95,lambda s:.165,lambda s:.10-.015*a_(s),lambda s,v:.016+.012*v,'foot_l','L',nu=9,nv=2,borda=.05,bv=.14)
-# ---- elmo de aço em forma de lobo
+# ---- elmo de aço em forma de lobo (só vira o enfeite da tiara)
+_antes={p[0] for p in PECAS}
 from elmo import grade,espelhado
 class EixoC(Eixo):   # eixo com raio por função r(ang,t)
     def __init__(s,A,d,frente,fr): s.A=np.array(A,float); s.d=np.array(d,float); s.f=np.array(frente,float); s.l=np.cross(s.f,s.d); s.fr=fr
@@ -173,3 +174,25 @@ for q in(0,.25,.5,.75,1):
 grade(malha,'orelha',G_,FR,'Head','L',nu=12,nv=8,borda=.006,centro=tuple(b+(tp-b)*.4))
 grade(malha,'orelha_d',D_,('couro','couro'),'Head','L',nu=4,nv=5,aba=False,relevo=0,centro=(.07,.3,1.88))
 bola('rebite',EL.p(82,1.735,.018),.012,'prata','Head',n=(1,-.1,0),lado='L',seg=10,an=3)
+# ---- elmo fino (tiara): só o arco na testa com a cabecinha do bicho; rosto e cabelo aparecem
+import tiara
+_n=[p for p in PECAS if p[0] not in _antes]
+TIARA=tiara.emblema(PECAS,_n,('cupula','focinho','palato','fio','ruga','nariz','presa','sobrancelha','olhos','bochecha0','bochecha1','orelha'),(0,-.097,1.776),(.215,.175,.215))
+EB=EixoC((0,.012,0),(0,0,1),(0,-1,0),tiara.rt)
+def folha3(nome,P,Nn,larg,mat,osso,lado='C',quilha=.35):
+    P=[np.array(p,float) for p in P]; n=len(P); v=[];uv=[];f=[];L=0
+    for i,p in enumerate(P):
+        d=P[min(i+1,n-1)]-P[max(i-1,0)]; d/=np.linalg.norm(d)+1e-9; nn=np.array(Nn[i] if hasattr(Nn[0],'__len__') else Nn,float); nn=nn-d*(nn@d); nn/=np.linalg.norm(nn)+1e-9; b=np.cross(d,nn); w=larg[i]/2; L+=np.linalg.norm(p-P[i-1]) if i else 0
+        for s,h in((-1,0),(0,quilha),(1,0),(0,-quilha*.6)): v.append(p+b*s*w+nn*h*w); uv.append((s*w if h>=0 else .5*w,L))
+    for i in range(n-1):
+        for k in range(4): f.append((i*4+k,i*4+(k+1)%4,(i+1)*4+(k+1)%4,(i+1)*4+k))
+    return malha(nome,v,f,[mat],osso,uv,lado,False)
+placa('arco_t',EB,-181,181,lambda s:1.772+.006*abs(s)-.010*max(0,1-abs(s)/.16),lambda s:1.757+.006*abs(s)-.013*max(0,1-abs(s)/.16),lambda s,v:.003+.003*math.sin(math.pi*v),'Head',nu=41,nv=3,borda=.006,bv=.20,mats=FR)
+for k,(a0,a1,z0,z1,w) in enumerate(((17,60,1.774,1.797,.016),(20,76,1.768,1.784,.015),(18,58,1.760,1.750,.012))):   # lâminas que varrem para trás, como o pelo
+    folha3('lam_t%d'%k,[EB.p(a0+(a1-a0)*t,z0+(z1-z0)*t**1.5,.006+.008*t) for t in(0,.12,.27,.45,.63,.82,1)],[(math.sin(math.radians(a0+(a1-a0)*t)),-math.cos(math.radians(a0+(a1-a0)*t)),0) for t in(0,.12,.27,.45,.63,.82,1)],[w*.5,w*.8,w,w,w*.78,w*.42,.0008],'borda' if k==1 else 'metal','Head','L',quilha=.22)
+bola('reb_t',EB.p(100,1.768,.006),.009,'borda','Head',n=(1,.15,0),lado='L',seg=10,an=3)
+TIARA+=['arco_t','lam_t0','lam_t1','lam_t2','reb_t']
+# ---- gola de couro
+NEI=EixoC((0,.045,0),(0,0,1),(0,-1,0),lambda a,t:(.098+.05*abs(math.sin(math.radians(a))))*(1+max(0,1.56-t)*1.5))
+def gp(P): k=float(np.clip((1.60-P[2])/.12,0,1))*.6; return {'spine_03':.4+k,'neck_01':.6-k} if k<.59 else {'spine_03':1.0}
+placa('golinha',NEI,-178,178,lambda s:1.520+.050*abs(s)**1.2,lambda s:1.462-.012*a_(s),lambda s,v:.024*(1-v)**1.2+.004,gp,nu=21,nv=3,mats=('couro','borda'),borda=.012,bv=.10,esp=.008)

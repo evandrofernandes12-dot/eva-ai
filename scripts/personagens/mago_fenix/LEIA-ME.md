@@ -11,3 +11,5 @@ No jogo: `Mago_Corpo` e `Mago_Penas` têm pele; `Asa_l`/`Asa_r` ficam no osso `s
 Armadura fina: `jogo.py` e `quadro.py` chamam `fino.afina()`; copie `../fino.py` para a pasta de trabalho.
 
 Elmo (v110): peças de metal feitas com `../elmo.py` (copie para a pasta de trabalho). `cab.py`, em `lobo_negro/`, tira fotos de perto da cabeça.
+
+Elmo fino (v111): só um arco na testa com a cabecinha do bicho, feito com `../tiara.py` (copie junto com `../elmo.py`). O elmo inteiro ainda é modelado e depois encolhido para virar o enfeite. O rosto e o cabelo no jogo são os do próprio herói (`fusao.gd`).

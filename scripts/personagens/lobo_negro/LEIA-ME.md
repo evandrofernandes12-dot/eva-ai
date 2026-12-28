@@ -11,3 +11,5 @@ O elmo é modelado do zero (desde a v110 não usa mais a cabeça de `models/pets
 Armadura fina: `jogo.py` e `quadro.py` chamam `fino.afina()`; copie `../fino.py` para a pasta de trabalho.
 
 Elmo (v110): peças de metal feitas com `../elmo.py` (copie para a pasta de trabalho). `cab.py`, em `lobo_negro/`, tira fotos de perto da cabeça.
+
+Elmo fino (v111): só um arco na testa com a cabecinha do bicho, feito com `../tiara.py` (copie junto com `../elmo.py`). O elmo inteiro ainda é modelado e depois encolhido para virar o enfeite. O rosto e o cabelo no jogo são os do próprio herói (`fusao.gd`).

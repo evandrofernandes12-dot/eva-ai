@@ -11,7 +11,9 @@ def reduz(o,r):
     while o.modifiers.find('d')>0: bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_move_up(modifier='d')
     bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d')
 D={n:o for n,o,l in PECAS}
-limpa(D['botas'],.006); reduz(D['luva'],.62); reduz(D['pescoco'],.3); reduz(D['botas'],.6)
+import tiara; tiara.compensa([o for n,o,l in PECAS if n in TIARA or (n.endswith('_r') and n[:-2] in TIARA)])   # os espelhos também
+for o in ROSTO: o.hide_render=True
+limpa(D['botas'],.006); reduz(D['luva'],.62); reduz(D['botas'],.6)
 # ---------- arco dragão (mesmo encaixe do Arco.glb: grip na origem, corda em -X, comprimento 1)
 zz=[0,.05,.09,.13,.17,.22,.27,.32,.37,.42,.46,.49,.515,.53]; xx=[0,.012,.032,.056,.066,.052,.022,-.014,-.052,-.086,-.104,-.102,-.082,-.056]; ra=[.013,.013,.020,.030,.029,.020,.016,.0145,.013,.0115,.010,.0085,.006,.002]
 ARC=[]
@@ -32,7 +34,8 @@ def une(objs,nome):
     objs[0].name=nome; return objs[0]
 # ---------- UV do atlas
 FORA={'tiras','olhos'}; BASE=[(n,o,l) for n,o,l in PECAS if n not in FORA and l!='R']
-ESCU={'fundo':.3,'palato':.3,'gola':.25,'focinho':1.8,'sobrancelha':1.7,'bochecha0':1.6,'bochecha1':1.5,'bochecha2':1.4,'orelha':1.2,'tunica':.45,'calca':.6,'botas':.6,'luva':.9,'pescoco':.45,'manto':.25,'pelame':.25,'juba':.25,'costas':.35,'saiatras':.45,'peitoral':1.35,'broche':1.8,'fecho':1.8,'fivela':1.2,'alj_dentro':.3}
+ESCU={'fundo':.3,'palato':.3,'gola':.25,'focinho':1.8,'sobrancelha':1.7,'bochecha0':1.6,'bochecha1':1.5,'bochecha2':1.4,'orelha':1.2,'tunica':.45,'calca':.6,'botas':.6,'luva':.9,'pescoco':.45,'manto':.25,'pelame':.25,'costas':.35,'saiatras':.45,'peitoral':1.35,'broche':1.8,'fecho':1.8,'fivela':1.2,'alj_dentro':.3}
+for n in TIARA: ESCU[n]=2.4 if n in('arco_t','reb_t') or n.startswith(('lam_t','asa_t')) else .3 if n in('palato','narina') else 1.5
 def caixa_uv(me):
     # projeta por eixo dominante (suavizado pelos vizinhos), em metros; ilhas = faces vizinhas no mesmo eixo
     F=[tuple(p.vertices) for p in me.polygons]; Nf=np.array([p.normal for p in me.polygons]); P=np.array([x.co for x in me.vertices]); av={}
@@ -56,7 +59,7 @@ def caixa_uv(me):
     return co
 def atlas(o,n):
     me=o.data; a=me.uv_layers.new(name='ATLAS'); me.uv_layers.active=a
-    if n in('gola','tunica','calca','botas','luva','pescoco','manto','pelame','juba','costas','saiatras'):
+    if n in('gola','tunica','calca','botas','luva','pescoco','manto','pelame','costas','saiatras'):
         co=caixa_uv(me)
         if n not in('cabeca','dentes'): # UV métrica para os materiais
             me.uv_layers['UV'].data.foreach_set('uv',co.ravel())
@@ -138,6 +141,6 @@ for i,x in enumerate(A.data.vertices):
     else: q=min(1,abs(c.z)/.5); k.data[i].co.x=c.x-.045*q**2; k.data[i].co.z=c.z*(1-.05*q)
 ARMO.data.pose_position='POSE'
 for o in list(bpy.data.objects):
-    if o not in(ARMO,CORPO,PELO,OL,A): bpy.data.objects.remove(o)
+    if o not in(ARMO,CORPO,PELO,OL,A,*ROSTO): bpy.data.objects.remove(o)
 for o in(CORPO,PELO,OL,A): print(o.name,sum(len(p.vertices)-2 for p in o.data.polygons),'tri')
 bpy.ops.outliner.orphans_purge(do_recursive=True); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('lobo.blend'))

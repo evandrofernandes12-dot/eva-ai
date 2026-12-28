@@ -1,4 +1,5 @@
 from lobo import *
+import tiara
 # ---------- pelo em tiras
 PV=[];PF=[];PU=[];PW=[];PN=[]
 def mecha(P,n,c,L,larg,w,lev=.35,seg=2):
@@ -56,15 +57,6 @@ malha('pelame',*PL[:2],['pelo'],PL[2])
 planta(PL,lambda P:(P[0]*1.2,.05,-1),3900,lambda P:.125,.042,.30)
 for s in(-1,1):
     for z in np.linspace(1.40,.46,34): x=s*larg(z)*.96; mecha((x,costas(x,z)-.015,z),(s*.7,.7,0),(s*.35,0,-1),.12*rng.uniform(.8,1.2),.05,wp(z,x),.2)
-# crina: sai do alto do elmo e desce pela nuca até o manto
-v=[];f=[];wv=[];TR=[(-.020,1.868),(.030,1.872),(.075,1.852),(.112,1.812),(.138,1.755),(.156,1.690),(.170,1.620),(.182,1.550),(.190,1.470)]; LA_=[.010,.020,.030,.040,.052,.066,.085,.110,.150]
-for (y,z),w in zip(TR,LA_):
-    for s in(-1,-.5,0,.5,1): v.append((s*w,y-.030*s*s*(w/.05)**.5,z-(.010*s*s if z>1.8 else 0))); k=float(np.clip((1.70-z)/.20,0,1)); wv.append({b:x for b,x in{'Head':1-k,'neck_01':k*.4,'spine_03':k*.6}.items() if x>.01})
-for j in range(len(TR)-1):
-    for i in range(4): f.append((j*5+i,j*5+i+1,(j+1)*5+i+1,(j+1)*5+i))
-JU=(np.array(v),f,wv)
-if normais(JU)[22][1]<0: JU=(JU[0],[c[::-1] for c in f],wv)
-malha('juba',*JU[:2],['pelo'],JU[2]); planta(JU,lambda P:(P[0]*2.5,1.0,.10) if P[2]>1.82 else (P[0]*1.5,.40,-1),9000,lambda P:.085 if P[2]>1.77 else .110,.034,.42)
 # gola de pelo em volta do pescoço, por baixo do elmo
 v=[];f=[];wv=[];ng=19
 for j,(r,z) in enumerate(((.112,1.555),(.140,1.515),(.178,1.462))):
@@ -106,3 +98,4 @@ for n_,o,l in PECAS: k=sum(len(p.vertices)-2 for p in o.data.polygons); tri+=k; 
 print('TRIANGULOS',tri,sorted(TT.items(),key=lambda x:-x[1])[:14])
 for n_,o,l in PECAS:
     o.parent=ARMO; md=o.modifiers.new('A','ARMATURE'); md.object=ARMO
+ROSTO=tiara.rosto(imp,ARMO)

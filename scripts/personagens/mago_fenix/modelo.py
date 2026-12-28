@@ -28,6 +28,7 @@ def malha(nome,v,f,mats,w,uv=None,lado='C',liso=True,fmat=None):
             for li in p.loop_indices: l.data[li].uv=uv[me.loops[li].vertex_index]
     g={}
     if isinstance(w,str): w=[{w:1.0}]*len(v)
+    if callable(w): w=[w(x) for x in v]
     for i,d in enumerate(w):
         for k,x in d.items():
             if k not in g: g[k]=o.vertex_groups.new(name=k)

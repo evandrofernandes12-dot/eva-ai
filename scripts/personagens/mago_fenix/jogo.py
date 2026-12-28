@@ -11,6 +11,8 @@ for i in bpy.data.images:
         if i.name.startswith(f): i.filepath=os.path.abspath(g); i.reload(); i.name=g[:-4]; break
 for m in bpy.data.materials: m.use_backface_culling=False
 import sys; sys.path.insert(0,os.getcwd()); import fino; fino.afina()
+for o in list(bpy.data.objects):
+    if o.name.startswith('Rosto'): bpy.data.objects.remove(o)   # no jogo o rosto é o do herói
 A=bpy.data.objects['Armature']; A.animation_data_clear(); A.data.pose_position='REST'
 bpy.data.objects['Cajado_Fenix'].matrix_world.identity()
 bpy.ops.object.select_all(action='DESELECT')
