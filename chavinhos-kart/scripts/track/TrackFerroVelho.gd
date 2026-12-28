@@ -24,7 +24,7 @@ func _init_theme() -> void:
 	hill_tint = Color(0.62, 0.58, 0.48)
 	green_is_leaf = false
 	obstacle_kinds = ["pneus", "barris", "pedra"]
-	slide_colors = [Color(0.6, 0.63, 0.68), Color(0.85, 0.5, 0.1)]
+	slide_colors = [Color(0.3, 0.42, 0.55), Color(0.85, 0.5, 0.1)]
 	sky_top = Color(0.45, 0.5, 0.6)
 	sky_horizon = Color(0.74, 0.76, 0.74)
 	sun_color = Color(1.0, 0.85, 0.65)

@@ -21,12 +21,15 @@ corrida de 3 voltas contra 7 pilotos de IA (Circuito da Vila) → pódio.
 
 ## Modos de jogo
 - **Corrida Rápida**: escolha piloto, pista (4) e nº de voltas. Salva a melhor volta de cada pista.
-- **Copa da Vila**: 4 pistas seguidas contra os mesmos 7 rivais; pontos 15-12-10-8-6-4-2-1 e troféu ouro/prata/bronze.
+- **Copa da Vila**: você escolhe 4 pistas e a ordem; corrida contra os mesmos 7 rivais; pontos 15-12-10-8-6-4-2-1 e troféu ouro/prata/bronze.
 - **Batalha de Balões**: arena circular, 3 balões por kart (cada rodopio estoura um), 2 minutos, vence o último vivo ou quem tiver mais balões.
 - **Desafios**: 6 missões (sem itens, comer sanduíches, mini-turbos de drift, acertar rivais, tempo-limite, pódio largando em último). O progresso é salvo.
 - **Online** (até 8 pessoas, bots completam o grid): Corrida ou Batalha.
 
 ## Pistas
+
+Todas têm texturas reais (grama, areia, terra, neve, asfalto, madeira, pedra e metal), capim, pedras, **obstáculos com colisão**, até 3 **rampas** (madeira, ferro e pedra) e um **tobogã** (`TrackPath.gd` escolhe os lugares; `TrackBase.gd` e `Nature.gd` constroem).
+Texturas e céus: [ambientCG](https://ambientcg.com) e [Poly Haven](https://polyhaven.com), licença CC0 (domínio público), em `assets/textures/`.
 Circuito da Vila · Acapulco Sunset (areia freia muito) · Casa da Bruxa do 71 (interior escuro) · Ferro-Velho do Seu Barriga.
 
 ## Online

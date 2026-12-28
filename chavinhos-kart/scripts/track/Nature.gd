@@ -232,13 +232,20 @@ static func _bark() -> StandardMaterial3D:
 static func hills(track: TrackBase, root: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
-	var m: StandardMaterial3D = ProcMesh.tex_mat(track.ground_tex, track.hill_tint, 9.0, 1.0)
+	var m: StandardMaterial3D = ProcMesh.tex_mat(track.ground_tex, track.hill_tint, 14.0, 1.0)
 	for i in 20:
 		var a: float = TAU * float(i) / 20.0 + rng.randf_range(-0.12, 0.12)
 		var r: float = rng.randf_range(70.0, 130.0)
 		var pos := Vector3(cos(a), 0, sin(a)) * rng.randf_range(390.0, 470.0)
 		var ball: MeshInstance3D = ProcMesh.sphere(root, 1.0, pos, Color.WHITE, Vector3(r, rng.randf_range(26.0, 62.0), r))
 		ball.material_override = m
+		for k in 5: # mata na encosta voltada para a pista
+			if track.tree_count < 40:
+				break
+			var side: float = a + PI + rng.randf_range(-0.9, 0.9)
+			var foot: Vector3 = pos + Vector3(cos(side), 0, sin(side)) * r * 0.93
+			var s: float = rng.randf_range(7.0, 13.0)
+			ProcMesh.sphere(root, 1.0, foot + Vector3(0, s * 0.6, 0), Color(0.2, 0.36, 0.16), Vector3(s * 1.5, s, s * 1.5), 0.95)
 		ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
