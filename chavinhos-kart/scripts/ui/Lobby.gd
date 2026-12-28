@@ -17,7 +17,14 @@ var _updating: bool = false
 
 
 func _ready() -> void:
-	if not NetworkManager.active:
+	var preview_only: bool = "--ver-sala" in OS.get_cmdline_user_args() # conferir a tela sem servidor
+	if preview_only:
+		NetworkManager.players = {
+			2: {"name": "Ana", "racer": "rexton", "ready": true, "vote": 4},
+			3: {"name": "Bia", "racer": "brunhild", "ready": true, "vote": 4},
+			4: {"name": "Caio", "racer": "bruxa", "ready": false, "vote": 1},
+		}
+	if not NetworkManager.active and not preview_only:
 		Global.goto_online()
 		return
 	if NetworkManager.dedicated:
