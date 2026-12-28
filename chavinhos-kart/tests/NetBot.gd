@@ -50,6 +50,7 @@ func _physics_process(delta: float) -> void:
 			say("sala_corrida_em_andamento")
 		if not _marked and mode != "espera" and NetworkManager.players.has(NetworkManager.my_id()):
 			_marked = true
+			NetworkManager.set_vote(1 if mode == "sai" else 4) # Caio perde a votação
 			NetworkManager.set_ready(true)
 			say("pronto")
 		return
@@ -73,7 +74,7 @@ func _physics_process(delta: float) -> void:
 		_max_lateral = 0.0
 		_moved.clear()
 		_start_pos.clear()
-		say("na_pista corrida=%d" % _races)
+		say("na_pista corrida=%d pista=%d" % [_races, int(NetworkManager.config["track"])])
 		if mode == "parado": # aparelho fraco: engasga 2 s bem na contagem
 			g.lap_manager.countdown_tick.connect(func(v: int) -> void:
 				if v == 3:

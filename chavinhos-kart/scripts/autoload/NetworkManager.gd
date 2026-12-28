@@ -14,7 +14,7 @@ signal rooms_updated
 signal connecting_status(message: String)
 
 ## Mude a cada alteração que afete a rede. Cliente e servidor precisam ter a mesma versão.
-const GAME_VERSION: String = "2.5"
+const GAME_VERSION: String = "2.6"
 ## Endereço do servidor oficial (Render). Troque pelo endereço real depois de criar o serviço.
 const DEFAULT_SERVER_URL: String = "wss://chavinhos-kart.onrender.com"
 const PORT: int = 47320
@@ -259,6 +259,32 @@ func set_ready(value: bool) -> void:
 		_net_set_ready.rpc_id(1, value)
 
 
+## Voto na pista da próxima corrida do servidor (-1 = sorteio).
+func set_vote(track: int) -> void:
+	if active and not is_host:
+		_net_set_vote.rpc_id(1, track)
+
+
+## Quantos votos cada pista tem: { índice: votos }. Com only_ready, só de quem vai correr.
+func track_votes(only_ready: bool = false) -> Dictionary:
+	var votes: Dictionary = {}
+	for id in players:
+		var v: int = int(players[id].get("vote", -1))
+		if v >= 0 and (not only_ready or bool(players[id]["ready"])):
+			votes[v] = int(votes.get(v, 0)) + 1
+	return votes
+
+
+## A mais votada; empate é decidido na sorte. Sem votos: qualquer uma.
+func _pick_track() -> int:
+	var votes: Dictionary = track_votes(true)
+	if votes.is_empty():
+		return randi() % TrackCatalog.count()
+	var top: int = votes.values().max()
+	var best: Array = votes.keys().filter(func(k: int) -> bool: return votes[k] == top)
+	return int(best.pick_random())
+
+
 func set_settings(s: Dictionary) -> void:
 	if not is_host:
 		return
@@ -285,7 +311,7 @@ func _net_register(pname: String, racer_id: String, version: String) -> void:
 		_net_rejected.rpc_id(id, "Sala cheia. Tente de novo em instantes.")
 		_kick_later(id)
 		return
-	players[id] = {"name": _clean_name(pname), "racer": Global.get_racer(racer_id).id, "ready": false}
+	players[id] = {"name": _clean_name(pname), "racer": Global.get_racer(racer_id).id, "ready": false, "vote": -1}
 	_last_seen[id] = Time.get_ticks_msec()
 	_net_welcome.rpc_id(id)
 	_sync()
@@ -321,6 +347,14 @@ func _net_set_ready(value: bool) -> void:
 	var id: int = multiplayer.get_remote_sender_id()
 	if is_host and players.has(id):
 		players[id]["ready"] = value
+		_sync()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _net_set_vote(track: int) -> void:
+	var id: int = multiplayer.get_remote_sender_id()
+	if is_host and players.has(id):
+		players[id]["vote"] = clampi(track, -1, TrackCatalog.count() - 1)
 		_sync()
 
 
@@ -369,7 +403,7 @@ func start_race() -> void:
 		"slots": slots,
 	}
 	if dedicated:
-		cfg["track"] = randi() % TrackCatalog.count()
+		cfg["track"] = _pick_track()
 		cfg["laps"] = dedicated_laps
 	config = cfg
 	Global.mode = Global.Mode.ONLINE

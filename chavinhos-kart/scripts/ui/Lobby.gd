@@ -5,6 +5,8 @@ extends Control
 var _players_box: VBoxContainer
 var _preview: KartPreview
 var _racer_opt: OptionButton
+var _vote_opt: OptionButton # no servidor, cada um vota na pista
+var _votes_label: Label
 var _mode_opt: OptionButton
 var _track_opt: OptionButton
 var _laps_opt: OptionButton
@@ -84,6 +86,14 @@ func _ready() -> void:
 	for i in TrackCatalog.count():
 		tracks.append(TrackCatalog.track_name(i))
 	_track_opt = _option(scol, "Pista", tracks)
+	var choices: Array[String] = ["Surpresa (sorteio)"]
+	choices.append_array(tracks)
+	_vote_opt = _option(scol, "Pista", choices)
+	_vote_opt.item_selected.connect(func(i: int) -> void: NetworkManager.set_vote(i - 1))
+	_votes_label = UIStyle.label("", 20, Color(0.7, 0.95, 1.0), 4)
+	_votes_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_votes_label.custom_minimum_size = Vector2(400, 0)
+	scol.add_child(_votes_label)
 	_laps_opt = _option(scol, "Voltas", ["3", "5", "7"])
 	var editable: bool = NetworkManager.is_host and not NetworkManager.dedicated
 	for o in [_mode_opt, _track_opt, _laps_opt]:
@@ -130,6 +140,8 @@ func _option(parent: Control, label: String, items: Array[String]) -> OptionButt
 	o.add_theme_font_size_override("font_size", 20)
 	for it in items:
 		o.add_item(it)
+	o.get_popup().add_theme_font_size_override("font_size", 26) # fácil de tocar
+	o.get_popup().add_theme_constant_override("v_separation", 16)
 	r.add_child(o)
 	parent.add_child(r)
 	return o
@@ -173,6 +185,7 @@ func _refresh() -> void:
 		if int(_laps_opt.get_item_text(i)) == int(s["laps"]):
 			_laps_opt.select(i)
 	_updating = false
+	_refresh_votes()
 	if NetworkManager.players.has(NetworkManager.my_id()):
 		_ready_btn.set_pressed_no_signal(bool(NetworkManager.players[NetworkManager.my_id()]["ready"]))
 	_track_opt.disabled = (not NetworkManager.is_host) or NetworkManager.dedicated
@@ -184,6 +197,24 @@ func _refresh() -> void:
 		_info.text = _status_text()
 	if _start_btn.visible:
 		_start_btn.disabled = false
+
+
+func _refresh_votes() -> void:
+	var on_server: bool = not NetworkManager.is_host and not NetworkManager.players.has(1)
+	(_vote_opt.get_parent() as Control).visible = on_server
+	_votes_label.visible = on_server
+	(_track_opt.get_parent() as Control).visible = not on_server
+	(_laps_opt.get_parent() as Control).visible = not on_server
+	if not on_server:
+		return
+	var me: Dictionary = NetworkManager.players.get(NetworkManager.my_id(), {})
+	_vote_opt.select(int(me.get("vote", -1)) + 1)
+	var lines: PackedStringArray = ["Escolha a pista: a mais votada ganha."]
+	var votes: Dictionary = NetworkManager.track_votes()
+	for i in TrackCatalog.count():
+		if votes.has(i):
+			lines.append("%s: %d voto%s" % [TrackCatalog.track_name(i), votes[i], "" if votes[i] == 1 else "s"])
+	_votes_label.text = "\n".join(lines)
 
 
 func _status_text() -> String:

@@ -16,6 +16,7 @@ wait_for servidor "ouvindo na porta" 30 || { cat "$LOG/servidor.log"; echo "FALH
 bot Ana dirige; bot Bia parado; bot Caio sai; bot Duda espera; bot Fabi dirige
 
 check "largou sem esperar quem não marcou PRONTO" 'wait_for Ana "na_pista corrida=1" 60'
+check "correu na pista mais votada" 'grep -q "corrida=1 pista=4" "$LOG/Ana.log"'
 sleep 12
 kill -STOP "$Fabi"   # internet da Fabi congela no meio da corrida
 bot Edu dirige
