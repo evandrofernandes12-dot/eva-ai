@@ -618,9 +618,7 @@ func _build_slide() -> void:
 		(pair[0] as Node3D).add_child(cs)
 	for end: float in [0.0, TrackPath.SLIDE_LENGTH]:
 		for sx: float in [-1.0, 1.0]:
-			var post := CylinderShape3D.new()
-			post.radius = 0.6
-			post.height = 5.0
+			var post: ConvexPolygonShape3D = _post_shape(0.6)
 			var pc := CollisionShape3D.new()
 			pc.shape = post
 			pc.position = _slide_basis(end) * Vector3(sx * (w + 0.15), 2.0, 0)
@@ -715,6 +713,18 @@ func _dress_slide(body: Node3D, rows: Array[PackedVector3Array], steps: int) -> 
 
 # ---------- obstáculos
 
+## Colisão redonda e alta (o kart contorna, não sobe em cima). Prisma de 12 lados: o cilindro da física às vezes não avisa a batida.
+func _post_shape(radius: float) -> ConvexPolygonShape3D:
+	var pts := PackedVector3Array()
+	for i in 12:
+		var a: float = TAU * (float(i) + 0.5) / 12.0
+		for y: float in [-2.5, 2.5]:
+			pts.append(Vector3(cos(a) * radius, y, sin(a) * radius))
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = pts
+	return shape
+
+
 func _build_obstacles() -> void:
 	if path.obstacles.is_empty():
 		return
@@ -729,10 +739,7 @@ func _build_obstacles() -> void:
 		var o: Dictionary = path.obstacles[i]
 		var pos: Vector3 = path.point_at(float(o["d"])) + path.right_at(float(o["d"])) * float(o["lat"])
 		var cs := CollisionShape3D.new()
-		var cyl := CylinderShape3D.new() # alto: o kart contorna, não sobe em cima
-		cyl.radius = float(o["r"])
-		cyl.height = 5.0
-		cs.shape = cyl
+		cs.shape = _post_shape(float(o["r"]))
 		cs.position = pos + Vector3(0, 2.0, 0)
 		body.add_child(cs)
 		if not NetworkManager.is_headless():

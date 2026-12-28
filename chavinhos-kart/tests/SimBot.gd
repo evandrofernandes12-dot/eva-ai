@@ -71,11 +71,11 @@ func _throw_crooked(k: KartController) -> void:
 	k.in_steer = 0.0
 	if _t < _next:
 		return
-	var goal: float = k.path.slide if _throws <= 28 else float(k.path.obstacles[0]["d"])
+	var goal: float = k.path.slide if _throws <= 28 else float(k.path.obstacles[(_throws - 29) % 3]["d"])
 	if _throws > 24 and k.path.signed_delta(goal, k.path_dist) < 6.0:
 		_bad_nose += 1
 		print("SIM   ENCALHOU: dist=%.1f lat=%.1f vel=%.1f" % [k.path_dist, k.lateral, k.speed])
-	if _throws >= 30:
+	if _throws >= 34:
 		_finish("")
 		return
 	_next = _t + 3.0
@@ -90,8 +90,9 @@ func _throw_crooked(k: KartController) -> void:
 		angle = 0.0
 		lane = side * (k.path.half_width + [0.2, 0.7][(_throws / 2) % 2])
 		if _throws >= 28:
-			d = float(k.path.obstacles[0]["d"]) - 14.0
-			lane = float(k.path.obstacles[0]["lat"]) + side * 0.3
+			var o: Dictionary = k.path.obstacles[(_throws - 28) % 3]
+			d = float(o["d"]) - 14.0
+			lane = float(o["lat"]) + side * [0.3, 0.05, 0.8][(_throws - 28) / 2]
 	var dir: Vector3 = k.path.tangent_at(d).rotated(Vector3.UP, -side * angle)
 	k.global_position = k.path.point_at(d) + k.path.right_at(d) * lane + Vector3.UP * (0.1 + k.path.surface_y(d))
 	k.look_at(k.global_position + dir, Vector3.UP)

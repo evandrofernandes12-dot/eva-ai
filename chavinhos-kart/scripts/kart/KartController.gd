@@ -440,8 +440,20 @@ func _handle_collisions(before: Vector3) -> void:
 ## em que dá para seguir, em vez de o kart ficar grudado.
 var _dodge_side: float = 0.0
 var _dodge_t: float = 0.0
+var _blocked_t: float = 0.0
 
 func _slide_on_wall(delta: float) -> void:
+	var moved: Vector3 = get_real_velocity()
+	if speed > 5.0 and spin_timer <= 0.0 and path != null and Vector2(moved.x, moved.z).length() < 1.5:
+		_blocked_t += delta # acelera e não anda, mesmo sem a física avisar a batida
+		if _blocked_t > 0.15:
+			speed = 4.0
+			var way: float = path.way_around(path_dist, lateral)
+			_push = path.right_at(path_dist) * (way if way != 0.0 else -signf(lateral)) * 7.0 - path.tangent_at(path_dist) * 3.0
+			_blocked_t = 0.0
+			return
+	else:
+		_blocked_t = 0.0
 	if not is_on_wall() or speed < 0.5 or spin_timer > 0.0:
 		return
 	var n: Vector3 = get_wall_normal()
