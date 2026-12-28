@@ -21,6 +21,7 @@ var _used: Dictionary = {}
 var _hits: int = 0
 var _tricks: int = 0
 var _drafts: int = 0
+var _attacked: bool = false # torto: o kart lançado levou um item
 var _missing: bool = false # faltou algum elemento na pista
 
 
@@ -109,7 +110,11 @@ func _throw_crooked(k: KartController) -> void:
 	if _t < _next:
 		return
 	var goal: float = k.path.slide if _throws <= 28 else float(k.path.obstacles[(_throws - 29) % 3]["d"])
-	if _throws > 24 and k.path.signed_delta(goal, k.path_dist) < 6.0:
+	var short: bool = _throws > 24 and k.path.signed_delta(goal, k.path_dist) < 6.0
+	if short and _attacked: # levou item de um rival no caminho: não vale, joga de novo igual
+		print("SIM   atingido no lançamento %d (dist=%.1f vel=%.1f), repete" % [_throws, k.path_dist, k.speed])
+		_throws -= 1
+	elif short:
 		_bad_nose += 1
 		print("SIM   ENCALHOU: dist=%.1f lat=%.1f vel=%.1f" % [k.path_dist, k.lateral, k.speed])
 	if _throws >= 34:
@@ -139,6 +144,7 @@ func _throw_crooked(k: KartController) -> void:
 	k.airborne = false
 	k.apply_boost(10.0, 1.5)
 	k.refresh_path_position()
+	_attacked = false
 	_throws += 1
 
 
@@ -168,6 +174,10 @@ func _setup(g: GameManager) -> void:
 		k.jumped.connect(func() -> void: s["pulo"] += 1)
 		k.boosted.connect(func(_p: float) -> void: s["turbo"] += 1)
 		k.bumped.connect(func() -> void: s["batida"] += 1)
+		if k.is_player:
+			k.spun_out.connect(func() -> void: _attacked = true)
+			k.notice.connect(func(text: String, _c: Color) -> void:
+				_attacked = _attacked or text in ["TEMPO LENTO!", "GRUDOU NA GOSMA!"])
 		k.item_used.connect(func(type: int) -> void: _used[type] = int(_used.get(type, 0)) + 1)
 		k.rival_hit.connect(func() -> void: _hits += 1)
 		k.notice.connect(func(text: String, _c: Color) -> void:
