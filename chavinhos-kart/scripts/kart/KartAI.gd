@@ -13,6 +13,8 @@ var _wobble: float = 0.0
 var _react: float = 1.0          # demora antes de pensar em usar o item
 var _item_timer: float = 0.0
 var _stuck_timer: float = 0.0
+var _best_t: float = 0.0        # tempo desde o último avanço de verdade na pista
+var _best_dist: float = 0.0
 var _time: float = 0.0
 var _drifting: bool = false      # quer manter o drift
 var _drift_dir: float = 0.0
@@ -254,7 +256,21 @@ func _nearest_rival() -> KartController:
 func _handle_stuck(delta: float) -> void:
 	if kart.controls_locked or kart.finished:
 		_stuck_timer = 0.0
+		_best_t = 0.0
 		return
+	if kart.path != null and not battle_mode: # indo e voltando no mesmo lugar também é estar preso
+		_best_t += delta
+		if absf(kart.path.signed_delta(_best_dist, kart.path_dist)) > 8.0:
+			_best_dist = kart.path_dist
+			_best_t = 0.0
+		elif _best_t > 5.0:
+			if NetworkManager.is_headless():
+				print("SIM   PRESO %s dist=%.1f lat=%.1f y=%.2f vel=%.1f dir=%.2f" % [kart.name, kart.path_dist, kart.lateral,
+					kart.global_position.y, kart.speed, kart.path.tangent_at(kart.path_dist).dot(-kart.global_basis.z)])
+			kart.reset_to_track()
+			_best_t = 0.0
+			_stuck_timer = 0.0
+			return
 	if absf(kart.speed) < 1.5 and kart.spin_timer <= 0.0:
 		_stuck_timer += delta
 		if _stuck_timer > 2.5:

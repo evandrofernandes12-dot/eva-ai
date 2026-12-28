@@ -210,7 +210,8 @@ func _build_environment() -> void:
 	sun.light_color = sun_color
 	sun.light_energy = sun_energy
 	sun.shadow_enabled = not indoor
-	sun.directional_shadow_max_distance = 110.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS # metade do custo no celular
+	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 
 
@@ -230,6 +231,7 @@ func _build_ground() -> void:
 		return
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = _ground_mesh()
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.position.y = -0.06     # abaixo do asfalto, senão os dois "brigam" e a pista some
 	var m: StandardMaterial3D = ProcMesh.tex_mat(ground_tex, ground_tint, ground_meters, 1.0).duplicate() as StandardMaterial3D
 	m.vertex_color_use_as_albedo = true
@@ -342,6 +344,7 @@ func _build_road() -> void:
 	var road := MeshInstance3D.new()
 	road.name = "Road"
 	road.mesh = _road_mesh()
+	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var asphalt: StandardMaterial3D = ProcMesh.tex_mat(road_tex, road_tint, road_meters, 0.92).duplicate() as StandardMaterial3D
 	asphalt.vertex_color_use_as_albedo = true
 	asphalt.cull_mode = BaseMaterial3D.CULL_DISABLED

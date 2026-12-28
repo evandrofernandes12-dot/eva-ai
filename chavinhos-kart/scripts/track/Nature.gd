@@ -2,7 +2,7 @@ class_name Nature
 extends RefCounted
 ## Natureza das pistas: capim, pedras, árvores e morros. Tudo em MultiMesh (muitas cópias em poucos desenhos).
 
-const CHUNKS: int = 10 # pedaços ao longo da pista: o que está fora da tela não é desenhado
+const CHUNKS: int = 8 # pedaços ao longo da pista: o que está fora da tela não é desenhado
 
 static var _rocks: Array[ArrayMesh] = []
 static var _cards: Dictionary = {}
@@ -184,7 +184,7 @@ static func borders(track: TrackBase, root: Node3D) -> void:
 		for v in 3:
 			var xfs: Array[Transform3D] = []
 			xfs.assign(stones[v])
-			_multi(root, rock_mesh(v), rock_mat, xfs, rng, 0.3, 260.0, true)
+			_multi(root, rock_mesh(v), rock_mat, xfs, rng, 0.3, 170.0, false)
 
 
 ## Árvores longe da pista, em pequenos grupos. `free` = distância mínima até o centro da pista.
@@ -245,7 +245,7 @@ static func hills(track: TrackBase, root: Node3D) -> void:
 			var side: float = a + PI + rng.randf_range(-0.9, 0.9)
 			var foot: Vector3 = pos + Vector3(cos(side), 0, sin(side)) * r * 0.93
 			var s: float = rng.randf_range(7.0, 13.0)
-			ProcMesh.sphere(root, 1.0, foot + Vector3(0, s * 0.6, 0), Color(0.2, 0.36, 0.16), Vector3(s * 1.5, s, s * 1.5), 0.95)
+			ProcMesh._add(root, rock_mesh(k), foot, Vector3.ZERO, ProcMesh.mat(Color(0.2, 0.36, 0.16), 0.95)).scale = Vector3(s * 1.5, s, s * 1.5)
 		ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
