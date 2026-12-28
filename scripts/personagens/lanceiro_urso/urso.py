@@ -30,7 +30,7 @@ T2=recorta(TUN,lambda p:p[2]>.9 and (abs(p[0])>.15 or p[2]>1.40)); malha('tunica
 malha('calca',*recorta(CAL,lambda p:p[2]>.33)[:2],['tecido'],recorta(CAL,lambda p:p[2]>.33)[2])
 B2=incha(BOT,.004); malha('botas',*B2[:2],['couro'],B2[2])
 H=recorta(PELE,lambda p:p[0]>.66); H=incha(H,.004); malha('luva',*H[:2],['couro'],H[2],lado='L')
-NK=recorta(PELE,lambda p:abs(p[0])<.2 and p[2]<1.66 and p[2]>1.42); NK=incha(NK,.006); malha('pescoco',*NK[:2],['tecido'],NK[2])
+tubo('pescoco',[(0,.045,1.44),(0,.035,1.48),(0,.022,1.52),(0,.020,1.572)],[.088,.078,.069,.064],'tecido',lambda P:{'neck_01':1.0} if P[2]>1.47 else {'spine_03':1.0},seg=14,up=(1,0,0))
 # ---- eixos
 TO=Eixo(TUN,(0,.03,0),(0,0,1),(0,-1,0),.88,1.5,.5,lambda p:abs(p[0])<.235)
 AR=Eixo(TUN,(0,.065,1.456),(1,0,0),(0,0,1),.24,.71,.3,lambda p:p[0]>.2)
@@ -144,8 +144,40 @@ for s_ in(-1,1):
     for i in k_: hv[i]=b_+(hv[i]-b_)*np.array((.80,.9,.78)); ov,of,ouv,oim=HB['Object_10']
 def cab(nome,c,e,osso,giro=0,lado='C'):
     k=np.array(e)*np.array((1,1,1)); q=malha(nome,hv*k+np.array(c),hf,['urso'],osso,huv,lado); a=malha(nome+'_o',ov*k*np.array((1,1.0,1))+np.array(c),of,['olho'],osso,ouv,lado); return q,a
-cab('cabeca',CAB,ESC,'Head')
-OLHO=CAB+ov.mean(0)*ESC; print('olho',OLHO,ov.min(0),ov.max(0))
+# ---- capacete de aço aberto: aparece o rosto do próprio herói
+from elmo import grade,espelhado
+class EixoC(Eixo):   # eixo com raio por função r(ang,t)
+    def __init__(s,A,d,frente,fr): s.A=np.array(A,float); s.d=np.array(d,float); s.f=np.array(frente,float); s.l=np.cross(s.f,s.d); s.fr=fr
+    def r(s,ang,t): return s.fr(ang,t)
+def folha3(nome,P,Nn,larg,mat,osso,lado='C',quilha=.35):
+    P=[np.array(p,float) for p in P]; n=len(P); v=[];uv=[];f=[];L=0
+    for i,p in enumerate(P):
+        d=P[min(i+1,n-1)]-P[max(i-1,0)]; d/=np.linalg.norm(d)+1e-9; nn=np.array(Nn[i] if hasattr(Nn[0],'__len__') else Nn,float); nn=nn-d*(nn@d); nn/=np.linalg.norm(nn)+1e-9; b=np.cross(d,nn); w=larg[i]/2; L+=np.linalg.norm(p-P[i-1]) if i else 0
+        for s,h in((-1,0),(0,quilha),(1,0),(0,-quilha*.6)): v.append(p+b*s*w+nn*h*w); uv.append((s*w if h>=0 else .5*w,L))
+    for i in range(n-1):
+        for k in range(4): f.append((i*4+k,i*4+(k+1)%4,(i+1)*4+(k+1)%4,(i+1)*4+k))
+    return malha(nome,v,f,[mat],osso,uv,lado,False)
+HC=np.array((0,.012,0)); ZB=1.725; ZT=1.880; FR=('metal','borda')
+def relmo(a,t):
+    c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); r=1/math.sqrt((c/(.130 if c>0 else .134))**2+(s/.106)**2)
+    if t>ZB: return max(.004,r*math.sqrt(max(0,1-((t-ZB)/(ZT-ZB))**2.3)))
+    return r*(1-.07*((ZB-t)/.18)**1.5)
+EC=EixoC(HC,(0,0,1),(0,-1,0),relmo)
+for s in(-1,1): placa('cupula%d'%s,EC,min(0,s*180),max(0,s*180),lambda q:ZT-.0005,lambda q:1.757,lambda q,v:.002+.004*v,'Head',nu=14,nv=7,mats=FR,borda=.02,bv=.04,relevo=.0015,esp=.004)
+for k,(t0,t1,o) in enumerate(((1.620,1.545,.004),(1.685,1.605,.010),(1.768,1.670,.015))): placa('nuca%d'%k,EC,86,274,lambda s,t=t0:t,lambda s,t=t1:t-.010*a_(s),lambda s,v,o=o:o+.016*v**2,'Head',nu=13,nv=2,mats=FR,borda=.03,bv=.12)
+placa('bochecha',EC,25,98,lambda s:1.734+.014*(s+1)/2,lambda s:1.525+.045*((s+1)/2)**.8,lambda s,v:.008+.004*math.sin(math.pi*v)-.004*max(0,-s)*v,'Head','L',nu=8,nv=6,borda=.07,bv=.05,mats=FR,extra=lambda P,s,v:np.array(P)+np.array((-.012*max(0,-s)*max(0,v-.35),0,0)))
+placa('bochecha2',EC,42,92,lambda s:1.706+.010*(s+1)/2,lambda s:1.565+.035*((s+1)/2),lambda s,v:.017+.004*math.sin(math.pi*v),'Head','L',nu=6,nv=4,borda=.08,bv=.07,mats=FR)
+placa('testa',EC,-88,88,lambda s:1.808-.020*abs(s),lambda s:1.745-.036*max(0,1-abs(s)/.09)-.006*math.sin(math.pi*min(1,abs(s)/.45)),lambda s,v:.010+.006*v,'Head',nu=25,nv=3,borda=.014,bv=.10,mats=('metal','borda'))
+for a in(34,50,66): bola('cravo_e',EC.p(a,1.777,.017),.0075,'borda','Head',n=(math.sin(math.radians(a)),-math.cos(math.radians(a)),.1),lado='L',seg=7,an=2)
+# trilho no alto e medalhão do urso na testa
+folha3('trilho_e',[EC.p(0,z,.006) for z in(1.80,1.835,1.862)]+[(0,-.03,1.892),(0,.03,1.893),(0,.085,1.868),(0,.125,1.815),(0,.146,1.750)],[(0,-1,z) for z in(.2,.6,1.4)]+[(0,0,1),(0,.2,1),(0,1,1),(0,1,.4),(0,1,.1)],[.016,.030,.034,.034,.034,.032,.028,.016],'borda','Head',quilha=.7)
+c=EC.p(0,1.798,.018); bola('medalha',c,.036,'metal','Head',n=(0,-1,.18),seg=16,an=3,ach=.25); n_=np.array((0,-1,.18)); n_/=np.linalg.norm(n_); e2=np.cross((1,0,0),n_)
+tubo('medalha_a',[c+(np.array((1,0,0))*math.cos(t)+e2*math.sin(t))*.036 for t in np.linspace(0,2*math.pi,19)],.0050,'borda','Head',seg=6,fecha=False,up=tuple(n_))
+cab('cab_elmo',(0,c[1]-.028,1.796),np.array((.115,.095,.115)),'Head')
+# lâminas de gelo nas têmporas, como as da lança
+for k,(a,z,L,g) in enumerate(((72,1.772,.185,40),(80,1.742,.160,20),(88,1.712,.125,2))):
+    g=math.radians(g); P=EC.p(a,z,.018); d=np.array((.22,math.cos(g),math.sin(g))); d/=np.linalg.norm(d); folha3('gelo_e%d'%k,[P-d*.018,P+d*L*.12,P+d*L*.40,P+d*L*.75,P+d*L],(1,-.2,0),[.014,.036,.044,.026,.001],'lamina','Head','L',quilha=.30)
+bola('rebite_e',EC.p(78,1.742,.018),.020,'prata','Head',n=(1,-.25,0),lado='L',seg=12,an=3)
 cf=TO.p(0,.985,.050); cab('cab_fivela',(0,cf[1]-.034,.985),np.array((.150,.110,.150)),'pelvis')
 # ---------- pelo em tiras
 PV=[];PF=[];PU=[];PW=[];PN=[]
@@ -204,29 +236,24 @@ malha('pelame',*PL[:2],['pelo'],PL[2])
 planta(PL,lambda P:(P[0]*1.2,.05,-1),3300,lambda P:.155,.060,.24)
 for s in(-1,1):
     for z in np.linspace(1.40,.40,38): x=s*larg(z)*.96; mecha((x,costas(x,z)-.015,z),(s*.7,.7,0),(s*.35,0,-1),.12*rng.uniform(.8,1.2),.05,wp(z,x),.2)
-# juba: da nuca ao manto
-v=[];f=[];wv=[];ng=15;nz=8
-for j in range(nz):
-    q=max(0,(j-2)/(nz-3)); z=1.812-.352*q+(.016 if j==0 else .010 if j==1 else 0)
-    for i in range(ng):
-        h_=40 if j>2 else 10; a=math.radians(h_+(360-2*h_)*i/(ng-1)); r=np.interp(q,[0,.25,.6,1],[.082,.120,.128,.165])*(.05 if j==0 else .6 if j==1 else 1); v.append((math.sin(a)*r*1.0,.035+.02*q-math.cos(a)*r*1.05,z)); k=float(np.clip((q-.35)/.5,0,1)); wv.append({b:x for b,x in{'Head':(1-k),'neck_01':k*.5,'spine_03':k*.5}.items() if x>.01})
-for j in range(nz-1):
-    for i in range(ng-1): f.append((j*ng+i,j*ng+i+1,(j+1)*ng+i+1,(j+1)*ng+i))
-JU=(np.array(v),f,wv); nn=normais(JU)[ng*4+7]
-if nn[1]<0: JU=(JU[0],[c[::-1] for c in f],wv)
-malha('juba',*JU[:2],['pelo'],JU[2]); planta(JU,lambda P:(P[0]*.8,1.0,-.35) if P[2]>1.80 else (P[0]*.8,.25 if P[1]>.03 else -.1,-1),3900,lambda P:.06 if P[2]>1.77 else .115,.050,.22)
-
-# pelo curto na cabeça: nuca, bochechas e alto
-CO=[o for n_,o,l in PECAS if n_=='cabeca'][0]; dc=(np.array([tuple(x.co) for x in CO.data.vertices]),[tuple(p.vertices) for p in CO.data.polygons],[{'Head':1.0}]*len(CO.data.vertices)); yo,zo=OLHO[1],OLHO[2]
-def cabf(p): 
-    if p[2]>zo+.080 and abs(p[0])>.05: return False   # orelhas
-    return p[1]>yo+.050 and (p[2]>zo+.03 or abs(p[0])>.06 or p[1]>yo+.12)
-planta(dc,lambda P:(np.sign(P[0])*.35,1.0,-.65 if P[2]<zo+.03 else -.1),8000,lambda P:.036+.05*min(1,max(0,(P[1]-yo-.05)/.10)),.030,.18,cabf)
-# pelo curtinho no rosto (menos focinho e olhos)
-def rosto(p):
-    if cabf(p) or p[1]<yo-.030 or (p[2]>zo+.080 and abs(p[0])>.05): return False
-    return min(np.linalg.norm(p-(CAB+ov[ov[:,0]*s>0].mean(0)*ESC)) for s in(-1,1))>.034
-planta(dc,lambda P:(np.sign(P[0])*.5*min(1,abs(P[0])/.03),1.0,.5 if P[2]>zo else -.7),5200,lambda P:.030+.012*min(1,max(0,(P[1]-yo+.03)/.06)),.026,.10,rosto,1)
+# crina branca: sai do alto do capacete e desce pela nuca até o manto
+v=[];f=[];wv=[];TR=[(-.045,1.888),(.000,1.898),(.050,1.892),(.100,1.856),(.138,1.795),(.158,1.725),(.172,1.650),(.184,1.560),(.192,1.470)]; LA_=[.008,.016,.022,.028,.036,.050,.075,.115,.160]
+for (y,z),w in zip(TR,LA_):
+    for s_ in(-1,-.5,0,.5,1): v.append((s_*w,y-.030*s_*s_*(w/.05)**.5,z-(.010*s_*s_ if z>1.8 else 0))); k=float(np.clip((1.70-z)/.20,0,1)); wv.append({b:x for b,x in{'Head':1-k,'neck_01':k*.4,'spine_03':k*.6}.items() if x>.01})
+for j_ in range(len(TR)-1):
+    for i_ in range(4): f.append((j_*5+i_,j_*5+i_+1,(j_+1)*5+i_+1,(j_+1)*5+i_))
+JU=(np.array(v),f,wv)
+if normais(JU)[22][1]<0: JU=(JU[0],[c[::-1] for c in f],wv)
+malha('juba',*JU[:2],['pelo'],JU[2]); planta(JU,lambda P:(P[0]*3,1.0,.25) if P[2]>1.80 else (P[0]*1.5,.40,-1),9500,lambda P:.105 if P[2]>1.77 else .125,.044,.62)
+# gola de pelo em volta do pescoço
+v=[];f=[];wv=[];ng=19
+for j_,(r,z) in enumerate(((.115,1.555),(.142,1.515),(.182,1.462))):
+    for i_ in range(ng): a=math.radians(34+292*i_/(ng-1)); v.append((math.sin(a)*r*1.05,.035+.01*j_-math.cos(a)*r,z)); k=j_/2; wv.append({b:x for b,x in{'neck_01':1-k,'spine_03':k}.items() if x>.01})
+for j_ in range(2):
+    for i_ in range(ng-1): f.append((j_*ng+i_,j_*ng+i_+1,(j_+1)*ng+i_+1,(j_+1)*ng+i_))
+GO=(np.array(v),f,wv)
+if normais(GO)[ng+9][1]<0: GO=(GO[0],[c[::-1] for c in f],wv)
+malha('gola',*GO[:2],['pelo'],GO[2]); planta(GO,lambda P:(P[0]*1.2,.15 if P[1]>.03 else -.25,-1),5200,.110,.050,.40)
 OM=incha(recorta(TUN,lambda p:p[1]>.05 and .12<abs(p[0])<.30 and p[2]>1.34),.034); planta(OM,lambda P:(np.sign(P[0])*.5,.35,-1),4200,lambda P:.13,.058,.30)
 # ---- barras de pelo (cotovelo, joelho, quadril) dos dois lados
 def espelha(k,kf):
@@ -321,3 +348,14 @@ for n_,o,l in PECAS: k=sum(len(p.vertices)-2 for p in o.data.polygons); tri+=k; 
 print('TRIANGULOS',tri,sorted(TT.items(),key=lambda x:-x[1])[:14])
 for n_,o,l in PECAS:
     o.parent=ARMO; md=o.modifiers.new('A','ARMATURE'); md.object=ARMO
+# rosto do herói só para as fotos
+ROSTO=[]
+_r=imp('herois/G1.gltf')
+for o in _r:
+    if o.type=='MESH' and o.name.split('.')[0] in('SuperHero_Male','Eyes','Eyebrows'):
+        o.parent=ARMO; o.matrix_parent_inverse.identity()
+        for md in o.modifiers:
+            if md.type=='ARMATURE': md.object=ARMO
+        ROSTO.append(o); o.name='Rosto_'+o.name
+for o in _r:
+    if o not in ROSTO: bpy.data.objects.remove(o)

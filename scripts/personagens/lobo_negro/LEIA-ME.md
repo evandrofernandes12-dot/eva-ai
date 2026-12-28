@@ -6,6 +6,8 @@ Copie a pasta para um lugar de trabalho e rode, nesta ordem (ajuste os caminhos 
 3. `anim.py`: animações Parado, Andar, Correr, Atirar, Dano e Morte (`lobo_anim.blend`, `lobo_negro.glb` completo).
 4. `jogo.py`: GLB do jogo (sem animações: usa as dos heróis).
 `quadro.py` tira fotos e quadros de vídeo. No jogo: `MODELOS` em `scripts/fusao.gd`.
-A cabeça vem de `models/pets/lobo.glb` (3DHaupt, CC-BY-NC-SA 4.0): uso não comercial.
+O elmo é modelado do zero (desde a v110 não usa mais a cabeça de `models/pets/lobo.glb`).
 
 Armadura fina: `jogo.py` e `quadro.py` chamam `fino.afina()`; copie `../fino.py` para a pasta de trabalho.
+
+Elmo (v110): peças de metal feitas com `../elmo.py` (copie para a pasta de trabalho). `cab.py`, em `lobo_negro/`, tira fotos de perto da cabeça.

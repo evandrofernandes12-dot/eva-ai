@@ -34,31 +34,58 @@ NEI=EixoC((0,.045,0),(0,0,1),(0,-1,0),lambda a,t:(.098+.05*abs(math.sin(math.rad
 def gp(P): k=float(np.clip((1.60-P[2])/.12,0,1))*.6; return {'spine_03':.4+k,'neck_01':.6-k} if k<.59 else {'spine_03':1.0}
 placa('gola',NEI,38,322,lambda s:1.585+.055*(1-s*s)**.5+.02*abs(s)**6,lambda s:1.465-.02*abs(s),lambda s,v:.030*(1-v)**1.4+.006,gp,nu=17,nv=4,mats=('rubro','ouro'),borda=.03,bv=.10,esp=.010)
 placa('gola2',NEI,95,265,lambda s:1.565+.02*a_(s),lambda s:1.468,lambda s,v:.030*(1-v)**1.4+.016,gp,nu=9,nv=3,mats=('cobre','ouro'),borda=.05,bv=.12)
-# ---- elmo
-HC=np.array((0,.012,0)); ZB=1.715; ZT=1.862
+# ---- elmo em forma de fênix
+from elmo import grade,espelhado
+HC=np.array((0,.012,0)); ZB=1.725; ZT=1.870
 def relmo(a,t):
-    c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); r=1/math.sqrt((c/(.125 if c>0 else .128))**2+(s/.100)**2)
+    c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); r=1/math.sqrt((c/(.122 if c>0 else .128))**2+(s/.100)**2)
     if t>ZB: return max(.004,r*math.sqrt(max(0,1-((t-ZB)/(ZT-ZB))**2.3)))
     return r*(1-.10*((ZB-t)/.18)**1.5)
-EL=EixoC(HC,(0,0,1),(0,-1,0),relmo)
+EL=EixoC(HC,(0,0,1),(0,-1,0),relmo); FR=('cobre','ouro')
 v=[];f=[]
-for j in range(9):   # rosto escuro por dentro
+for j in range(9):   # fundo escuro
     t=1.52+(1.845-1.52)*j/8
-    for k in range(16): v.append(EL.p(k*22.5,t,-.018 if t<1.82 else -.03))
+    for k in range(16): v.append(EL.p(k*22.5,t,-.020 if t<1.82 else -.03))
 for j in range(8):
     for k in range(16): f.append((j*16+k,j*16+(k+1)%16,(j+1)*16+(k+1)%16,(j+1)*16+k))
 malha('rosto',v,f,['preto'],'Head',[(x[0],x[2]) for x in v])
-for s in(-1,1): placa('cupula%d'%s,EL,min(0,s*180),max(0,s*180),lambda q:ZT-.0005,lambda q:1.722,lambda q,v:.002+.004*v,'Head',nu=14,nv=7,mats=('cobre','ouro'),borda=.02,bv=.04,relevo=.0015,esp=.004)
-placa('nuca',EL,100,260,lambda s:1.735,lambda s:1.545+.012*abs(s),lambda s,v:.005+.012*v**2,'Head',nu=9,nv=4,mats=('cobre','ouro'),borda=.05,bv=.06)
-def face(P,s,q):   # bochecha: borda da frente sobe em direção ao olho e desce em ponta
-    return P
-placa('bochecha',EL,15,108,lambda s:1.683+.026*max(0,s+.35)**.6,lambda s:1.512+.050*((s+1)/2)**.8,lambda s,v:.007+.004*math.sin(math.pi*v),'Head','L',nu=9,nv=5,borda=.07,bv=.05)
-placa('sobrancelha',EL,2,75,lambda s:1.765,lambda s:1.700+.020*((s+1)/2),lambda s,v:.010+.006*v,'Head','L',nu=8,nv=2,borda=.05,bv=.16,mats=('cobre','ouro'))
-folha3('bico',[EL.p(0,ZT-.006,.012),EL.p(0,1.835,.012),EL.p(0,1.79,.016),EL.p(0,1.74,.022),EL.p(0,1.70,.020),EL.p(0,1.655,.010)],[EL.p(0,t)-np.array((0,.012,t-.03)) for t in(1.86,1.835,1.79,1.74,1.70,1.655)],[.012,.028,.044,.044,.024,.003],'brasa','Head',quilha=.5)
-folha3('ponta',[(0,.035,1.845),(0,.03,1.875),(0,.040,1.900)],(0,-1,0),[.026,.018,.002],'ouro','Head',quilha=.8)
-v=[EL.p(a,t,-.010) for a,t in((13,1.690),(26,1.698),(38,1.706),(27,1.688))]; malha('olho',v,[(0,1,2,3)],['olho'],'Head',[(0,0),(.01,0),(.02,0),(.01,.01)],'L',False)
-# asinhas do elmo: penas que nascem na têmpora, varrem para trás e sobem
-placa('base_asinha',EL,58,104,lambda s:1.775-.02*abs(s),lambda s:1.705+.02*abs(s),lambda s,v:.013+.010*math.sin(math.pi*v),'Head','L',nu=6,nv=3,mats=('ouro','ouro'),borda=.08,bv=.12)
+for s in(-1,1): placa('cupula%d'%s,EL,min(0,s*180),max(0,s*180),lambda q:ZT-.0005,lambda q:1.722,lambda q,v:.002+.004*v,'Head',nu=14,nv=7,mats=FR,borda=.02,bv=.04,relevo=.0015,esp=.004)
+for k,(t0,t1,o) in enumerate(((1.600,1.530,.004),(1.670,1.585,.009),(1.745,1.655,.013))): placa('nuca%d'%k,EL,96,264,lambda s,t=t0:t,lambda s,t=t1:t-.022*a_(s),lambda s,v,o=o:o+.016*v**2,'Head',nu=11,nv=2,mats=FR,borda=.03,bv=.12)
+# cabeça da ave: testa de cobre e bico de ouro, curvo, que desce até a altura da boca
+BI=[[(0,-.040,1.874),(.020,-.040,1.870),(.040,-.038,1.858),(.056,-.034,1.844)],
+    [(0,-.098,1.852),(.020,-.096,1.848),(.040,-.088,1.834),(.060,-.074,1.814)],
+    [(0,-.140,1.814),(.019,-.137,1.809),(.036,-.124,1.792),(.052,-.104,1.766)],
+    [(0,-.172,1.774),(.013,-.168,1.769),(.023,-.155,1.752),(.030,-.136,1.722)],
+    [(0,-.198,1.732),(.011,-.194,1.728),(.020,-.183,1.712),(.026,-.165,1.684)],
+    [(0,-.209,1.688),(.008,-.206,1.686),(.014,-.197,1.676),(.018,-.183,1.660)],
+    [(0,-.200,1.636),(.003,-.199,1.636),(.006,-.195,1.636),(.008,-.190,1.636)]]
+grade(malha,'testa',espelhado(BI[:5]),FR,'Head',nu=15,nv=12,borda=.006,centro=(0,-.05,1.66))
+BC=[[(0,-.128,1.836),(.004,-.127,1.834),(.008,-.126,1.830),(.012,-.124,1.826)],[(0,-.163,1.800),(.012,-.158,1.792),(.022,-.148,1.776),(.031,-.133,1.752)]]+BI[3:]
+grade(malha,'bico',espelhado(BC),('ouro','brasa'),'Head',nu=15,nv=16,borda=.004,off=.005,centro=(0,-.06,1.66))
+grade(malha,'palato',espelhado([[(x*(k/3)*.92,y+.006,z+.006) for k,(x,y,z) in enumerate([r[3]]*4)] for r in BI[3:]]),('preto','preto'),'Head',nu=5,nv=6,aba=False,relevo=0,centro=(0,-.25,1.70))
+folha3('fio_bico',[(0,-.150,1.832),(0,-.176,1.792),(0,-.196,1.758),(0,-.210,1.716),(0,-.215,1.684),(0,-.206,1.640)],[(0,-1,.8),(0,-1,.6),(0,-1,.4),(0,-1,.2),(0,-1,0),(0,-1,-.3)],[.004,.014,.013,.010,.007,.002],'brasa','Head',quilha=.7)
+folha3('narina',[(.017,-.186,1.752),(.022,-.186,1.738),(.024,-.189,1.724)],(.8,-1,.3),[.002,.008,.002],'preto','Head','L',quilha=.3)
+# joia na testa com chama
+folha3('chama_testa',[(0,-.092,1.872),(0,-.122,1.850),(0,-.146,1.822)],[(0,-.6,1),(0,-.8,1),(0,-1,1)],[.004,.030,.003],'brasa','Head',quilha=.5)
+v=[(.031,-.142,1.730),(.050,-.130,1.750),(.080,-.100,1.757),(.070,-.108,1.732),(.047,-.128,1.718)]; malha('olho',v,[(0,1,2,3,4)],['olho'],'Head',[(0,0),(.01,.01),(.02,.01),(.02,0),(.01,-.005)],'L',False)
+# sobrancelhas que viram pontas de asa
+b0=[(.012,-.166,1.782),(.036,-.142,1.796),(.066,-.104,1.814),(.100,-.044,1.840),(.142,.050,1.905)]; b1=[(.016,-.172,1.768),(.043,-.151,1.774),(.077,-.114,1.788),(.112,-.048,1.814),(.145,.048,1.898)]; b2=[(.022,-.162,1.752),(.047,-.143,1.751),(.076,-.110,1.762),(.108,-.045,1.788),(.146,.046,1.890)]
+grade(malha,'sobrancelha',[b0,b1,b2],('ouro','brasa'),'Head','L',nu=12,nv=4,borda=.004,off=.003)
+# bochechas de penas de metal em camadas
+placa('bochecha',EL,22,104,lambda s:1.712+.020*(s+1)/2,lambda s:1.522+.050*((s+1)/2)**.8,lambda s,v:.004,'Head','L',nu=8,nv=5,mats=FR,borda=.05,bv=.05)
+BO=[[[(.040,-.128,1.708),(.066,-.106,1.722),(.094,-.060,1.742),(.118,-.005,1.756),(.160,.062,1.782)],
+     [(.040,-.132,1.676),(.071,-.109,1.682),(.104,-.060,1.694),(.128,-.008,1.716),(.162,.059,1.774)],
+     [(.050,-.120,1.640),(.069,-.107,1.638),(.102,-.064,1.648),(.128,-.020,1.680),(.163,.056,1.766)]],
+    [[(.043,-.118,1.668),(.072,-.098,1.668),(.098,-.058,1.676),(.120,-.008,1.686),(.162,.046,1.688)],
+     [(.041,-.120,1.622),(.071,-.101,1.620),(.102,-.060,1.624),(.128,-.014,1.642),(.164,.043,1.679)],
+     [(.046,-.108,1.592),(.064,-.097,1.580),(.096,-.062,1.580),(.126,-.024,1.604),(.165,.040,1.670)]],
+    [[(.040,-.106,1.606),(.066,-.088,1.602),(.092,-.052,1.602),(.114,-.008,1.606),(.150,.030,1.594)],
+     [(.032,-.108,1.566),(.062,-.089,1.556),(.091,-.054,1.553),(.116,-.014,1.566),(.152,.027,1.585)],
+     [(.030,-.102,1.540),(.050,-.088,1.521),(.082,-.056,1.516),(.110,-.022,1.534),(.153,.024,1.575)]]]
+BO=[[[(x*1.0,y,z+.004) for x,y,z in r] for r in g] for g in BO]
+for k,g in enumerate(BO): grade(malha,'boch%d'%k,g,('cobre','ouro') if k!=1 else ('ouro','brasa'),'Head','L',nu=12,nv=6,borda=.005,off=.006-.004*k)
+for k,(z0,z1) in enumerate(((1.738,1.800),(1.690,1.712),(1.640,1.640))): folha3('pb%d'%k,[(.098,-.045,z0),(.122,.000,z0+(z1-z0)*.35),(.150,.055,z0+(z1-z0)*.8),(.172,.100,z1+.012)],(1,-.35,0),[.020,.034,.028,.002],'brasa','Head','L',quilha=.18)
+bola('rebite',EL.p(74,1.742,.016),.017,'ouro','Head',n=(1,-.35,0),lado='L',seg=12,an=3); bola('rebite2',EL.p(74,1.742,.022),.009,'brasa','Head',n=(1,-.35,0),lado='L',seg=8,an=3,ach=.7)
 # ---- ombreiras
 def omb(P): x=P[0]; k=float(np.clip((x-.17)/.09,0,1)); return {b:q for b,q in{'clavicle_l':(1-k)*.7,'spine_03':(1-k)*.3,'upperarm_l':k}.items() if q>.01}
 def asa_omb(P,s,v):   # bordas de fora viram pontas para cima e para fora
@@ -121,13 +148,20 @@ class Penas:
     def obj(s,nome,mat='penas'): o=malha(nome,s.v,s.f,[mat],'spine_03',s.uv); PECAS.pop(); o.vertex_groups.clear(); return o
 PENAM=bpy.data.materials.new('penas'); PENAM.use_nodes=True; nt=PENAM.node_tree; bs=nt.nodes['Principled BSDF']; ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(os.path.abspath('pena.png')) if (os:=__import__('os')) else None
 g=nt.nodes.new('ShaderNodeMath'); g.operation='GREATER_THAN'; g.inputs[1].default_value=.5; nt.links.new(ti.outputs[1],g.inputs[0]); nt.links.new(g.outputs[0],bs.inputs['Alpha']); nt.links.new(ti.outputs[0],bs.inputs['Base Color']); nt.links.new(ti.outputs[0],bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value=.6; bs.inputs['Roughness'].default_value=.7; M['penas']=PENAM
-# asinhas do elmo: leque de penas de fogo da têmpora para trás e para cima
+# elmo: asas de fogo nas têmporas, crista de plumas em pé e cauda na nuca
 EP=Penas()
-for cam,(n_,comp,lg,col) in enumerate(((8,.215,.044,2),(7,.150,.040,1),(6,.095,.034,0))):
+for cam,(n_,comp,lg,col) in enumerate(((9,.250,.050,2),(8,.175,.044,1),(6,.105,.036,0))):
     for i in range(n_):
-        q=i/(n_-1); a=math.radians(-12+92*q); P=EL.p(62+34*(1-q),1.712+.050*q,.020+.006*cam); d=np.array((.20+.16*q,math.cos(a),math.sin(a))); L=comp*(.72+.40*math.sin(math.pi*(.18+.62*q)))
-        EP.pena(P,d,(1,-.15,0),L,lg,col+(i%2 if col==2 else 0),-.20,4,-.10)
-        if cam==0: EP.pena(P-np.array((.006,0,0)),d,(-1,.15,0),L*.97,lg,col,-.20,4,.10)
+        q=i/(n_-1); a=math.radians(-22+88*q); P=EL.p(66+34*(1-q),1.700+.062*q,.020+.006*cam); d=np.array((.26+.10*q,math.cos(a),math.sin(a))); L=comp*(.62+.46*math.sin(math.pi*(.14+.66*q)))
+        EP.pena(P,d,(1,-.15,0),L,lg,col+(i%2 if col==2 else 0),-.16,4,-.10)
+        if cam==0: EP.pena(P-np.array((.006,0,0)),d,(-1,.15,0),L*.97,lg,col,-.16,4,.10)
+for k in range(4):   # diadema de chamas de frente
+    a=math.radians(9+19*k); EP.pena((.006+.010*k,-.070+.006*k,1.848-.007*k),(math.sin(a),.30,math.cos(a)),(.1,-1,.3),.185-.022*k,.050,2+k%2,-.04,4,.05); EP.pena((.004+.010*k,-.078+.006*k,1.846-.007*k),(math.sin(a+.12),.26,math.cos(a+.12)),(.1,-1,.3),.105-.012*k,.040,k%2,-.04,3,.05)
+for k in range(8):   # crista: da testa para trás, cada pluma mais deitada
+    q=k/7; P=np.array((.004,-.088+.190*q,1.852+.028*math.sin(math.pi*min(1,q*1.25))-.040*max(0,q-.6)/.4)); a=math.radians(58-62*q); L=.150+.125*math.sin(math.pi*(.15+.7*q)); d=np.array((.03,math.cos(a),math.sin(a)))
+    EP.pena(P,d,(1,0,0),L,.056,2+k%2,.22,5,.02); EP.pena(P,d+np.array((.24,0,0)),(1,-.3,.6),L*.80,.046,1+k%2,.20,4,.05)
+    EP.pena(P,d+np.array((.10,0,-.05)),(.5,-.8,.6),L*.55,.040,k%2,.10,3,.05)
+for k in range(4): EP.pena((.010+.022*k,.112-.006*k,1.800-.012*k),(.06+.10*k,.42,-1),(.25*k,1,.3),.245-.022*k,.056,2+k%2,.0,4,.10); EP.pena((.010+.022*k,.118-.006*k,1.800),(.05+.10*k,.50,-1),(.25*k,1,.3),.15-.01*k,.046,k%2,.0,3,.10)
 o_=malha('penas_elmo',EP.v,EP.f,['penas'],'Head',EP.uv,'L')
 # asa esquerda: braço em arco (sai das costas, abre e sobe até o gancho); penas para fora e para baixo
 RAIZ=np.array((.055,.175,1.37))

@@ -1,3 +1,4 @@
+import os
 from modelo import *
 def solda(D):
     v,f,w=D; k={};mp=[];nv=[];nw=[]
@@ -102,46 +103,73 @@ for k in range(5):
     t=-.045+.036*k; placa('escarpe%d'%k,FO,-88,88,lambda s,t=t:t-.004,lambda s,t=t:t+.046+(.012 if k<4 else .02)*a_(s),lambda s,v,k=k:.010+.004*v,'foot_l' if k<3 else 'ball_l','L',nu=7,nv=2,borda=.05,bv=.14,quilha=.003)
 placa('biqueira',FO,-88,88,lambda s:.098,lambda s:.158,lambda s,v:.013-.075*max(0,v-.25)**2.2,'ball_l','L',nu=7,nv=4,borda=.05,bv=.06)
 placa('tornozelo',PE,-95,95,lambda s:.165,lambda s:.10-.015*a_(s),lambda s,v:.016+.012*v,'foot_l','L',nu=9,nv=2,borda=.05,bv=.14)
-# ---- cabeça de lobo
-w=imp('pets/lobo.glb'); wa=[o for o in w if o.type=='ARMATURE'][0]
-wa.animation_data_clear()
-for b in wa.pose.bones: b.matrix_basis.identity()
-jb=wa.pose.bones['Unterkiefer_012']; jb.rotation_mode='XYZ'
-import os
-for ex in(0,1,2):
-    pass
-bpy.context.view_layer.update()
-jw=(wa.matrix_world@jb.matrix); eixoY=mathutils.Matrix.Rotation(math.radians(-20),4,'Y'); pv=jw.translation.copy()
-jb.matrix=wa.matrix_world.inverted()@(mathutils.Matrix.Translation(pv)@eixoY@mathutils.Matrix.Translation(-pv)@jw); bpy.context.view_layer.update()
-dg=bpy.context.evaluated_depsgraph_get()
-ESC=.96; CAB=np.array((.0,-.035,1.665)); PIV=np.array((-.93,.02,.255)); INC=math.radians(3)
-def poe(v):
-    v=(np.array(v)-PIV)*ESC; v=np.array((v[1]*-1.12,v[0],v[2])); c,s=math.cos(INC),math.sin(INC); y=v[1]*c-v[2]*s*-1*-1; 
-    return np.array((v[0],v[1]*c+v[2]*s*-1,v[2]*c+v[1]*s))+CAB
-TX={}
-for o in w:
-    if o.type!='MESH' or o.name.startswith(('Plane','Object_12')): continue
-    e=o.evaluated_get(dg); me=e.to_mesh(); vs=np.array([o.matrix_world@x.co for x in me.vertices]); ul=me.uv_layers.active.data
-    bones=[g.name for g in o.vertex_groups]
-    def ok(p): return p[0]<(-.80 if o.name!='Object_7' else -.72) and p[2]>(.03 if p[0]<-.9 else .12)
-    v=[];uv=[];f=[];mp={}
-    for p in me.polygons:
-        if not all(ok(vs[i]) for i in p.vertices): continue
-        c=[]
-        for li,i in zip(p.loop_indices,p.vertices):
-            k=(i,tuple(round(x,5) for x in ul[li].uv))
-            if k not in mp: mp[k]=len(v); v.append(poe(vs[i])); uv.append(tuple(ul[li].uv))
-            c.append(mp[k])
-        f.append(tuple(c))
-    nm={'Object_9':'cabeca','Object_7':'cab_pelo','Object_11':'olhos','Object_13':'dentes'}[o.name]
-    im=None
-    for nd_ in o.data.materials[0].node_tree.nodes:
-        if nd_.type=='TEX_IMAGE' and im is None: im=nd_.image
-    if nm=='cabeca':   # orelhas maiores
-        Z=np.array(v); 
-        for s_ in(-1,1):
-            k_=[i for i,p in enumerate(Z) if p[0]*s_>.02 and p[2]>1.775]; b_=Z[k_][Z[k_][:,2]<1.79].mean(0) if len(k_) else None
-            for i in k_: v[i]=b_+(Z[i]-b_)*np.array((1.25,1.1,1.5))
-        print('topo',Z[:,2].max(),len(k_))
-    TX[nm]=(im,o.data.materials[0].copy()); q=malha(nm,v,f,[{'cabeca':'lobo','cab_pelo':'lobo','olhos':'olho','dentes':'osso'}[nm]],'Head',uv); print(nm,len(f),im and im.name)
-for o in w: bpy.data.objects.remove(o)
+# ---- elmo de aço em forma de lobo
+from elmo import grade,espelhado
+class EixoC(Eixo):   # eixo com raio por função r(ang,t)
+    def __init__(s,A,d,frente,fr): s.A=np.array(A,float); s.d=np.array(d,float); s.f=np.array(frente,float); s.l=np.cross(s.f,s.d); s.fr=fr
+    def r(s,ang,t): return s.fr(ang,t)
+HC=np.array((0,.012,0)); ZB=1.725; ZT=1.866
+def relmo(a,t):
+    c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); r=1/math.sqrt((c/(.122 if c>0 else .128))**2+(s/.100)**2)
+    if t>ZB: return max(.004,r*math.sqrt(max(0,1-((t-ZB)/(ZT-ZB))**2.3)))
+    return r*(1-.10*((ZB-t)/.18)**1.5)
+EL=EixoC(HC,(0,0,1),(0,-1,0),relmo); FR=('metal','borda')
+v=[];f=[]
+for j in range(9):   # fundo escuro
+    t=1.52+(1.845-1.52)*j/8
+    for k in range(16): v.append(EL.p(k*22.5,t,-.020 if t<1.82 else -.03))
+for j in range(8):
+    for k in range(16): f.append((j*16+k,j*16+(k+1)%16,(j+1)*16+(k+1)%16,(j+1)*16+k))
+malha('fundo',v,f,['preto'],'Head',[(x[0],x[2]) for x in v])
+for s in(-1,1): placa('cupula%d'%s,EL,min(0,s*180),max(0,s*180),lambda q:ZT-.0005,lambda q:1.722,lambda q,v:.002+.004*v,'Head',nu=14,nv=7,mats=FR,borda=.02,bv=.04,relevo=.0015,esp=.004)
+for k,(t0,t1,o) in enumerate(((1.600,1.530,.004),(1.670,1.585,.009),(1.745,1.655,.013))): placa('nuca%d'%k,EL,92,268,lambda s,t=t0:t,lambda s,t=t1:t-.012*a_(s),lambda s,v,o=o:o+.014*v**2,'Head',nu=11,nv=2,mats=FR,borda=.03,bv=.12)
+placa('lateral',EL,78,112,lambda s:1.735,lambda s:1.530,lambda s,v:.003,'Head','L',nu=4,nv=4,mats=FR,borda=.06,bv=.03)
+# focinho: viseira inteiriça da testa até o nariz
+FO_=[[(0,-.045,1.868),(.022,-.045,1.864),(.045,-.042,1.852),(.062,-.038,1.838)],
+     [(0,-.100,1.842),(.022,-.098,1.838),(.044,-.090,1.826),(.064,-.078,1.808)],
+     [(0,-.136,1.800),(.019,-.133,1.796),(.037,-.121,1.780),(.054,-.104,1.758)],
+     [(0,-.156,1.766),(.015,-.153,1.762),(.029,-.142,1.744),(.038,-.126,1.712)],
+     [(0,-.184,1.745),(.014,-.182,1.740),(.027,-.173,1.720),(.035,-.158,1.680)],
+     [(0,-.211,1.731),(.014,-.209,1.726),(.026,-.203,1.706),(.033,-.192,1.665)],
+     [(0,-.231,1.719),(.012,-.229,1.715),(.022,-.226,1.697),(.028,-.218,1.662)],
+     [(0,-.241,1.692),(.009,-.240,1.690),(.016,-.236,1.680),(.021,-.229,1.661)]]
+FO_=[[(x*(1.0 if k<2 else 1.18),y,z) for x,y,z in r] for k,r in enumerate(FO_)]
+grade(malha,'focinho',espelhado(FO_),FR,'Head',nu=17,nv=20,borda=.006,centro=(0,-.05,1.66))
+grade(malha,'palato',espelhado([[(x*(k/3)*.94,y,z+.007) for k,(x,y,z) in enumerate([r[3]]*4)] for r in FO_[2:]]),('preto','preto'),'Head',nu=5,nv=6,aba=False,relevo=0,centro=(0,-.18,1.75))
+folha3_=lambda *a,**k:folha3(*a,**k)
+def crista(nome,P,l,h,mat,lado='C'):   # filete saliente
+    v=[];uv=[];f=[];L=0;P=[np.array(p,float) for p in P]
+    for i,p in enumerate(P):
+        d=P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d/=np.linalg.norm(d); n=p-np.array((0,.0,1.70)); n-=d*(n@d); n/=np.linalg.norm(n); b=np.cross(d,n); L+=np.linalg.norm(p-P[i-1]) if i else 0; w=l[i]/2
+        for s_,h_ in((-1,-.3),(0,1),(1,-.3)): v.append(p+b*s_*w+n*h*h_); uv.append((s_*w,L))
+    for i in range(len(P)-1):
+        for k in range(2): f.append((i*3+k,(i+1)*3+k,(i+1)*3+k+1,i*3+k+1))
+    return malha(nome,v,f,[mat],'Head',uv,lado)
+crista('fio',[r[0] for r in FO_[1:7]],[.006,.024,.020,.014,.012,.005],.005,'borda')
+for k in range(3): crista('ruga%d'%k,[(.006,-.168-.018*k,1.758-.010*k),(.020,-.160-.018*k,1.746-.010*k),(.034,-.142-.018*k,1.716-.010*k)],[.003,.008,.002],.004,'borda','L')
+bola('nariz',(0,-.232,1.708),.019,'couro','Head',n=(0,-1,.30),seg=12,ach=.75)
+# presas e dentes
+tubo('presa',[(.021,-.226,1.668),(.022,-.229,1.650),(.021,-.226,1.632),(.019,-.219,1.618)],[.0070,.0060,.0036,.0004],'osso','Head','L',seg=7)
+for k in range(5): p=np.array((.026+.0022*k,-.208-(-.013)*k,1.668+.002*k)); tubo('dente%d'%k,[p,p+(0,-.001,-.010),p+(-.001,0,-.018+.001*k)],[.0048,.0034,.0004],'osso','Head','L',seg=5)
+# sobrancelhas bravas
+b0=[(.008,-.166,1.768),(.034,-.142,1.784),(.064,-.106,1.802),(.096,-.050,1.822),(.124,.022,1.846)]; b1=[(.012,-.173,1.755),(.041,-.153,1.765),(.074,-.118,1.780),(.107,-.056,1.802),(.127,.020,1.841)]; b2=[(.018,-.164,1.743),(.044,-.147,1.746),(.074,-.115,1.759),(.104,-.054,1.783),(.128,.018,1.836)]
+grade(malha,'sobrancelha',[b0,b1,b2],FR,'Head','L',nu=10,nv=4,borda=.005,off=.003)
+v=[(.032,-.140,1.735),(.047,-.131,1.748),(.069,-.108,1.752),(.060,-.114,1.732),(.045,-.128,1.724)]; malha('olhos',v+[(-x,y,z) for x,y,z in v],[(0,1,2,3,4),(9,8,7,6,5)],['olho'],'Head',[(0,0)]*10,liso=False)
+# bochechas: três camadas que varrem para trás, como o pelo do lobo
+BO=[[[(.040,-.128,1.708),(.066,-.106,1.722),(.094,-.060,1.742),(.118,-.005,1.756),(.160,.062,1.782)],
+     [(.040,-.132,1.676),(.071,-.109,1.682),(.104,-.060,1.694),(.128,-.008,1.716),(.162,.059,1.774)],
+     [(.050,-.120,1.640),(.069,-.107,1.638),(.102,-.064,1.648),(.128,-.020,1.680),(.163,.056,1.766)]],
+    [[(.043,-.118,1.668),(.072,-.098,1.668),(.098,-.058,1.676),(.120,-.008,1.686),(.162,.046,1.688)],
+     [(.041,-.120,1.622),(.071,-.101,1.620),(.102,-.060,1.624),(.128,-.014,1.642),(.164,.043,1.679)],
+     [(.046,-.108,1.592),(.064,-.097,1.580),(.096,-.062,1.580),(.126,-.024,1.604),(.165,.040,1.670)]],
+    [[(.040,-.106,1.606),(.066,-.088,1.602),(.092,-.052,1.602),(.114,-.008,1.606),(.150,.030,1.594)],
+     [(.032,-.108,1.566),(.062,-.089,1.556),(.091,-.054,1.553),(.116,-.014,1.566),(.152,.027,1.585)],
+     [(.030,-.102,1.540),(.050,-.088,1.521),(.082,-.056,1.516),(.110,-.022,1.534),(.153,.024,1.575)]]]
+for k,g in enumerate(BO): grade(malha,'bochecha%d'%k,g,FR,'Head','L',nu=12,nv=6,borda=.006,off=.006-.004*k)
+# orelhas
+b=np.array((.060,.000,1.835)); tp=np.array((.098,.020,1.958)); ex=np.array((.95,.18,-.25)); ex/=np.linalg.norm(ex); ey=np.array((-.15,1.,-.1)); ey/=np.linalg.norm(ey); G_=[];D_=[]
+for q in(0,.25,.5,.75,1): 
+    w=.043*(1-q)**.85*(1+.25*math.sin(math.pi*q))+.001; c=b+(tp-b)*q+np.array((.010*math.sin(math.pi*q),0,0)); G_.append([c+ex*w*math.cos(a)+ey*w*.75*math.sin(a) for a in np.radians((-15,25,65,115,155,195))]); D_.append([c+ex*w*x*.9+ey*w*.18 for x in(-1,-.3,.3,1)])
+grade(malha,'orelha',G_,FR,'Head','L',nu=12,nv=8,borda=.006,centro=tuple(b+(tp-b)*.4))
+grade(malha,'orelha_d',D_,('couro','couro'),'Head','L',nu=4,nv=5,aba=False,relevo=0,centro=(.07,.3,1.88))
+bola('rebite',EL.p(82,1.735,.018),.012,'prata','Head',n=(1,-.1,0),lado='L',seg=10,an=3)

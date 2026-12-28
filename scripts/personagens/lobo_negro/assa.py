@@ -11,7 +11,7 @@ def reduz(o,r):
     while o.modifiers.find('d')>0: bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_move_up(modifier='d')
     bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d')
 D={n:o for n,o,l in PECAS}
-limpa(D['botas'],.006); reduz(D['luva'],.62); reduz(D['pescoco'],.3); reduz(D['botas'],.6); reduz(D['dentes'],.5)
+limpa(D['botas'],.006); reduz(D['luva'],.62); reduz(D['pescoco'],.3); reduz(D['botas'],.6)
 # ---------- arco dragão (mesmo encaixe do Arco.glb: grip na origem, corda em -X, comprimento 1)
 zz=[0,.05,.09,.13,.17,.22,.27,.32,.37,.42,.46,.49,.515,.53]; xx=[0,.012,.032,.056,.066,.052,.022,-.014,-.052,-.086,-.104,-.102,-.082,-.056]; ra=[.013,.013,.020,.030,.029,.020,.016,.0145,.013,.0115,.010,.0085,.006,.002]
 ARC=[]
@@ -31,8 +31,8 @@ def une(objs,nome):
     if len(objs)>1: bpy.ops.object.join()
     objs[0].name=nome; return objs[0]
 # ---------- UV do atlas
-FORA={'tiras','cab_pelo','olhos'}; BASE=[(n,o,l) for n,o,l in PECAS if n not in FORA and l!='R']
-ESCU={'cabeca':2.3,'dentes':1.6,'tunica':.45,'calca':.6,'botas':.6,'luva':.9,'pescoco':.45,'manto':.25,'pelame':.25,'juba':.25,'costas':.35,'saiatras':.45,'peitoral':1.35,'broche':1.8,'fecho':1.8,'fivela':1.2,'alj_dentro':.3}
+FORA={'tiras','olhos'}; BASE=[(n,o,l) for n,o,l in PECAS if n not in FORA and l!='R']
+ESCU={'fundo':.3,'palato':.3,'gola':.25,'focinho':1.8,'sobrancelha':1.7,'bochecha0':1.6,'bochecha1':1.5,'bochecha2':1.4,'orelha':1.2,'tunica':.45,'calca':.6,'botas':.6,'luva':.9,'pescoco':.45,'manto':.25,'pelame':.25,'juba':.25,'costas':.35,'saiatras':.45,'peitoral':1.35,'broche':1.8,'fecho':1.8,'fivela':1.2,'alj_dentro':.3}
 def caixa_uv(me):
     # projeta por eixo dominante (suavizado pelos vizinhos), em metros; ilhas = faces vizinhas no mesmo eixo
     F=[tuple(p.vertices) for p in me.polygons]; Nf=np.array([p.normal for p in me.polygons]); P=np.array([x.co for x in me.vertices]); av={}
@@ -56,7 +56,7 @@ def caixa_uv(me):
     return co
 def atlas(o,n):
     me=o.data; a=me.uv_layers.new(name='ATLAS'); me.uv_layers.active=a
-    if n in('cabeca','dentes','tunica','calca','botas','luva','pescoco','manto','pelame','juba','costas','saiatras'):
+    if n in('gola','tunica','calca','botas','luva','pescoco','manto','pelame','juba','costas','saiatras'):
         co=caixa_uv(me)
         if n not in('cabeca','dentes'): # UV métrica para os materiais
             me.uv_layers['UV'].data.foreach_set('uv',co.ravel())
@@ -102,11 +102,7 @@ assa('t_cor','Base Color',True); assa('t_rug','Roughness',False); assa('t_met','
 r=np.array(Image.open('t_rug.png').convert('L'));m=np.array(Image.open('t_met.png').convert('L')); Image.fromarray(np.dstack([np.full_like(r,255),r,m])).save('t_orm.png')
 for q_ in('t_cor','t_orm','t_nor'): Image.open(q_+'.png').convert('RGB').save(q_+'.jpg',quality=91,subsampling=0)
 # ---------- pelo: junta a textura do pelo da cabeça à direita das mechas
-im=TX['cab_pelo'][0]; im.filepath_raw=os.path.abspath('fella.png'); im.file_format='PNG'; im.save(); F=Image.open('fella.png').convert('RGBA').resize((1024,1024),Image.LANCZOS); f=np.array(F).astype(float)/255; lin=f[...,:3]**2.2; lin=lin**1.25*np.array([.075,.077,.09]); f[...,:3]=np.clip(lin,0,1)**(1/2.2)
-J_=Image.new('RGBA',(2048,1024)); J_.paste(Image.open('pelo.png'),(0,0)); J_.paste(Image.fromarray((f*255).astype('uint8'),'RGBA'),(1024,0)); J_.save('t_pelo.png')
-for n,k in(('tiras',0),('cab_pelo',.5)):
-    d=D[n].data.uv_layers['UV'].data
-    for x in d: u,v_=x.uv; x.uv=((u%1.0 if n=='cab_pelo' else u)*.5+k,v_)
+Image.open('pelo.png').save('t_pelo.png')
 # ---------- materiais finais
 def mfin(nome,cor,orm=None,nor=None,alfa=False):
     x=bpy.data.materials.new(nome); x.use_nodes=True; nt=x.node_tree; b=nt.nodes['Principled BSDF']; L=nt.links
@@ -127,7 +123,7 @@ for g in Dr.vertex_groups: g.name='#'+troca(g.name)
 for g in Dr.vertex_groups: g.name=g.name[1:]
 for o in(C,E,Dr,A):
     o.hide_render=False; me=o.data; me.uv_layers.active=me.uv_layers['ATLAS']; me.uv_layers.remove(me.uv_layers['UV']); me.uv_layers[0].name='UV'; me.materials.clear(); me.materials.append(MF); me.polygons.foreach_set('material_index',[0]*len(me.polygons))
-CORPO=une([C,E,Dr],'Lobo_Corpo'); PELO=[D['tiras'],D['cab_pelo']]
+CORPO=une([C,E,Dr],'Lobo_Corpo'); PELO=[D['tiras']]
 for o in PELO: o.hide_render=False; o.data.materials.clear(); o.data.materials.append(MP)
 PELO=une(PELO,'Lobo_Pelo'); OL=D['olhos']; OL.name='Lobo_Olhos'; OL.hide_render=False
 A.name='Arco_Lobo'

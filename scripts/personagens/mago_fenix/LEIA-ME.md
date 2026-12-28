@@ -9,3 +9,5 @@ No jogo: `Mago_Corpo` e `Mago_Penas` têm pele; `Asa_l`/`Asa_r` ficam no osso `s
 (-1 aberta para trás, 1 para a frente); `Cajado_Fenix` tem o punho na origem e é segurado por `scripts/cajado_ik.gd`.
 
 Armadura fina: `jogo.py` e `quadro.py` chamam `fino.afina()`; copie `../fino.py` para a pasta de trabalho.
+
+Elmo (v110): peças de metal feitas com `../elmo.py` (copie para a pasta de trabalho). `cab.py`, em `lobo_negro/`, tira fotos de perto da cabeça.

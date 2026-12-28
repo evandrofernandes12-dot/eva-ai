@@ -51,7 +51,7 @@ var _sup := {}                 # MeshInstance3D -> materiais de superfície de a
 ## Guerreiro (scripts/personagens/guerreiro_cavalo/): Cavalo_Corpo, Cavalo_Penas, Cavalo_Capa (forma "voar"), Asa_l/Asa_r,
 ## Espada_Alada e Escudo_Alado (entram nos encaixes da classe). O elmo é aberto: aparece o rosto do próprio herói.
 ## Lanceiro (scripts/personagens/lanceiro_urso/): Urso_Corpo, Urso_Pelo, Urso_Olhos, Lanca_Gelo e Escudo_Urso.
-const ROSTO := ["guerreiro"]   # classes em que o rosto do herói continua visível
+const ROSTO := ["guerreiro", "lanceiro"]   # classes em que o rosto do herói continua visível
 const COM_ARMAS := ["guerreiro", "lanceiro"]   # a arma e o escudo do modelo entram nos encaixes da classe
 const FOLGA_ESCUDO := Vector3(0.03, 0, 0)       # a armadura é fina: o escudo encosta mais no braço
 const VEL_CAPA := 6.0          # velocidade (m/s) em que a capa voa por inteiro

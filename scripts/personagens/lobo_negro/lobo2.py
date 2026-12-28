@@ -56,27 +56,24 @@ malha('pelame',*PL[:2],['pelo'],PL[2])
 planta(PL,lambda P:(P[0]*1.2,.05,-1),3900,lambda P:.125,.042,.30)
 for s in(-1,1):
     for z in np.linspace(1.40,.46,34): x=s*larg(z)*.96; mecha((x,costas(x,z)-.015,z),(s*.7,.7,0),(s*.35,0,-1),.12*rng.uniform(.8,1.2),.05,wp(z,x),.2)
-# juba: da nuca ao manto
-v=[];f=[];wv=[];ng=15;nz=8
-for j in range(nz):
-    q=max(0,(j-2)/(nz-3)); z=1.812-.352*q+(.016 if j==0 else .010 if j==1 else 0)
-    for i in range(ng):
-        h_=40 if j>2 else 10; a=math.radians(h_+(360-2*h_)*i/(ng-1)); r=np.interp(q,[0,.25,.6,1],[.082,.120,.128,.165])*(.05 if j==0 else .6 if j==1 else 1); v.append((math.sin(a)*r*1.0,.035+.02*q-math.cos(a)*r*1.05,z)); k=float(np.clip((q-.35)/.5,0,1)); wv.append({b:x for b,x in{'Head':(1-k),'neck_01':k*.5,'spine_03':k*.5}.items() if x>.01})
-for j in range(nz-1):
+# crina: sai do alto do elmo e desce pela nuca até o manto
+v=[];f=[];wv=[];TR=[(-.020,1.868),(.030,1.872),(.075,1.852),(.112,1.812),(.138,1.755),(.156,1.690),(.170,1.620),(.182,1.550),(.190,1.470)]; LA_=[.010,.020,.030,.040,.052,.066,.085,.110,.150]
+for (y,z),w in zip(TR,LA_):
+    for s in(-1,-.5,0,.5,1): v.append((s*w,y-.030*s*s*(w/.05)**.5,z-(.010*s*s if z>1.8 else 0))); k=float(np.clip((1.70-z)/.20,0,1)); wv.append({b:x for b,x in{'Head':1-k,'neck_01':k*.4,'spine_03':k*.6}.items() if x>.01})
+for j in range(len(TR)-1):
+    for i in range(4): f.append((j*5+i,j*5+i+1,(j+1)*5+i+1,(j+1)*5+i))
+JU=(np.array(v),f,wv)
+if normais(JU)[22][1]<0: JU=(JU[0],[c[::-1] for c in f],wv)
+malha('juba',*JU[:2],['pelo'],JU[2]); planta(JU,lambda P:(P[0]*2.5,1.0,.10) if P[2]>1.82 else (P[0]*1.5,.40,-1),9000,lambda P:.085 if P[2]>1.77 else .110,.034,.42)
+# gola de pelo em volta do pescoço, por baixo do elmo
+v=[];f=[];wv=[];ng=19
+for j,(r,z) in enumerate(((.112,1.555),(.140,1.515),(.178,1.462))):
+    for i in range(ng): a=math.radians(38+284*i/(ng-1)); v.append((math.sin(a)*r*1.05,.035+.01*j-math.cos(a)*r,z)); k=j/2; wv.append({b:x for b,x in{'neck_01':1-k,'spine_03':k}.items() if x>.01})
+for j in range(2):
     for i in range(ng-1): f.append((j*ng+i,j*ng+i+1,(j+1)*ng+i+1,(j+1)*ng+i))
-JU=(np.array(v),f,wv); nn=normais(JU)[ng*4+7]
-if nn[1]<0: JU=(JU[0],[c[::-1] for c in f],wv)
-malha('juba',*JU[:2],['pelo'],JU[2]); planta(JU,lambda P:(P[0]*.8,1.0,-.35) if P[2]>1.80 else (P[0]*.8,.25 if P[1]>.03 else -.1,-1),3900,lambda P:.06 if P[2]>1.77 else .105,.038,.26)
-# pelo curto no alto e atrás da cabeça e nas bochechas
-CO=[o for n_,o,l in PECAS if n_=='cabeca'][0]; dc=(np.array([tuple(x.co) for x in CO.data.vertices]),[tuple(p.vertices) for p in CO.data.polygons],[{'Head':1.0}]*len(CO.data.vertices)); yo=float(np.mean([x.co.y for n_,o,l in PECAS if n_=='olhos' for x in o.data.vertices])); zo=float(np.mean([x.co.z for n_,o,l in PECAS if n_=='olhos' for x in o.data.vertices])); print('olho',yo,zo)
-def cabf(p): 
-    if p[2]>zo+.085: return False   # orelhas
-    return p[1]>yo+.045 and (p[2]>zo+.02 or abs(p[0])>.05)
-planta(dc,lambda P:(np.sign(P[0])*.35,1.0,-.55 if P[2]<zo+.03 else -.1),6500,lambda P:.05+.05*min(1,max(0,(P[1]-yo-.04)/.08)),.026,.30,cabf)
-# abas de couro do pescoço
-for s_ in(1,):
-    pts=[(.062,-.085,1.625),(.098,-.050,1.63),(.120,-.065,1.52),(.085,-.120,1.455),(.055,-.118,1.50)]; v=[np.array(p) for p in pts]; n0=np.array((.5,-.8,.1)); n0/=np.linalg.norm(n0); v2=v+[p+n0*.008 for p in v]; m=5
-    malha('aba',v2,[tuple(range(5,10))]+[(i,(i+1)%5,5+(i+1)%5,5+i) for i in range(5)],['marrom'],'neck_01',[((p@np.array((1,0,0))),p[2]) for p in v2],'L',False)
+GO=(np.array(v),f,wv)
+if normais(GO)[ng+9][1]<0: GO=(GO[0],[c[::-1] for c in f],wv)
+malha('gola',*GO[:2],['pelo'],GO[2]); planta(GO,lambda P:(P[0]*1.2,.15 if P[1]>.03 else -.25,-1),5200,.095,.038,.45)
 # ---------- aljava nas costas
 a=np.array((.215,.292,1.565)); b=np.array((-.125,.285,1.085)); d=b-a; Lq=np.linalg.norm(d)
 P=[a+d*t for t in(0,.02,.12,.125,.5,.875,.88,.98,1)]
@@ -94,13 +91,6 @@ for k in range(9):
 PELOM=bpy.data.materials.new('pelo_tiras'); PELOM.use_nodes=True; nt=PELOM.node_tree; bs=nt.nodes['Principled BSDF']; ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(os.path.abspath('pelo.png')); nt.links.new(ti.outputs[0],bs.inputs['Base Color']); 
 cr=nt.nodes.new('ShaderNodeMath'); cr.operation='GREATER_THAN'; cr.inputs[1].default_value=.5; nt.links.new(ti.outputs[1],cr.inputs[0]); nt.links.new(cr.outputs[0],bs.inputs['Alpha']); bs.inputs['Roughness'].default_value=.55
 M['pelo_tiras']=PELOM; tr=malha('tiras',PV,PF,['pelo_tiras'],PW,PU); tr.data.normals_split_custom_set_from_vertices([V(x).normalized() for x in PN])
-# cabeça: textura original escurecida
-def tex_lobo(m,im,alfa):
-    nt=M[m].node_tree if m in M else None; bs=nt.nodes['Principled BSDF']; t=nt.nodes.new('ShaderNodeTexImage'); t.image=im; h=nt.nodes.new('ShaderNodeGamma'); h.inputs[1].default_value=1.25; g=nt.nodes.new('ShaderNodeVectorMath'); g.operation='MULTIPLY'; g.inputs[1].default_value=(.052,.053,.062); nt.links.new(t.outputs[0],h.inputs[0]); nt.links.new(h.outputs[0],g.inputs[0]); nt.links.new(g.outputs[0],bs.inputs['Base Color'])
-    if alfa: nt.links.new(t.outputs[1],bs.inputs['Alpha'])
-tex_lobo('lobo',TX['cabeca'][0],False); M['lobo_pelo']=bpy.data.materials.new('lobo_pelo'); M['lobo_pelo'].use_nodes=True; tex_lobo('lobo_pelo',TX['cab_pelo'][0],True)
-for n_,o,l in PECAS:
-    if n_=='cab_pelo': o.data.materials.clear(); o.data.materials.append(M['lobo_pelo'])
 # ---------- espelha o lado esquerdo
 troca=lambda s:s[:-2]+('_r' if s.endswith('_l') else '_l') if s.endswith(('_l','_r')) else s
 for n_,o,l in list(PECAS):

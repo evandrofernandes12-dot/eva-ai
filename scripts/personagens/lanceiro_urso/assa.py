@@ -10,7 +10,8 @@ def reduz(o,r):
     while o.modifiers.find('d')>0: bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_move_up(modifier='d')
     bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d')
 D={n:o for n,o,l in PECAS}
-limpa(D['botas'],.006); reduz(D['luva'],.62); reduz(D['botas'],.6); reduz(D['tunica'],.6); reduz(D['pescoco'],.35); reduz(D['cab_fivela'],.35)
+limpa(D['botas'],.006); reduz(D['luva'],.62); reduz(D['botas'],.6); reduz(D['tunica'],.6); reduz(D['cab_fivela'],.35); reduz(D['cab_elmo'],.45)
+for o in ROSTO: o.hide_render=True
 for o in ES:
     if o.name.startswith('cab_escudo'): reduz(o,.7) if len(o.data.polygons)>500 else None
 for m in M.values():
@@ -26,8 +27,8 @@ def une(objs,nome):
     bpy.context.view_layer.objects.active=objs[0]
     if len(objs)>1: bpy.ops.object.join()
     objs[0].name=nome; return objs[0]
-FORA={'tiras','cabeca_o','cab_fivela_o'}; BASE=[(n,o,l) for n,o,l in PECAS if n not in FORA and l!='R']
-ESCU={'cabeca':1.9,'cab_fivela':2.6,'cab_escudo':1.2,'tunica':.45,'calca':.35,'botas':.5,'luva':.9,'pescoco':.6,'manto':.2,'pelame':.2,'juba':.2,'costas':.3,'saiatras':.4,'tabardo':.5,'peitoral':1.4,'peitoral2':1.3,'broche':1.8,'fivela':1.7,'greva':.9,'coxa':.9}
+FORA={'tiras','cab_elmo_o','cab_fivela_o'}; BASE=[(n,o,l) for n,o,l in PECAS if n not in FORA and l!='R']
+ESCU={'cab_elmo':2.6,'cab_fivela':2.4,'cab_escudo':1.2,'tunica':.45,'calca':.35,'botas':.5,'luva':.9,'pescoco':.6,'manto':.2,'pelame':.2,'juba':.2,'gola':.2,'testa':1.5,'bochecha':1.5,'bochecha2':1.5,'costas':.3,'saiatras':.4,'tabardo':.5,'peitoral':1.4,'peitoral2':1.3,'broche':1.8,'fivela':1.7,'greva':.9,'coxa':.9}
 def caixa_uv(me):
     # projeta por eixo dominante (suavizado pelos vizinhos), em metros; ilhas = faces vizinhas no mesmo eixo
     F=[tuple(p.vertices) for p in me.polygons]; Nf=np.array([p.normal for p in me.polygons]); P=np.array([x.co for x in me.vertices]); av={}
@@ -51,9 +52,9 @@ def caixa_uv(me):
     return co
 def atlas(o,n):
     me=o.data; a=me.uv_layers.new(name='ATLAS'); me.uv_layers.active=a
-    if n in('tunica','calca','botas','luva','pescoco','manto','pelame','juba','cabeca','cab_fivela','cab_escudo'):
+    if n in('tunica','calca','botas','luva','manto','pelame','juba','gola','cab_elmo','cab_fivela','cab_escudo'):
         co=caixa_uv(me)
-        if n not in('cabeca','cab_fivela','cab_escudo'): # UV métrica para os materiais
+        if n not in('cab_elmo','cab_fivela','cab_escudo'): # UV métrica para os materiais
             me.uv_layers['UV'].data.foreach_set('uv',co.ravel())
     else: co=np.zeros(len(me.loops)*2); me.uv_layers['UV'].data.foreach_get('uv',co); co=co.reshape(-1,2)
     me.uv_layers['ATLAS'].data.foreach_set('uv',(co*ESCU.get(n,1.0)).ravel())
@@ -109,7 +110,7 @@ def mfin(nome,cor,orm=None,nor=None,alfa=False,emi=None,fe=1.):
     return x
 Image.open('pelo.png').save('t_pelo.png')
 MF=mfin('urso_armadura','t_cor.jpg','t_orm.jpg','t_nor.jpg'); MP=mfin('urso_pelo','t_pelo.png',alfa=True,emi='t_pelo.png',fe=.16)
-PE_=[D['tiras']]; OL=[D['cabeca_o'],D['cab_fivela_o']]
+PE_=[D['tiras']]; OL=[D['cab_elmo_o'],D['cab_fivela_o']]
 for n,o,l in list(PECAS):
     if l=='R' and o not in PE_+OL: bpy.data.objects.remove(o)
 Dr=E.copy(); Dr.data=E.data.copy(); col.objects.link(Dr)
@@ -125,7 +126,7 @@ for o in(A,S):
     for md in list(o.modifiers): o.modifiers.remove(md)
     o.vertex_groups.clear(); o.parent=None
 ARMO.data.pose_position='POSE'
-FIC=(ARMO,CORPO,PELO,OL,A,S)
+FIC=(ARMO,CORPO,PELO,OL,A,S,*ROSTO)
 for o in list(bpy.data.objects):
     if o not in FIC: bpy.data.objects.remove(o)
 for o in FIC[1:]: o.hide_render=False; print(o.name,sum(len(p.vertices)-2 for p in o.data.polygons),'tri',[m.name for m in o.data.materials])

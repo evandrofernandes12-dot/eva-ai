@@ -22,7 +22,7 @@ def une(objs,nome):
     if len(objs)>1: bpy.ops.object.join()
     objs[0].name=nome; return objs[0]
 FORA={'penas_elmo'}; BASE=[(n,o,l) for n,o,l in PECAS if n not in FORA and l!='R']
-ESCU={'rosto':.3,'tunica':.5,'calca':.45,'botas':.55,'luva':.9,'pescoco':.3,'costas':.5,'peitoral':1.35,'broche':1.6,'casaco':.62,'cinto':1.0,'tabardo':1.1,'cupula1':1.4,'cupula-1':1.4,'bochecha':1.8,'sobrancelha':1.8,'bico':1.6,'olho':1.5,'joia':1.4}
+ESCU={'rosto':.3,'tunica':.5,'calca':.45,'botas':.55,'luva':.9,'pescoco':.3,'costas':.5,'peitoral':1.35,'broche':1.6,'casaco':.62,'cinto':1.0,'tabardo':1.1,'cupula1':1.4,'cupula-1':1.4,'bochecha':.6,'boch0':1.6,'boch1':1.6,'boch2':1.5,'sobrancelha':1.8,'bico':1.8,'testa':1.5,'palato':.3,'olho':1.5,'joia':1.4}
 def caixa_uv(me):
     # projeta por eixo dominante (suavizado pelos vizinhos), em metros; ilhas = faces vizinhas no mesmo eixo
     F=[tuple(p.vertices) for p in me.polygons]; Nf=np.array([p.normal for p in me.polygons]); P=np.array([x.co for x in me.vertices]); av={}
