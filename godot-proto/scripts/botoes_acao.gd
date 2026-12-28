@@ -13,6 +13,8 @@ var _hab_l: Label
 var _hab_cd: Label
 var _fundir: Button              # FUNDIR com o pet lendário (scripts/fusao.gd): só aparece na caçada do Rei
 var _fundir_l: Label
+var _montar: Button              # MONTAR no pet (scripts/montaria.gd): do nível 50 do pet em diante
+var _montar_l: Label
 var _vp_arma: SubViewport
 var _arma: Node3D
 var _id_arma := ""
@@ -85,7 +87,28 @@ func montar(j: Node, atacar: Button, defesa: Button, correr: Button) -> void:
 	_fundir.add_child(_fundir_l)
 	_fundir.visible = false
 	_fundir.pressed.connect(func(): jogo.fusao.botao())
-	for b: Button in [_atacar, _defesa, _correr, _hab, _fundir]:
+	_montar = Button.new()
+	_montar.name = "Montar"
+	_montar.focus_mode = Control.FOCUS_NONE
+	_montar.anchor_left = _atacar.anchor_left
+	_montar.anchor_right = _atacar.anchor_right
+	_montar.anchor_top = _atacar.anchor_top
+	_montar.anchor_bottom = _atacar.anchor_bottom
+	_atacar.get_parent().add_child(_montar)
+	_redondo(_montar, 110.0, Vector2(-625, -215), Color(0.75, 0.6, 1.0))
+	_montar_l = Label.new()
+	_montar_l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_montar_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_montar_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_montar_l.add_theme_font_size_override("font_size", 19)
+	_montar_l.add_theme_color_override("font_color", Color(0.92, 0.88, 1.0))
+	_montar_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_montar_l.add_theme_constant_override("outline_size", 8)
+	_montar_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_montar.add_child(_montar_l)
+	_montar.visible = false
+	_montar.pressed.connect(func(): jogo.montaria.botao())
+	for b: Button in [_atacar, _defesa, _correr, _hab, _fundir, _montar]:
 		b.button_down.connect(_pular.bind(b, 0.82))
 		b.button_up.connect(_pular.bind(b, 1.0))
 	atualizar_arma()
@@ -258,6 +281,12 @@ func _process(delta: float) -> void:
 				_fundir_l.text = "FUNDIR"
 				_fundir.modulate = Color(1, 1, 1).lerp(Color(1.0, 0.8, 0.3), 0.35 + 0.3 * sin(_t * 5.0))
 				_fundir.scale = Vector2.ONE * (1.0 + 0.05 * sin(_t * 5.0))
+	if _montar != null:
+		var mo = jogo.montaria
+		var hm = jogo.get("hud_combate")
+		var vis: bool = hm.basic_attack_btn.is_visible_in_tree() if hm != null and is_instance_valid(hm) else _atacar.visible
+		_montar.visible = mo != null and vis and mo.mostrar_botao()
+		_montar_l.text = "DESCER" if mo != null and mo.ativa else "MONTAR"
 	if _arma != null and is_instance_valid(_arma):
 		_arma.position.y = sin(_t * 2.0) * 0.04   # flutua de leve
 	for b: Button in [_defesa, _correr]:   # ligado: o botão pulsa

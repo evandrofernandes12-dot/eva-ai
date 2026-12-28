@@ -31,7 +31,7 @@ const FENIX := preload("res://scripts/fenix.gd")
 const PET := preload("res://scripts/pet.gd")
 const PET_DA_CLASSE := {"guerreiro": "cavalo", "lanceiro": "urso", "arqueiro": "lobo", "mago": "fenix"}
 const SAVE := "user://save_v4.json"
-const VERSAO := "v111"
+const VERSAO := "v112"
 const LANCA_HITBOX := true      # lanceiro: golpe pela hitbox da lança (false = só o teste em linha antigo)
 const ZOOM_MIN := 0.2            # pinça: 0.2 = bem perto do personagem
 const ZOOM_MAX := 1.5
@@ -206,6 +206,8 @@ var pet: Node3D                  # pet da classe (cavalo alado, urso, lobo ou f�
 var _pet_tipo := ""
 const FUSAO := preload("res://scripts/fusao.gd")
 var fusao: Node                  # fusão herói + pet lendário (scripts/fusao.gd)
+const MONTARIA := preload("res://scripts/montaria.gd")
+var montaria: Node               # herói montado no pet, nível 50+ (scripts/montaria.gd)
 var _interiores := {}
 var rei_q := 0                   # próxima missão do Rei
 var rei_extra := {}              # missão gerada depois das fixas (sem fim: caçadas, inimigos, entregas, níveis)
@@ -362,6 +364,9 @@ func _ready() -> void:
 	fusao = FUSAO.new()
 	fusao.j = self
 	add_child(fusao)
+	montaria = MONTARIA.new()
+	montaria.j = self
+	add_child(montaria)
 	_botoes = BotoesAcao.new()   # botões redondos com ícone e animação (scripts/botoes_acao.gd)
 	add_child(_botoes)
 	_botoes.montar(self, $HUD/Atacar, _def_b, _corre_b)
@@ -1205,7 +1210,7 @@ func _camera(delta: float) -> void:
 	var kg := 1.0 - exp(-SUAVE_GIRO * delta)
 	_giro = lerp_angle(_giro, _giro_alvo, kg)
 	_olhar = lerpf(_olhar, _olhar_alvo, kg)
-	var pp := player.global_position
+	var pp := player.global_position + Vector3(0, montaria.altura if montaria != null else 0.0, 0)   # montado, a câmera sobe junto
 	if cam_modo == 1:        # primeira pessoa: olhos do personagem
 		var olhos := pp + Vector3(0, 1.65, 0)
 		var frente := player.global_basis.z
@@ -3028,7 +3033,7 @@ func _pet_ganhar_xp(n: int) -> void:
 	if subiu and pet != null and is_instance_valid(pet):
 		pet.nivel = pet_nivel
 		pet.aplicar_nivel()
-		var marco := {10: "já consegue atacar%s" % (" e voar" if _pet_tipo in ["fenix", "cavalo"] else ""), 20: "está mais forte", 50: "está grande e forte", 100: "chegou ao nível LENDÁRIO"}
+		var marco := {10: "já consegue atacar%s" % (" e voar" if _pet_tipo in ["fenix", "cavalo"] else ""), 20: "está mais forte", 50: "está grande e forte e já aguenta você: toque em MONTAR", 100: "chegou ao nível LENDÁRIO"}
 		say("Seu pet subiu para o nível %d!%s" % [pet_nivel, (" Ele " + marco[pet_nivel] + "!") if marco.has(pet_nivel) else ""], 4.0)
 
 ## Próxima conquista do pet (aparece no painel).

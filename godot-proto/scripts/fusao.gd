@@ -107,6 +107,8 @@ func botao() -> void:
 	fundir()
 
 func fundir() -> void:
+	if j.montaria != null:
+		j.montaria.desmontar()
 	_transf = true
 	var p: Node3D = j.player
 	var pet: Node3D = j.pet

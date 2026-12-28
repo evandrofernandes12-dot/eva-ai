@@ -32,6 +32,9 @@ var defendendo := false          # botão DEFESA (ou Q): recebe 1/4 do dano e an
 var em_guarda := false
 var sem_bolha := false           # mago/arqueiro têm defesa própria (redoma / arco à frente): sem a bolha azul
 var imortal := false             # área de desenvolvedor: não perde vida
+var montado := false              # em cima do pet (scripts/montaria.gd): mais rápido e sem animação de correr
+var mult_monta := 1.0
+var mult_monta_corre := 1.0
 var avanco := 0.0                # velocidade do avanço ao golpear (lanceiro: estocada)
 var _lunge := 0.0
 var _def: StringName = &""
@@ -109,10 +112,12 @@ func _physics_process(delta: float) -> void:
 			cc.set_blocking(em_guarda)
 	var corre := (correndo or Input.is_action_pressed("run")) and energia > 0.5
 	if corre and v.length() > 0.1:
-		energia = maxf(0.0, energia - GASTO_CORRER * delta)
+		energia = maxf(0.0, energia - GASTO_CORRER * (0.5 if montado else 1.0) * delta)   # montado, quem corre é o pet
 	elif _busy <= 0.0:
 		energia = minf(max_energia, energia + RECUPERA * delta)
 	var mult := 0.35 if em_guarda else (1.7 if corre else 1.0)
+	if montado and not em_guarda:
+		mult = mult_monta_corre if corre else mult_monta
 	_bolha.visible = em_guarda and not sem_bolha
 	velocity.x = dir.x * speed * mult
 	velocity.z = dir.z * speed * mult
@@ -129,7 +134,7 @@ func _physics_process(delta: float) -> void:
 	if _busy <= 0.0:
 		if em_guarda and _def != &"":
 			Fit.play(_ap, _def)
-		elif dir.length() > 0.1:
+		elif dir.length() > 0.1 and not montado:
 			Fit.play(_ap, _corre if (corre and _corre != &"") else _run, true, 1.0)
 		else:
 			Fit.play(_ap, _idle)
