@@ -277,7 +277,7 @@ func finish_secret(order: Array[Dictionary]) -> void:
 	race_results.assign(secret["base"])
 
 
-## Ensaio (só por argumento, --ensaio=castelo[:plateia|:portal|:torcida]): vai direto para a corrida secreta.
+## Ensaio (só por argumento, --ensaio=castelo[:plateia|:podio|:portal|:torcida]): vai direto para a corrida secreta.
 var rehearsal: String = ""
 
 
@@ -289,7 +289,9 @@ func rehearse(what: String) -> void:
 		_last_secret = ""
 		start_cup([0, 1])
 		return
-	set_secret(p[0], sample_results(2 if rehearsal == "corrida" else 5))
+	if rehearsal == "podio":
+		mode = Mode.ONLINE
+	set_secret(p[0], sample_results({"corrida": 2, "podio": 1}.get(rehearsal, 5)))
 	fill_bets()
 	goto_secret_race()
 

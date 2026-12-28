@@ -73,8 +73,11 @@ func play(path: TrackPath, racers: Array) -> void:
 func _process(_delta: float) -> void:
 	if _path == null or _over:
 		return
-	var t: float = float(Time.get_ticks_msec() - _began) / 1000.0
-	var dt: float = clampf(t - _last, 0.0, 0.1)
+	# se o aparelho engasgar, a cena espera em vez de pular
+	var now: int = Time.get_ticks_msec()
+	var dt: float = clampf(float(now - _began) / 1000.0, 0.0, 0.12)
+	_began = now
+	var t: float = _last + dt
 	_last = t
 	_step(t, dt)
 	if t >= LENGTH:
@@ -135,8 +138,8 @@ func _step(t: float, dt: float) -> void:
 	else: # de lado, na boca do portal
 		var u: float = smoothstep(0.0, 1.0, (t - ENTER_FROM + 0.4) / 2.6)
 		eye = _spot(PORTAL_D - lerpf(12.5, 10.5, u), _side * 12.3, 2.4)
-		look = _spot(PORTAL_D - lerpf(6.0, 2.0, u), 0.0, lerpf(2.2, 4.2, u))
-		_cam.fov = 66.0
+		look = _spot(PORTAL_D - lerpf(6.0, 1.0, u), 0.0, lerpf(3.0, 5.2, u))
+		_cam.fov = 74.0
 	if t > OPEN_FROM and t < OPEN_FROM + 2.2:
 		look += Vector3(randf_range(-0.09, 0.09), randf_range(-0.09, 0.09), 0.0)
 	_cam.look_at_from_position(eye, look, Vector3.UP)

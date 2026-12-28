@@ -88,7 +88,7 @@ func _ready() -> void:
 	loaded = true
 	print("CARGA total %d ms" % (Time.get_ticks_msec() - began))
 	_start_sequence()
-	if Global.rehearsal in ["portal", "torcida"] and next_secret != "":
+	if Global.rehearsal == "podio" or Global.rehearsal in ["portal", "torcida"] and next_secret != "":
 		if Global.rehearsal == "torcida":
 			player.race_progress = -9.0 # chega em último
 		await get_tree().create_timer(3.0).timeout
