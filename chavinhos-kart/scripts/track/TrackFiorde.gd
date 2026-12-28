@@ -23,6 +23,15 @@ func _init_theme() -> void:
 	curb_colors = [CYAN, Color(0.95, 0.97, 1.0)]
 	curb_glow = 0.7
 	line_color = PINK
+	wall_tex = "n_pedra.jpg"
+	ground_tex = "neve.jpg"
+	road_tint = Color(0.7, 0.76, 1.0)
+	grass_density = 0.0
+	stone_density = 0.5
+	rock_tint = Color(0.85, 0.95, 1.2)
+	green_is_leaf = false
+	obstacle_kinds = ["pedra", "gelo", "tronco"]
+	slide_colors = [Color(0.45, 0.82, 1.0), Color(0.9, 0.96, 1.0)]
 	gate_color = Color(0.4, 0.24, 0.15)
 	wall_height = 2.0
 	sky_top = Color(0.03, 0.04, 0.16)

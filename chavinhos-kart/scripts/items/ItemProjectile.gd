@@ -10,6 +10,8 @@ extends ItemBase
 var direction: Vector3 = Vector3.FORWARD
 var target: KartController
 var _mesh_root: Node3D
+var _path: TrackPath
+var _path_idx: int = -1
 
 
 func _ready() -> void:
@@ -39,6 +41,7 @@ func activate(kart: KartController) -> void:
 	direction = fwd.normalized()
 	global_position = kart.global_position + direction * 2.8 + Vector3(0, 0.7, 0)
 	target = _find_target(kart)
+	_path = kart.path
 	AudioManager.play_sfx("throw", -2.0)
 
 
@@ -79,6 +82,11 @@ func _tick(delta: float) -> void:
 		_explode()
 		return
 	global_position += motion
+	if _path != null: # sobe e desce rampas e o tobogã junto com o piso
+		var at: Dictionary = _path.locate(global_position, _path_idx)
+		_path_idx = int(at["idx"])
+		var ground: float = _path.floor_y(float(at["dist"]), float(at["lateral"])) + 0.7
+		global_position.y = maxf(ground, move_toward(global_position.y, ground, 14.0 * delta))
 	_mesh_root.rotation.y += delta * 12.0
 
 

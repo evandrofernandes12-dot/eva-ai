@@ -12,6 +12,10 @@ func _init_theme() -> void:
 	road_color = Color(0.5, 0.4, 0.32)
 	wall_colors = [Color(0.9, 0.74, 0.52), Color(0.82, 0.52, 0.36)]
 	wall_height = 3.0
+	ground_tex = "grama.jpg"
+	sky_photo = "ceu_dia.jpg"
+	sky_sun = Vector2(0.6, 48.0)
+	sky_horizon = Color(0.72, 0.8, 0.92)
 	road_half_width = 1000.0
 
 

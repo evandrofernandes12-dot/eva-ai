@@ -17,6 +17,15 @@ const PAD_LENGTH: float = 6.0
 const PAD_HALF_WIDTH: float = 2.4
 var ramps: Array[float] = []       # distância onde cada rampa começa
 var pads: Array[Dictionary] = []   # faixas de turbo: { d, lat }
+
+## Tobogã: sobe por uma rampa longa de madeira, passa pelo topo e desce escorregando com ondinhas.
+const SLIDE_UP: float = 34.0
+const SLIDE_TOP: float = 8.0
+const SLIDE_DOWN: float = 58.0
+const SLIDE_LENGTH: float = 100.0
+const SLIDE_HEIGHT: float = 5.5
+var slide: float = -1.0            # distância onde o tobogã começa (-1 = não tem)
+var obstacles: Array[Dictionary] = [] # { d, lat, r, kind }: kind = índice na lista da pista
 var box_dists: Array[float] = []   # onde ficam as caixas de item
 
 
@@ -127,12 +136,56 @@ func surface_y(d: float) -> float:
 		var along: float = signed_delta(r, d)
 		if along > 0.0 and along < RAMP_LENGTH:
 			return along / RAMP_LENGTH * RAMP_HEIGHT
+	if slide >= 0.0:
+		return slide_height(signed_delta(slide, d))
 	return 0.0
+
+
+## Altura do piso levando em conta o lado: fora do asfalto não há rampa nem tobogã.
+func floor_y(d: float, lat: float) -> float:
+	return surface_y(d) if absf(lat) < half_width + 0.5 else 0.0
+
+
+static func slide_height(along: float) -> float:
+	if along <= 0.0 or along >= SLIDE_LENGTH:
+		return 0.0
+	if along < SLIDE_UP:
+		return SLIDE_HEIGHT * smoothstep(0.0, 1.0, along / SLIDE_UP)
+	if along < SLIDE_UP + SLIDE_TOP:
+		return SLIDE_HEIGHT
+	var t: float = (along - SLIDE_UP - SLIDE_TOP) / SLIDE_DOWN
+	return SLIDE_HEIGHT * (1.0 - smoothstep(0.0, 1.0, t)) + 0.28 * sin(t * TAU * 3.0) * sin(t * PI)
+
+
+## Está no tobogã (ou a menos de `before` metros dele)?
+func on_slide(d: float, before: float = 0.0, after: float = 0.0) -> bool:
+	if slide < 0.0:
+		return false
+	var along: float = signed_delta(slide, d)
+	return along > -before and along < SLIDE_LENGTH + after
+
+
+## Faixa livre de obstáculos perto de d (para recolocar o kart na pista).
+func safe_lane(d: float) -> float:
+	for o in obstacles:
+		var gap: float = signed_delta(d, float(o["d"]))
+		if gap > -5.0 and gap < 14.0 and absf(float(o["lat"])) < float(o["r"]) + 1.8:
+			return 5.0 if float(o["lat"]) <= 0.0 else -5.0
+	return 0.0
+
+
+func obstacle_near(d: float, distance: float) -> bool:
+	for o in obstacles:
+		var gap: float = signed_delta(d, float(o["d"]))
+		if gap > -2.0 and gap < distance:
+			return true
+	return false
 
 
 ## Escolhe os trechos mais retos para a rampa e as faixas de turbo, longe da largada e das caixas.
 func place_features(boxes: Array[float], pad_count: int) -> void:
 	box_dists = boxes
+	_place_slide()
 	var spots: Array[Vector2] = [] # x = distância, y = quanto o trecho é curvo
 	var d: float = 45.0
 	while d < length - 80.0:
@@ -141,19 +194,58 @@ func place_features(boxes: Array[float], pad_count: int) -> void:
 		d += 3.0
 	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
 	for s in spots:
-		if ramps.is_empty() and _clear_of_boxes(s.x, 14.0, 42.0):
+		if ramps.size() >= 3 or (not ramps.is_empty() and s.y > 0.6):
+			break
+		var far: bool = _clear_of_boxes(s.x, 14.0, 42.0) and not on_slide(s.x, 60.0, 30.0)
+		for r in ramps:
+			far = far and absf(signed_delta(r, s.x)) > 110.0
+		if far:
 			ramps.append(s.x)
 	var lanes: Array[float] = [-4.0, 4.0, 0.0]
 	for s in spots:
 		if pads.size() >= pad_count:
 			break
-		var ok: bool = _clear_of_boxes(s.x, 12.0, 12.0)
+		var ok: bool = _clear_of_boxes(s.x, 12.0, 12.0) and not on_slide(s.x, 30.0, 20.0)
 		for r in ramps:
 			ok = ok and absf(signed_delta(r, s.x)) > 60.0
 		for p in pads:
 			ok = ok and absf(signed_delta(float(p["d"]), s.x)) > 90.0
 		if ok:
 			pads.append({"d": s.x, "lat": lanes[pads.size() % lanes.size()]})
+
+
+## O tobogã fica no trecho mais reto de 100 m, longe da largada.
+func _place_slide() -> void:
+	var best: float = INF
+	var d: float = 50.0
+	while d < length - SLIDE_LENGTH - 60.0:
+		var bend: float = 0.0
+		for k in 5:
+			bend = maxf(bend, turn_angle(d + 18.0 * float(k) - 5.0, 24.0))
+		if bend < best:
+			best = bend
+			slide = d
+		d += 4.0
+
+
+## Obstáculos com colisão: sempre sobra um caminho largo, e nunca logo depois de uma rampa ou curva fechada.
+func place_obstacles(kinds: int, radius: float) -> void:
+	var lanes: Array[float] = [-4.6, 4.6, 0.0, -6.2, 5.6, 1.8, -2.4]
+	var d: float = 75.0
+	while d < length - 70.0:
+		var ok: bool = _clear_of_boxes(d, 14.0, 18.0) and not on_slide(d, 45.0, 30.0) and turn_angle(d - 22.0, 34.0) < 0.75
+		for r in ramps:
+			var gap: float = signed_delta(r, d)
+			ok = ok and (gap < -42.0 or gap > 50.0)
+		for p in pads:
+			var gap2: float = signed_delta(float(p["d"]), d)
+			ok = ok and (gap2 < -14.0 or gap2 > 32.0)
+		if not ok:
+			d += 5.0
+			continue
+		var n: int = obstacles.size()
+		obstacles.append({"d": d, "lat": clampf(lanes[n % lanes.size()], -half_width + 2.0, half_width - 2.0), "r": radius, "kind": n % kinds})
+		d += 38.0 + 11.0 * float(n % 3)
 
 
 func _clear_of_boxes(d: float, before: float, after: float) -> bool:

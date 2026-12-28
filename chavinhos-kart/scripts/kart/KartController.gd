@@ -312,6 +312,10 @@ func _track_features(prev_dist: float, delta: float) -> void:
 			if along >= 0.0 and along <= TrackPath.PAD_LENGTH and absf(lateral - float(p["lat"])) < TrackPath.PAD_HALF_WIDTH + 0.4:
 				_pad_cd = 1.0
 				apply_boost(9.0, 1.0)
+	if path.slide >= 0.0 and speed > 4.0 and global_position.y > TrackPath.SLIDE_HEIGHT * 0.7:
+		var crest: float = path.slide + TrackPath.SLIDE_UP + TrackPath.SLIDE_TOP
+		if path.signed_delta(prev_dist, crest) > 0.0 and path.signed_delta(path_dist, crest) <= 0.0:
+			apply_boost(9.0, 1.6) # desceu o tobogã: ganha embalo
 	if speed > 12.0 and global_position.y > TrackPath.RAMP_HEIGHT * 0.5 and not airborne:
 		for r in path.ramps:
 			var lip: float = r + TrackPath.RAMP_LENGTH
@@ -329,8 +333,10 @@ func _update_look(delta: float) -> void:
 	if visuals == null:
 		return
 	var pitch: float = 0.0
-	if path != null and global_position.y > 0.15 and path.surface_y(path_dist) > 0.0:
-		pitch = atan(TrackPath.RAMP_HEIGHT / TrackPath.RAMP_LENGTH)
+	if path != null and global_position.y > 0.15 and not airborne and path.floor_y(path_dist, lateral) > 0.0:
+		pitch = atan((path.surface_y(path_dist + 0.8) - path.surface_y(path_dist - 0.8)) / 1.6)
+		if pitch < -0.35: # ponta da rampa
+			pitch = atan(TrackPath.RAMP_HEIGHT / TrackPath.RAMP_LENGTH)
 	elif airborne:
 		pitch = clampf(velocity.y * 0.03, -0.22, 0.25)
 	visuals.pitch = pitch
@@ -547,7 +553,8 @@ func reset_to_track() -> void:
 	if path == null:
 		return
 	var tangent: Vector3 = path.tangent_at(path_dist)
-	var p: Vector3 = path.point_at(path_dist) + Vector3(0.0, 0.3 + path.surface_y(path_dist + 1.2), 0.0)
+	var lift: float = maxf(path.surface_y(path_dist + 1.2), path.surface_y(path_dist - 1.2))
+	var p: Vector3 = path.point_at(path_dist) + path.right_at(path_dist) * path.safe_lane(path_dist) + Vector3(0.0, 0.3 + lift, 0.0)
 	global_transform = Transform3D(Basis.looking_at(tangent, Vector3.UP), p)
 	velocity = Vector3.ZERO
 	_push = Vector3.ZERO

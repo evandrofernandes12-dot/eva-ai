@@ -27,6 +27,37 @@ static func mat(color: Color, rough: float = 0.7, metal: float = 0.0, glow: floa
 	return m
 
 
+static func texture(file: String) -> Texture2D:
+	return load("res://assets/textures/" + file) as Texture2D
+
+
+## Material com foto de textura. `meters` = tamanho real que a foto cobre.
+static func tex_mat(file: String, tint: Color, meters: float, rough: float = 0.9, metal: float = 0.0) -> StandardMaterial3D:
+	if NetworkManager.is_headless():
+		return mat(tint, rough, metal)
+	var key: String = "tex_%s_%s_%s_%s_%s" % [file, tint.to_html(true), meters, rough, metal]
+	if _mat_cache.has(key):
+		return _mat_cache[key] as StandardMaterial3D
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = texture(file)
+	m.albedo_color = tint
+	m.uv1_scale = Vector3.ONE / meters
+	m.roughness = rough
+	m.metallic = metal
+	m.metallic_specular = 0.3
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_mat_cache[key] = m
+	return m
+
+
+## Posição na textura (em metros), olhando de frente para a face.
+static func box_uv(p: Vector3, n: Vector3) -> Vector2:
+	var a: Vector3 = n.abs()
+	if a.y >= a.x and a.y >= a.z:
+		return Vector2(p.x, p.z)
+	return Vector2(p.z, -p.y) if a.x > a.z else Vector2(p.x, -p.y)
+
+
 static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, rot_deg: Vector3, material: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -197,15 +228,22 @@ static func merge_meshes(group: Node3D, skip: Array = []) -> void:
 	for key in by_mat:
 		var verts := PackedVector3Array()
 		var normals := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var std: StandardMaterial3D = key as StandardMaterial3D
+		var textured: bool = std != null and std.albedo_texture != null
 		for mi: MeshInstance3D in by_mat[key]:
 			var xf: Transform3D = _relative_xform(mi, group)
 			var flat: Array = _flat_geometry(mi.mesh)
 			verts.append_array(xf * (flat[0] as PackedVector3Array))
 			normals.append_array(Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO) * (flat[1] as PackedVector3Array))
+			if textured:
+				uvs.append_array(_flat_uv(mi, flat))
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = verts
 		arrays[Mesh.ARRAY_NORMAL] = normals
+		if textured:
+			arrays[Mesh.ARRAY_TEX_UV] = uvs
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var merged := MeshInstance3D.new()
@@ -216,6 +254,24 @@ static func merge_meshes(group: Node3D, skip: Array = []) -> void:
 	for mi in found:
 		mi.get_parent().remove_child(mi)
 		mi.queue_free()
+
+
+## Textura "colada" em cada peça, em metros (a escala do nó conta: um morro repete mais a foto).
+static func _flat_uv(mi: MeshInstance3D, flat: Array) -> PackedVector2Array:
+	var s: Vector3 = mi.scale
+	var key: String = "uv_%s" % s
+	if mi.mesh.has_meta(key):
+		return mi.mesh.get_meta(key) as PackedVector2Array
+	var v: PackedVector3Array = flat[0]
+	var n: PackedVector3Array = flat[1]
+	var out := PackedVector2Array()
+	out.resize(v.size())
+	for i in range(0, v.size() - 2, 3):
+		var face: Vector3 = n[i] + n[i + 1] + n[i + 2]
+		for k in 3:
+			out[i + k] = box_uv(v[i + k] * s, face)
+	mi.mesh.set_meta(key, out)
+	return out
 
 
 static func _collect_meshes(node: Node, group: Node3D, skip: Array, found: Array[MeshInstance3D]) -> void:

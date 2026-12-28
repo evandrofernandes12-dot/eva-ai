@@ -13,6 +13,17 @@ func _init_theme() -> void:
 	road_color = Color(0.42, 0.29, 0.18)
 	wall_colors = [Color(0.32, 0.2, 0.14), Color(0.25, 0.17, 0.22)]
 	wall_height = 6.0
+	wall_tex = "n_pedra.jpg"
+	ground_tex = "terra.jpg"
+	ground_tint = Color(0.7, 0.55, 0.6)
+	road_tex = "paralelepipedo.jpg"
+	road_meters = 4.5
+	road_tint = Color(1.0, 0.9, 1.0)
+	grass_density = 0.8
+	grass_tint = Color(0.6, 0.55, 0.75)
+	rock_tint = Color(0.8, 0.72, 0.95)
+	obstacle_kinds = ["pedra", "caixotes", "tronco"]
+	slide_colors = [Color(0.42, 0.2, 0.7), Color(0.3, 0.75, 0.3)]
 	sky_top = Color(0.06, 0.03, 0.1)        # fundo (teto/escuridão)
 	sky_horizon = Color(0.45, 0.3, 0.6)     # ambiente roxo
 	sun_color = Color(0.7, 0.55, 1.0)

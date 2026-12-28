@@ -9,7 +9,20 @@ func _init_theme() -> void:
 	offroad_factor = 0.55
 	ground_color = Color(0.58, 0.42, 0.27)
 	road_color = Color(0.32, 0.31, 0.34)
-	wall_colors = [Color(0.9, 0.74, 0.52), Color(0.82, 0.52, 0.36)]
+	wall_colors = [Color(0.66, 0.6, 0.52), Color(0.55, 0.5, 0.44)]
+	wall_tex = "n_pedra.jpg"
+	wall_height = 1.3
+	ground_tex = "grama.jpg"
+	sky_photo = "ceu_dia.jpg"
+	sky_sun = Vector2(0.6, 48.0)
+	sky_horizon = Color(0.72, 0.8, 0.92)
+	sun_color = Color(1.0, 0.95, 0.86)
+	dust_color = Color(0.45, 0.42, 0.25, 0.8)
+	grass_density = 3.6
+	stone_density = 0.4
+	tree_count = 70
+	hill_tint = Color(0.8, 0.9, 0.75)
+	obstacle_kinds = ["pedra", "tronco", "caixotes"]
 
 
 func _make_centerline() -> PackedVector3Array:
@@ -66,11 +79,15 @@ func _build_houses() -> void:
 		house.transform = Transform3D(Basis.looking_at(path.tangent_at(d), Vector3.UP), pos)
 		root.add_child(house)
 		ProcMesh.box(house, Vector3(13.0, h, w), Vector3(0, h / 2.0, 0), color, Vector3.ZERO, 0.95)
-		ProcMesh.box(house, Vector3(14.5, 1.2, w + 1.5), Vector3(0, h + 0.6, 0), Color(0.62, 0.25, 0.18), Vector3.ZERO, 0.9)
+		var roof := PrismMesh.new() # telhado de duas águas
+		roof.size = Vector3(15.0, 4.2, w + 1.5)
+		ProcMesh._add(house, roof, Vector3(0, h + 2.1, 0), Vector3.ZERO, ProcMesh.mat(Color(0.68, 0.26, 0.17), 0.9))
+		ProcMesh.box(house, Vector3(13.4, 1.0, w + 0.4), Vector3(0, 0.5, 0), Color(0.5, 0.48, 0.46), Vector3.ZERO, 0.95)
 		var face_x: float = -side * 6.6 # fachada voltada para a pista
 		ProcMesh.box(house, Vector3(0.3, 4.0, 2.4), Vector3(face_x, 2.0, -w * 0.2), Color(0.35, 0.22, 0.12))
 		for wz: float in [0.1, 0.32]:
-			ProcMesh.box(house, Vector3(0.2, 2.2, 2.0), Vector3(face_x, h * 0.55, w * wz), Color(0.6, 0.8, 0.95), Vector3.ZERO, 0.2, 0.0, 0.3)
+			ProcMesh.box(house, Vector3(0.24, 2.7, 2.5), Vector3(face_x + side * 0.04, h * 0.55, w * wz), Color(0.92, 0.9, 0.86), Vector3.ZERO, 0.9)
+			ProcMesh.box(house, Vector3(0.3, 2.2, 2.0), Vector3(face_x, h * 0.55, w * wz), Color(0.6, 0.8, 0.95), Vector3.ZERO, 0.2, 0.0, 0.3)
 		var label := Label3D.new()
 		label.text = "#%d" % (71 if number == 3 else 60 + number)
 		label.font_size = 64

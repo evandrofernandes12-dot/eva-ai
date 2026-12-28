@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://assets/textures/areia.jpg"
+
+[params]
+
+compress/mode=1
+compress/lossy_quality=0.75
+mipmaps/generate=true
+detect_3d/compress_to=0

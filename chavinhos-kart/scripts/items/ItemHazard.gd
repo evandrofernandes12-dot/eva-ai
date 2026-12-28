@@ -28,6 +28,9 @@ func activate(kart: KartController) -> void:
 	fwd.y = 0.0
 	global_position = kart.global_position - fwd.normalized() * 3.2
 	global_position.y = 0.0
+	if kart.path != null:
+		var at: Dictionary = kart.path.locate(global_position)
+		global_position.y = kart.path.floor_y(float(at["dist"]), float(at["lateral"]))
 	rotation.y = randf() * TAU
 	AudioManager.play_sfx("throw", -4.0, 0.7)
 

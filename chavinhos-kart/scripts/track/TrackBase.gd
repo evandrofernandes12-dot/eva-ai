@@ -5,6 +5,9 @@ extends Node3D
 ## linha de largada, caixas de item, grid de largada e ambiente/iluminação.
 ## Camadas de física: 1 = mundo (chão), 2 = paredes.
 
+const OBSTACLE_RADIUS: float = 1.5
+const RAMP_KINDS: Array[String] = ["madeira", "ferro", "pedra"]
+
 @export var road_half_width: float = 9.0
 @export var wall_offset: float = 15.0
 @export var track_title: String = "Pista"
@@ -33,6 +36,26 @@ var indoor: bool = false           # sem céu: fundo de cor sólida e luz fraca
 var offroad_factor: float = 0.55   # multiplicador de velocidade fora da pista
 var wall_height: float = 2.4
 var description: String = ""
+# Texturas (fotos reais) e natureza
+var ground_tex: String = "terra.jpg"
+var ground_meters: float = 5.0
+var ground_tint: Color = Color.WHITE
+var road_tex: String = "asfalto.jpg"
+var road_meters: float = 5.0
+var road_tint: Color = Color.WHITE
+var wall_tex: String = "n_reboco.jpg"
+var sky_photo: String = ""             # foto 360 do céu
+var sky_sun: Vector2 = Vector2(0.6, 45.0) # onde está o sol na foto: fração da volta e altura em graus
+var grass_density: float = 0.0         # tufos por metro de pista
+var grass_tint: Color = Color.WHITE
+var stone_density: float = 0.35
+var rock_tint: Color = Color.WHITE
+var leaf_tint: Color = Color.WHITE
+var tree_count: int = 0
+var hill_tint: Color = Color(0, 0, 0, 0) # com alfa > 0, põe morros em volta
+var green_is_leaf: bool = true
+var obstacle_kinds: Array[String] = ["pedra", "tronco", "caixotes"]
+var slide_colors: Array[Color] = [Color(0.95, 0.75, 0.1), Color(0.9, 0.25, 0.15)] # tobogã: escorregador e laterais
 var solid_scenery: bool = false     # o cenário tem obstáculos com colisão (arena)
 
 
@@ -46,9 +69,12 @@ func _ready() -> void:
 	if not solid_scenery:
 		path.wall_limit = wall_offset # a arena não tem percurso: sem rampa nem faixa de turbo
 		path.place_features(boxes, 3 if path.length > 700.0 else 2)
+		path.place_obstacles(obstacle_kinds.size(), OBSTACLE_RADIUS)
 	_build_ground()
 	_build_walls()
 	_build_ramps()
+	_build_slide()
+	_build_obstacles()
 	_build_item_boxes()
 	_compute_grid()
 	if NetworkManager.is_headless() and not solid_scenery:
@@ -58,6 +84,7 @@ func _ready() -> void:
 	_build_pads()
 	_build_start_line()
 	_build_scenery()
+	_build_nature()
 	_merge_scenery()
 	PhotoCam.attach(self)
 
@@ -65,8 +92,62 @@ func _ready() -> void:
 ## Cenário estático vira poucas malhas (o navegador aguenta bem menos objetos que o PC).
 func _merge_scenery() -> void:
 	for n in get_children():
-		if n.name in ["Houses", "Props", "Fountain", "Scenery", "StartLine"] and n is Node3D:
+		if n.name in ["Houses", "Props", "Fountain", "Scenery", "StartLine", "Hills"] and n is Node3D:
+			if n.name != "StartLine":
+				_skin(n)
 			ProcMesh.merge_meshes(n as Node3D)
+
+
+## Dá textura de verdade às peças de cor lisa do cenário: madeira, telha, reboco, metal, concreto ou folhas.
+func _skin(node: Node) -> void:
+	for c in node.get_children():
+		_skin(c)
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi == null:
+		return
+	var m: StandardMaterial3D = mi.material_override as StandardMaterial3D
+	if m == null or m.albedo_texture != null or m.emission_enabled or m.albedo_color.a < 0.99 or m.roughness < 0.55 \
+			or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		return
+	var c: Color = m.albedo_color
+	var file: String = "n_reboco.jpg"
+	var meters: float = 5.0
+	if m.metallic >= 0.2:
+		file = "n_metal.jpg"
+		meters = 4.0
+	elif c.s < 0.16:
+		pass
+	elif c.h > 0.2 and c.h < 0.45 and green_is_leaf:
+		file = "n_folhas.jpg"
+		meters = 1.6
+	elif c.h < 0.05 and c.s > 0.6:
+		file = "n_telha.jpg"
+		meters = 6.0
+	elif c.h < 0.12 and c.v < 0.7:
+		file = "n_madeira.jpg"
+		meters = 3.0
+	mi.material_override = ProcMesh.tex_mat(file, _boost(c), meters, m.roughness, m.metallic)
+
+
+## As texturas neutras têm brilho médio de 80%: compensa para manter a cor escolhida.
+func _boost(c: Color) -> Color:
+	return Color(minf(c.r * 1.2, 1.0), minf(c.g * 1.2, 1.0), minf(c.b * 1.2, 1.0))
+
+
+func _build_nature() -> void:
+	if solid_scenery:
+		return
+	var green := Node3D.new()
+	green.name = "Nature"
+	add_child(green)
+	Nature.borders(self, green)
+	if tree_count > 0:
+		Nature.trees(self, green, tree_count, wall_offset + 22.0)
+	if hill_tint.a > 0.0:
+		var far := Node3D.new()
+		far.name = "Hills"
+		add_child(far)
+		Nature.hills(self, far)
 
 
 # ---------- a sobrescrever
@@ -101,6 +182,11 @@ func _build_environment() -> void:
 		sky_mat.sun_angle_max = 25.0
 		var sky := Sky.new()
 		sky.sky_material = sky_mat
+		if sky_photo != "":
+			var photo := PanoramaSkyMaterial.new()
+			photo.panorama = ProcMesh.texture(sky_photo)
+			sky.sky_material = photo
+			env.fog_sky_affect = 0.0
 		env.background_mode = Environment.BG_SKY
 		env.sky = sky
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -117,6 +203,8 @@ func _build_environment() -> void:
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42.0, -35.0, 0.0)
+	if sky_photo != "" and not indoor: # a luz vem de onde o sol está na foto
+		sun.rotation = Vector3(-deg_to_rad(maxf(sky_sun.y, 24.0)), PI - sky_sun.x * TAU, 0.0)
 	sun.light_color = sun_color
 	sun.light_energy = sun_energy
 	sun.shadow_enabled = not indoor
@@ -136,15 +224,52 @@ func _build_ground() -> void:
 	shape.shape = box
 	shape.position = Vector3(0, -1.0, 0)
 	body.add_child(shape)
+	if NetworkManager.is_headless():
+		return
 	var mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1200.0, 1200.0)
-	plane.subdivide_width = 23  # triângulos menores: profundidade mais precisa no celular
-	plane.subdivide_depth = 23
-	mesh.mesh = plane
+	mesh.mesh = _ground_mesh()
 	mesh.position.y = -0.06     # abaixo do asfalto, senão os dois "brigam" e a pista some
-	mesh.material_override = ProcMesh.mat(ground_color, 1.0)
+	var m: StandardMaterial3D = ProcMesh.tex_mat(ground_tex, ground_tint, ground_meters, 1.0).duplicate() as StandardMaterial3D
+	m.vertex_color_use_as_albedo = true
+	mesh.material_override = m
 	body.add_child(mesh)
+
+
+## Chão em quadrados pequenos (profundidade precisa no celular) com manchas claras e escuras, para a foto não parecer repetida.
+func _ground_mesh() -> ArrayMesh:
+	var lines := PackedFloat32Array([-1600.0, -1100.0, -800.0])
+	for i in 101:
+		lines.append(-600.0 + 12.0 * float(i))
+	lines.append_array(PackedFloat32Array([800.0, 1100.0, 1600.0]))
+	var noise := FastNoiseLite.new()
+	noise.seed = 8
+	noise.frequency = 0.018
+	var n: int = lines.size()
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var index := PackedInt32Array()
+	for z in n:
+		for x in n:
+			verts.append(Vector3(lines[x], 0, lines[z]))
+			normals.append(Vector3.UP)
+			uvs.append(Vector2(lines[x], lines[z]))
+			var k: float = clampf(0.86 + noise.get_noise_2d(lines[x], lines[z]) * 0.42, 0.6, 1.0)
+			colors.append(Color(k, k, k * 0.97))
+			if x < n - 1 and z < n - 1:
+				var i: int = z * n + x
+				index.append_array(PackedInt32Array([i, i + 1, i + n + 1, i, i + n + 1, i + n]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 # ---------- malhas de faixa (ribbon) ao longo da linha central
@@ -173,11 +298,52 @@ func _flat_mat(color: Color, rough: float = 0.95, glow: float = 0.0) -> Standard
 	return m
 
 
+## Piso da pista com textura e desgaste: trilho escuro de pneu nas faixas e beiradas empoeiradas.
+func _road_mesh() -> ArrayMesh:
+	var cuts: Array[float] = [-1.0, -0.88, -0.55, -0.38, -0.2, 0.0, 0.2, 0.38, 0.55, 0.88, 1.0]
+	var tone: Array[float] = [0.72, 0.95, 0.96, 0.74, 0.92, 1.0, 0.92, 0.74, 0.96, 0.95, 0.72]
+	var noise := FastNoiseLite.new()
+	noise.seed = 3
+	noise.frequency = 0.03
+	var n: int = cuts.size()
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var index := PackedInt32Array()
+	for i in path.count + 1:
+		var c: int = i % path.count
+		var right: Vector3 = path.tangents[c].cross(Vector3.UP)
+		for k in n:
+			var lat: float = cuts[k] * road_half_width
+			verts.append(path.points[c] + right * lat + Vector3(0, 0.03, 0))
+			normals.append(Vector3.UP)
+			uvs.append(Vector2(lat, path.cum[i]))
+			var v: float = clampf(tone[k] + noise.get_noise_2d(path.cum[i], lat * 3.0) * 0.22, 0.55, 1.0)
+			colors.append(Color(v, v, v))
+			if i < path.count and k < n - 1:
+				var a: int = i * n + k
+				index.append_array(PackedInt32Array([a, a + n, a + n + 1, a, a + n + 1, a + 1]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
 func _build_road() -> void:
 	var road := MeshInstance3D.new()
 	road.name = "Road"
-	road.mesh = _ribbon_mesh(-road_half_width, road_half_width, 0.03)
-	road.material_override = _flat_mat(road_color)
+	road.mesh = _road_mesh()
+	var asphalt: StandardMaterial3D = ProcMesh.tex_mat(road_tex, road_tint, road_meters, 0.92).duplicate() as StandardMaterial3D
+	asphalt.vertex_color_use_as_albedo = true
+	asphalt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	road.material_override = asphalt
 	add_child(road)
 	# zebras vermelhas/brancas nas bordas (segmentos alternados)
 	var red := SurfaceTool.new()
@@ -252,7 +418,12 @@ func _build_walls() -> void:
 			var a_top: Vector3 = a + Vector3(0, height, 0)
 			var b_top: Vector3 = b + Vector3(0, height, 0)
 			var foot := Vector3(0, -0.1, 0) # entra no chão para não deixar fresta
-			_quad(st, a + foot, a_top, b_top, b + foot, n)
+			var u0: float = path.cum[i]
+			var u1: float = path.cum[i + 1]
+			_quad(st, a + foot, a_top, b_top, b + foot, n, PackedVector2Array([Vector2(u0, 0), Vector2(u0, -height), Vector2(u1, -height), Vector2(u1, 0)]))
+			var cap: Vector3 = -n * 0.45 # topo do muro, com espessura
+			_quad(st, a_top, a_top + cap, b_top + cap, b_top, Vector3.UP, PackedVector2Array([Vector2(u0, 0), Vector2(u0, 0.45), Vector2(u1, 0.45), Vector2(u1, 0)]))
+			_quad(st, a + cap + foot, a_top + cap, b_top + cap, b + cap + foot, -n, PackedVector2Array([Vector2(u0, 0), Vector2(u0, -height), Vector2(u1, -height), Vector2(u1, 0)]))
 			for v: Vector3 in [a, a_top, b_top, a, b_top, b]:
 				faces[part].append(v)
 			var up := Vector3(0, 14.0, 0)
@@ -261,7 +432,7 @@ func _build_walls() -> void:
 		var mesh: ArrayMesh = sts[k].commit()
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		mi.material_override = _flat_mat(wall_colors[k], 0.9)
+		mi.material_override = _two_sided(ProcMesh.tex_mat(wall_tex, _boost(wall_colors[k]), 4.0, 0.9))
 		body.add_child(mi)
 		var shape := CollisionShape3D.new()
 		var concave: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
@@ -284,17 +455,30 @@ func _build_walls() -> void:
 
 # ---------- rampas e faixas de turbo
 
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
-	_tri(st, a, b, c, n)
-	_tri(st, a, c, d, n)
+func _two_sided(m: StandardMaterial3D) -> StandardMaterial3D:
+	var out: StandardMaterial3D = m.duplicate() as StandardMaterial3D
+	out.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return out
+
+
+## `uv` = posição de cada canto na textura, em metros (vazio: calcula pela posição).
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, uv: PackedVector2Array = PackedVector2Array()) -> void:
+	if uv.is_empty():
+		uv = PackedVector2Array([ProcMesh.box_uv(a, n), ProcMesh.box_uv(b, n), ProcMesh.box_uv(c, n), ProcMesh.box_uv(d, n)])
+	_tri(st, a, b, c, n, PackedVector2Array([uv[0], uv[1], uv[2]]))
+	_tri(st, a, c, d, n, PackedVector2Array([uv[0], uv[2], uv[3]]))
 
 
 ## Triângulo com a frente virada para `n` (senão a luz bate pelo lado de trás e ele fica escuro).
-func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, uv: PackedVector2Array = PackedVector2Array()) -> void:
+	if uv.is_empty():
+		uv = PackedVector2Array([ProcMesh.box_uv(a, n), ProcMesh.box_uv(b, n), ProcMesh.box_uv(c, n)])
 	var flip: bool = (b - a).cross(c - a).dot(n) > 0.0 # no Godot a frente é no sentido horário
-	for v: Vector3 in ([a, c, b] if flip else [a, b, c]):
+	var pts: Array[Vector3] = [a, b, c]
+	for i: int in ([0, 2, 1] if flip else [0, 1, 2]):
 		st.set_normal(n)
-		st.add_vertex(v)
+		st.set_uv(uv[i])
+		st.add_vertex(pts[i])
 
 
 func _surface(parent: Node3D, st: SurfaceTool, material: StandardMaterial3D) -> void:
@@ -324,23 +508,216 @@ func _build_ramps() -> void:
 		body.add_child(cs)
 		if NetworkManager.is_headless():
 			continue
-		var light := SurfaceTool.new()
-		var dark := SurfaceTool.new()
-		light.begin(Mesh.PRIMITIVE_TRIANGLES)
-		dark.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var n: Vector3 = Vector3(0, l, h).normalized()
-		var strips: int = 6
-		for i in strips:
-			var t0: float = float(i) / float(strips)
-			var t1: float = float(i + 1) / float(strips)
-			_quad(light if i % 2 == 0 else dark,
-				Vector3(-w, h * t0 + 0.07, -l * t0), Vector3(w, h * t0 + 0.07, -l * t0),
-				Vector3(w, h * t1 + 0.07, -l * t1), Vector3(-w, h * t1 + 0.07, -l * t1), n)
-		_quad(dark, Vector3(-w, 0, -l), Vector3(w, 0, -l), Vector3(w, h + 0.07, -l), Vector3(-w, h + 0.07, -l), Vector3(0, 0, -1))
+		_dress_ramp(body, RAMP_KINDS[path.ramps.find(r) % RAMP_KINDS.size()], w, l, h)
+
+
+## Aparência da rampa: tábuas sobre cavaletes, chapa de ferro com vigas ou calçamento de pedra.
+func _dress_ramp(body: Node3D, kind: String, w: float, l: float, h: float) -> void:
+	var look := Node3D.new()
+	body.add_child(look)
+	var deck: StandardMaterial3D = ProcMesh.tex_mat("tabuas.jpg", Color(1.0, 0.92, 0.8), 3.0, 0.85)
+	var side: StandardMaterial3D = ProcMesh.tex_mat("n_madeira.jpg", Color(0.5, 0.34, 0.2), 3.0, 0.9)
+	if kind == "ferro":
+		deck = ProcMesh.tex_mat("chapa.jpg", Color(0.95, 0.97, 1.0), 2.0, 0.5, 0.35)
+		side = ProcMesh.tex_mat("n_metal.jpg", Color(0.62, 0.3, 0.16), 3.0, 0.8, 0.2)
+	elif kind == "pedra":
+		deck = ProcMesh.tex_mat("paralelepipedo.jpg", Color(1.0, 0.97, 0.92), 3.0, 0.95)
+		side = ProcMesh.tex_mat("pedra.jpg", Color.WHITE, 3.0, 0.95)
+	var y: float = 0.07
+	var n: Vector3 = Vector3(0, l, h).normalized()
+	var top := SurfaceTool.new()
+	var wall := SurfaceTool.new()
+	var paint := SurfaceTool.new()
+	for st: SurfaceTool in [top, wall, paint]:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_quad(top, Vector3(-w, y, 0), Vector3(w, y, 0), Vector3(w, h + y, -l), Vector3(-w, h + y, -l), n)
+	_quad(wall, Vector3(-w, 0, -l), Vector3(w, 0, -l), Vector3(w, h + y, -l), Vector3(-w, h + y, -l), Vector3(0, 0, -1))
+	for sx: float in [-1.0, 1.0]:
+		_tri(wall, Vector3(w * sx, 0, 0), Vector3(w * sx, 0, -l), Vector3(w * sx, h + y, -l), Vector3(sx, 0, 0))
+	# setas pintadas e faixa na ponta: dá para ver a rampa de longe
+	for i in 2:
+		var t: float = 0.22 + 0.3 * float(i)
 		for sx: float in [-1.0, 1.0]:
-			_tri(dark, Vector3(w * sx, 0, 0), Vector3(w * sx, 0, -l), Vector3(w * sx, h + 0.07, -l), Vector3(sx, 0, 0))
-		_surface(body, light, _flat_mat(Color(0.98, 0.72, 0.15), 0.7))
-		_surface(body, dark, _flat_mat(Color(0.2, 0.22, 0.3), 0.8))
+			var pts: Array[Vector3] = []
+			for q: Vector2 in [Vector2(sx * 3.2, t), Vector2(0, t + 0.16), Vector2(0, t + 0.28), Vector2(sx * 3.2, t + 0.12)]:
+				pts.append(Vector3(q.x, h * q.y + y + 0.03, -l * q.y))
+			_quad(paint, pts[0], pts[1], pts[2], pts[3], n)
+	_quad(paint, Vector3(-w, h * 0.93 + y + 0.03, -l * 0.93), Vector3(w, h * 0.93 + y + 0.03, -l * 0.93),
+		Vector3(w, h + y + 0.03, -l), Vector3(-w, h + y + 0.03, -l), n)
+	_surface(look, top, _two_sided(deck))
+	_surface(look, wall, _two_sided(side))
+	_surface(look, paint, _two_sided(ProcMesh.tex_mat("n_metal.jpg", Color(1.0, 0.78, 0.12), 2.5, 0.7)))
+	var frame := Node3D.new()
+	body.add_child(frame)
+	for sx: float in [-1.0, 1.0]:
+		if kind == "pedra":
+			for i in 5:
+				var t: float = 0.15 + 0.2 * float(i)
+				Nature._rock(frame, Vector3(sx * (w + 0.35), h * t * 0.7 - 0.1, -l * t), 0.55 + 0.45 * t, rock_tint, i)
+		else:
+			var beam: Vector3 = Vector3(0.28, 0.3, sqrt(l * l + h * h))
+			ProcMesh.box(frame, beam, Vector3(sx * (w + 0.1), h * 0.5 + 0.1, -l * 0.5), Color.WHITE, Vector3(rad_to_deg(atan(h / l)), 0, 0)).material_override = side
+			for i in 3:
+				var t: float = 0.4 + 0.28 * float(i)
+				ProcMesh.box(frame, Vector3(0.3, h * t + 0.25, 0.3), Vector3(sx * (w + 0.12), (h * t + 0.25) * 0.5, -l * t), Color.WHITE).material_override = side
+	ProcMesh.merge_meshes(frame)
+
+
+# ---------- tobogã
+
+func _slide_basis(along: float) -> Transform3D:
+	var d: float = path.slide + along
+	return Transform3D(Basis.looking_at(path.tangent_at(d), Vector3.UP), path.point_at(d) + Vector3(0, TrackPath.slide_height(along), 0))
+
+
+## Tobogã: subida de tábuas, descida lisa e colorida. As laterais são muros (camada 2), do chão até acima da borda.
+func _build_slide() -> void:
+	if path.slide < 0.0:
+		return
+	var body := StaticBody3D.new()
+	body.name = "Slide"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	add_child(body)
+	var rails := StaticBody3D.new()
+	rails.name = "SlideRails"
+	rails.collision_layer = 2
+	rails.collision_mask = 0
+	add_child(rails)
+	var w: float = road_half_width + 0.3
+	var steps: int = int(TrackPath.SLIDE_LENGTH / 2.0)
+	var floor_faces := PackedVector3Array()
+	var rail_faces := PackedVector3Array()
+	var rows: Array[PackedVector3Array] = [] # por passo: [esquerda, direita]
+	for i in steps + 1:
+		var xf: Transform3D = _slide_basis(2.0 * float(i))
+		rows.append(PackedVector3Array([xf * Vector3(-w, 0, 0), xf * Vector3(w, 0, 0)]))
+	for i in steps:
+		var a: PackedVector3Array = rows[i]
+		var b: PackedVector3Array = rows[i + 1]
+		floor_faces.append_array(PackedVector3Array([a[0], b[0], b[1], a[0], b[1], a[1]]))
+		for s in 2:
+			var ha: float = _rail_height(2.0 * float(i))
+			var hb: float = _rail_height(2.0 * float(i + 1))
+			var a0 := Vector3(a[s].x, 0, a[s].z)
+			var b0 := Vector3(b[s].x, 0, b[s].z)
+			var a1: Vector3 = a[s] + Vector3(0, ha, 0)
+			var b1: Vector3 = b[s] + Vector3(0, hb, 0)
+			rail_faces.append_array(PackedVector3Array([a0, a1, b1, a0, b1, b0]))
+	for pair: Array in [[body, floor_faces], [rails, rail_faces]]:
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(pair[1] as PackedVector3Array)
+		shape.backface_collision = true
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		(pair[0] as Node3D).add_child(cs)
+	if not NetworkManager.is_headless():
+		_dress_slide(body, rows, steps)
+
+
+## A borda começa baixinha na entrada para ninguém bater de frente nela.
+func _rail_height(along: float) -> float:
+	return 1.1 * smoothstep(0.0, 6.0, along) * smoothstep(0.0, 6.0, TrackPath.SLIDE_LENGTH - along)
+
+
+func _dress_slide(body: Node3D, rows: Array[PackedVector3Array], steps: int) -> void:
+	var climb := SurfaceTool.new()
+	var chute_a := SurfaceTool.new()
+	var chute_b := SurfaceTool.new()
+	var skirt := SurfaceTool.new()
+	var rim := SurfaceTool.new()
+	for st: SurfaceTool in [climb, chute_a, chute_b, skirt, rim]:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var crest: float = TrackPath.SLIDE_UP + TrackPath.SLIDE_TOP
+	var lift := Vector3(0, 0.06, 0)
+	for i in steps:
+		var u0: float = 2.0 * float(i)
+		var u1: float = u0 + 2.0
+		var a: PackedVector3Array = rows[i]
+		var b: PackedVector3Array = rows[i + 1]
+		var n: Vector3 = (b[1] - a[0]).cross(b[0] - a[1]).normalized()
+		if n.y < 0.0:
+			n = -n
+		if u0 < crest - 0.1:
+			var w: float = road_half_width
+			_quad(climb, a[0] + lift, a[1] + lift, b[1] + lift, b[0] + lift, n, PackedVector2Array([Vector2(-w, u0), Vector2(w, u0), Vector2(w, u1), Vector2(-w, u1)]))
+		else: # escorregador: raias de duas cores
+			for k in 6:
+				var t0: float = float(k) / 6.0
+				var t1: float = float(k + 1) / 6.0
+				_quad(chute_a if k % 2 == 0 else chute_b, a[0].lerp(a[1], t0) + lift, a[0].lerp(a[1], t1) + lift,
+					b[0].lerp(b[1], t1) + lift, b[0].lerp(b[1], t0) + lift, n)
+		for s in 2:
+			var out: Vector3 = (a[s] - a[1 - s]).normalized()
+			var ha := Vector3(0, _rail_height(u0), 0)
+			var hb := Vector3(0, _rail_height(u1), 0)
+			var a0 := Vector3(a[s].x, -0.1, a[s].z) + out * 0.3
+			var b0 := Vector3(b[s].x, -0.1, b[s].z) + out * 0.3
+			_quad(skirt, a0, a[s] + out * 0.3, b[s] + out * 0.3, b0, out,
+				PackedVector2Array([Vector2(u0, 0), Vector2(u0, -a[s].y), Vector2(u1, -b[s].y), Vector2(u1, 0)]))
+			_quad(rim, a[s], a[s] + ha, b[s] + hb, b[s], -out)
+			_quad(rim, a[s] + ha, a[s] + ha + out * 0.3, b[s] + hb + out * 0.3, b[s] + hb, Vector3.UP)
+			_quad(rim, a[s] + out * 0.3, a[s] + ha + out * 0.3, b[s] + hb + out * 0.3, b[s] + out * 0.3, out)
+	_surface(body, climb, _two_sided(ProcMesh.tex_mat("tabuas.jpg", Color(1.0, 0.92, 0.8), 3.0, 0.85)))
+	_surface(body, chute_a, _two_sided(ProcMesh.tex_mat("n_metal.jpg", _boost(slide_colors[0]), 6.0, 0.22)))
+	_surface(body, chute_b, _two_sided(ProcMesh.tex_mat("n_metal.jpg", _boost(slide_colors[0].lightened(0.35)), 6.0, 0.22)))
+	_surface(body, skirt, _two_sided(ProcMesh.tex_mat("n_madeira.jpg", Color(0.62, 0.43, 0.27), 3.0, 0.9)))
+	_surface(body, rim, _two_sided(ProcMesh.tex_mat("n_metal.jpg", _boost(slide_colors[1]), 5.0, 0.35)))
+	# pilares de tora e portal de entrada
+	var frame := Node3D.new()
+	body.add_child(frame)
+	var log_mat: StandardMaterial3D = ProcMesh.tex_mat("n_madeira.jpg", Color(0.45, 0.3, 0.18), 2.0, 0.95)
+	var w2: float = road_half_width + 0.75
+	for i in range(4, steps - 4, 4):
+		var xf: Transform3D = _slide_basis(2.0 * float(i))
+		for sx: float in [-1.0, 1.0]:
+			var p: Vector3 = xf * Vector3(sx * w2, 0, 0)
+			var h: float = p.y + 0.9
+			ProcMesh.cyl(frame, 0.24, h, Vector3(p.x, h * 0.5, p.z), Color.WHITE).material_override = log_mat
+	var gate: Transform3D = _slide_basis(TrackPath.SLIDE_UP + 2.0)
+	var arch := Node3D.new()
+	arch.transform = gate
+	frame.add_child(arch)
+	for sx: float in [-1.0, 1.0]:
+		ProcMesh.cyl(arch, 0.34, 6.4, Vector3(sx * w2, 3.0, 0), Color.WHITE).material_override = log_mat
+	ProcMesh.box(arch, Vector3(w2 * 2.0 + 1.2, 1.5, 0.35), Vector3(0, 6.1, 0), Color.WHITE).material_override = ProcMesh.tex_mat("tabuas.jpg", Color.WHITE, 3.0, 0.85)
+	ProcMesh.merge_meshes(frame)
+	var sign_text := Label3D.new()
+	sign_text.text = "TOBOGÃ"
+	sign_text.font_size = 120
+	sign_text.pixel_size = 0.012
+	sign_text.modulate = Color(1.0, 0.95, 0.5)
+	sign_text.outline_modulate = Color(0.25, 0.1, 0.02)
+	sign_text.outline_size = 22
+	sign_text.transform = gate * Transform3D(Basis.IDENTITY, Vector3(0, 6.1, 0.25))
+	body.add_child(sign_text)
+
+
+# ---------- obstáculos
+
+func _build_obstacles() -> void:
+	if path.obstacles.is_empty():
+		return
+	var body := StaticBody3D.new()
+	body.name = "Obstacles"
+	body.collision_layer = 2
+	body.collision_mask = 0
+	add_child(body)
+	var look := Node3D.new()
+	body.add_child(look)
+	for i in path.obstacles.size():
+		var o: Dictionary = path.obstacles[i]
+		var pos: Vector3 = path.point_at(float(o["d"])) + path.right_at(float(o["d"])) * float(o["lat"])
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new() # alto: o kart contorna, não sobe em cima
+		cyl.radius = float(o["r"])
+		cyl.height = 5.0
+		cs.shape = cyl
+		cs.position = pos + Vector3(0, 2.0, 0)
+		body.add_child(cs)
+		if not NetworkManager.is_headless():
+			Nature.obstacle(look, obstacle_kinds[int(o["kind"])], pos, rock_tint, i)
+	ProcMesh.merge_meshes(look)
 
 
 ## Faixas de turbo: três setas brilhantes no chão.
@@ -416,7 +793,7 @@ func _build_item_boxes() -> void:
 		for lane: float in [-5.0, 0.0, 5.0]:
 			var box: Node3D = scene.instantiate() as Node3D
 			holder.add_child(box)
-			box.global_position = path.point_at(d) + path.right_at(d) * lane
+			box.global_position = path.point_at(d) + path.right_at(d) * lane + Vector3(0, path.surface_y(d), 0)
 
 
 func _compute_grid() -> void:
