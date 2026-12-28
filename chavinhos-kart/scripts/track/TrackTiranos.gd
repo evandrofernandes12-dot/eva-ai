@@ -15,7 +15,7 @@ func _init_theme() -> void:
 	offroad_factor = 0.55
 	ground_color = Color(0.3, 0.36, 0.18)
 	ground_tex = "grama.jpg"
-	ground_tint = Color(0.78, 0.86, 0.6)
+	ground_tint = Color(0.6, 0.8, 0.5)
 	road_tex = "terra.jpg"
 	road_tint = Color(0.92, 0.78, 0.66)
 	wall_tex = "pedra.jpg"
@@ -29,12 +29,12 @@ func _init_theme() -> void:
 	sky_horizon = Color(0.92, 0.62, 0.42)
 	sun_color = Color(1.0, 0.8, 0.58)
 	sun_energy = 1.35
-	fog_density = 0.0016
+	fog_density = 0.001
 	grass_density = 2.0
 	grass_tint = Color(0.78, 0.95, 0.55)
 	leaf_tint = Color(0.75, 0.95, 0.6)
 	rock_tint = Color(0.86, 0.8, 0.72)
-	tree_count = 70
+	tree_count = 150
 	obstacle_kinds = ["pedra", "tronco", "pedra"]
 	slide_colors = [Color(0.95, 0.45, 0.1), Color(0.36, 0.5, 0.2)]
 	dust_color = Color(0.5, 0.4, 0.26, 0.8)
@@ -82,7 +82,7 @@ func _build_scenery() -> void:
 				_fern(root, outside_point(d, 3.0), rng.randf_range(1.3, 2.1))
 				Nature._rock(root, inner, rng.randf_range(1.5, 2.6), rock_tint, idx)
 		idx += 1
-		d += rng.randf_range(12.0, 17.0)
+		d += rng.randf_range(8.0, 11.0)
 	# dois T-Rex espiando por cima do muro
 	for k in 2:
 		var at: float = path.length * [0.17, 0.62][k]

@@ -6,7 +6,7 @@ const GOLD: Color = Color(0.95, 0.72, 0.25)
 const BLUE: Color = Color(0.14, 0.3, 0.66)
 const CYAN: Color = Color(0.2, 0.95, 1.0)
 const RED: Color = Color(1.0, 0.22, 0.12)
-const SAND: Color = Color(0.86, 0.7, 0.46)
+const SAND: Color = Color(0.74, 0.57, 0.36)
 
 var _eye: Node3D
 var _gears: Array[Node3D] = []
@@ -16,9 +16,9 @@ var _rift: Node3D
 func _init_theme() -> void:
 	track_title = "TEMPLO DO SOL ROBÔ"
 	offroad_factor = 0.48
-	ground_color = Color(0.9, 0.74, 0.48)
+	ground_color = Color(0.78, 0.62, 0.4)
 	ground_tex = "areia.jpg"
-	ground_tint = Color(1.0, 0.9, 0.72)
+	ground_tint = Color(0.78, 0.66, 0.5)
 	road_tex = "paralelepipedo.jpg"
 	road_meters = 5.0
 	road_tint = Color(1.0, 0.86, 0.64)
@@ -32,7 +32,7 @@ func _init_theme() -> void:
 	sky_sun = Vector2(0.6, 48.0)
 	sky_horizon = Color(0.92, 0.8, 0.62)
 	sun_color = Color(1.0, 0.92, 0.76)
-	sun_energy = 1.4
+	sun_energy = 1.15
 	fog_density = 0.0011
 	grass_density = 0.25
 	grass_tint = Color(1.0, 0.92, 0.6)
