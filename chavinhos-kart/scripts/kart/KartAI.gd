@@ -66,6 +66,11 @@ func _race_step(delta: float) -> void:
 	if _ramp_near(60.0): # mira o meio da rampa, sem cortar a curva por fora do asfalto
 		max_lane = minf(max_lane, 3.0)
 		look *= 0.7
+	var to_slide: float = path.signed_delta(kart.path_dist, path.slide) if path.slide >= 0.0 else -1.0
+	var lining_up: bool = to_slide > 0.0 and to_slide < 55.0
+	if lining_up: # alinha com o meio antes de entrar no tobogã
+		max_lane = minf(max_lane, 3.0)
+		look *= 0.75
 	var target_d: float = kart.path_dist + look
 	var wanted: float = _drift_dir * 3.0 if _drifting else _wanted_lane() # no drift, por dentro da curva
 	if path.on_slide(kart.path_dist, 45.0): # entra no tobogã longe das bordas
@@ -95,6 +100,8 @@ func _race_step(delta: float) -> void:
 		else:
 			kart.in_throttle = 1.0
 			kart.in_brake = 0.0
+	if lining_up and not kart.drifting and absf(kart.lateral) > path.half_width - 1.5 and speed_abs > kart.stats.max_speed * 0.6:
+		kart.in_throttle = 0.0 # muito aberto: alivia para não errar a entrada
 	if kart.finished:
 		kart.in_throttle = 0.7
 	kart.in_drift = _drifting
