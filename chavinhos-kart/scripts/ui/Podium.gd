@@ -95,7 +95,7 @@ func _build_block(entry: Dictionary, lay: Vector2, rank_idx: int) -> void:
 	ProcMesh.box(self, Vector3(3.0, h, 3.0), Vector3(lay.x, h / 2.0, 0), gold[rank_idx], Vector3.ZERO, 0.4, 0.5)
 	var num := Label3D.new()
 	num.text = str(rank_idx + 1)
-	num.font_size = 200
+	num.font_size = mini(200, int(h * 115.0))
 	num.pixel_size = 0.01
 	num.outline_size = 24
 	num.position = Vector3(lay.x, h / 2.0, 1.52)
