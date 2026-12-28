@@ -13,8 +13,8 @@ func _ready() -> void:
 
 	var preview := KartPreview.new()
 	preview.set_anchors_preset(Control.PRESET_FULL_RECT)
-	preview.offset_left = 560.0
-	preview.offset_top = 90.0
+	preview.offset_left = 620.0
+	preview.offset_top = 350.0
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(preview)
 	preview.set_racer(Global.selected_racer if Global.selected_racer != null else Global.racers[0])
@@ -29,10 +29,23 @@ func _ready() -> void:
 	add_child(margin)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
+	box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(box)
 
-	var title: Label = UIStyle.label("FENDA KART", 76, UIStyle.YELLOW, 16)
-	box.add_child(title)
+	# logo grande à direita, em cima do piloto
+	var title := TextureRect.new()
+	title.texture = load("res://assets/logo/logo.png")
+	title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.anchor_right = 1.0
+	title.offset_left = 620.0
+	title.offset_top = 14.0
+	title.offset_right = -20.0
+	title.offset_bottom = 384.0
+	add_child(title)
 	box.add_child(UIStyle.label("Uma corrida maluca pela Fenda do Tempo!", 26, Color.WHITE, 7))
 	box.add_child(UIStyle.label("Ouro %d  ·  Prata %d  ·  Bronze %d  ·  Desafios %d/%d" % [
 		Save.trophy_count("gold"), Save.trophy_count("silver"), Save.trophy_count("bronze"),
@@ -77,7 +90,7 @@ func _ready() -> void:
 
 
 func _mode_button(parent: Control, text: String, action: Callable) -> Button:
-	var b: Button = UIStyle.button(text, 28, Vector2(420, 56))
+	var b: Button = UIStyle.button(text, 28, Vector2(540, 64))
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b

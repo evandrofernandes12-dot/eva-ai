@@ -5,9 +5,13 @@ config_version=5
 [application]
 
 config/name="Fenda Kart"
-config/description="Kart arcade 3D inspirado no universo de El Chavo del Ocho."
+config/description="Kart arcade 3D: vikings, dinossauros, magia e futuro numa corrida pela Fenda do Tempo."
 run/main_scene="res://scenes/main/MainMenu.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
+config/icon="res://assets/logo/icone.png"
+boot_splash/bg_color=Color(0.17, 0.09, 0.24, 1)
+boot_splash/image="res://assets/logo/logo.png"
+boot_splash/fullsize=true
 
 [autoload]
 
