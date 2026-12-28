@@ -4,7 +4,7 @@ extends TrackBase
 ## dos .glb feitos em tools/cenarios. O servidor monta só a física, sem carregar nenhum modelo.
 
 ## Pistas claras precisam de menos luz na "câmera" para as cores não lavarem.
-const EXPOSURE: Dictionary = {"submersa": 0.66, "doces": 0.72, "brinquedos": 0.68, "dinos": 0.9, "videogame": 0.92}
+const EXPOSURE: Dictionary = {"submersa": 0.58, "doces": 0.63, "brinquedos": 0.68, "dinos": 0.9, "videogame": 0.92}
 
 var id: String = "castelo"
 var data: Dictionary = {}

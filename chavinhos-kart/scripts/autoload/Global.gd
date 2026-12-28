@@ -277,7 +277,7 @@ func finish_secret(order: Array[Dictionary]) -> void:
 	race_results.assign(secret["base"])
 
 
-## Ensaio (só por argumento, --ensaio=castelo[:plateia|:podio|:portal|:torcida]): vai direto para a corrida secreta.
+## Ensaio (só por argumento, --ensaio=castelo[:plateia|:podio|:trofeus|:portal|:torcida]): vai direto para a corrida secreta.
 var rehearsal: String = ""
 
 
@@ -285,6 +285,11 @@ func rehearse(what: String) -> void:
 	var p: PackedStringArray = what.split(":")
 	rehearsal = p[1] if p.size() > 1 else "corrida"
 	selected_racer = racers[0]
+	if rehearsal == "trofeus":
+		for id in ["naves", "castelo", "dinos", "doces"]:
+			Save.add_secret_trophy(id)
+		get_tree().current_scene.add_child(TrophyRoom.new())
+		return
 	if rehearsal in ["portal", "torcida"]:
 		_last_secret = ""
 		start_cup([0, 1])

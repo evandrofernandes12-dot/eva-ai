@@ -7,6 +7,7 @@ var _cup_final: bool = false
 var _trophy_kind: String = ""
 var _secret: Dictionary = {}
 var _podium_visuals: Array[KartVisuals] = []
+var _showcase: Node3D # troféu da pista secreta, grande e girando
 
 
 func _ready() -> void:
@@ -44,6 +45,8 @@ func _ready() -> void:
 		_build_block(order[i], layout[i], i)
 	if _cup_final and _trophy_kind != "":
 		_build_trophy()
+	elif not _secret.is_empty() and Global.mode == Global.Mode.ONLINE:
+		_build_showcase(str(_secret["id"]))
 	_build_ui(order, standings)
 
 
@@ -81,7 +84,7 @@ func _build_world() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 55.0
 	add_child(cam)
-	cam.look_at_from_position(Vector3(0, 3.6, 11.5), Vector3(0, 2.0, 0), Vector3.UP)
+	cam.look_at_from_position(Vector3(0, 3.6, 11.5), Vector3(0, 2.9, 0), Vector3.UP)
 	ProcMesh.box(self, Vector3(60, 0.4, 40), Vector3(0, -0.2, 0), Color(0.45, 0.32, 0.22), Vector3.ZERO, 1.0)
 	_build_confetti()
 
@@ -111,13 +114,26 @@ func _build_block(entry: Dictionary, lay: Vector2, rank_idx: int) -> void:
 	_podium_visuals.append(visuals)
 	var tag := Label3D.new()
 	tag.text = str(entry["name"])
-	tag.font_size = 72
+	tag.font_size = 56
 	tag.pixel_size = 0.01
 	tag.modulate = UIStyle.YELLOW if bool(entry["is_player"]) else Color.WHITE
 	tag.outline_size = 14
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.position = Vector3(lay.x, h + 3.2, 0)
+	tag.position = Vector3(lay.x, h + 3.3, 0)
 	add_child(tag)
+
+
+func _build_showcase(id: String) -> void:
+	var model: Node3D = SecretLib.model("trofeus", "trofeu_" + id)
+	if model == null:
+		return
+	var at := Vector3(-5.6, 0.0, 2.0)
+	ProcMesh.cyl(self, 1.15, 0.5, at + Vector3(0, 0.25, 0), Color(0.95, 0.9, 1.0), Vector3.ZERO, 1.0, 0.3)
+	_showcase = Node3D.new()
+	_showcase.position = at + Vector3(0, 0.5, 0)
+	add_child(_showcase)
+	model.position = Vector3.ZERO
+	_showcase.add_child(model)
 
 
 func _build_trophy() -> void:
@@ -127,7 +143,7 @@ func _build_trophy() -> void:
 	elif _trophy_kind == "bronze":
 		col = Color(0.8, 0.5, 0.25)
 	var t := Node3D.new()
-	t.position = Vector3(-8.0, 0.0, 3.0)
+	t.position = Vector3(-5.8, 0.0, 2.0)
 	add_child(t)
 	ProcMesh.box(t, Vector3(2.0, 0.5, 2.0), Vector3(0, 0.25, 0), Color(0.2, 0.15, 0.1), Vector3.ZERO, 0.5, 0.3)
 	ProcMesh.cyl(t, 0.25, 1.2, Vector3(0, 1.1, 0), col, Vector3.ZERO, -1.0, 0.25, 0.9)
@@ -219,7 +235,8 @@ func _build_ui(order: Array[Dictionary], standings: Array[Dictionary]) -> void:
 	if str(head[1]) != "":
 		var sub: Label = UIStyle.label(str(head[1]), 24, Color(1, 1, 0.85), 6)
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sub.custom_minimum_size = Vector2(420, 0)
+		sub.custom_minimum_size = Vector2(430, 0)
+		sub.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		left.add_child(sub)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -276,6 +293,7 @@ func _build_ui(order: Array[Dictionary], standings: Array[Dictionary]) -> void:
 
 func _btn(parent: Control, text: String, action: Callable) -> Button:
 	var b: Button = UIStyle.button(text, 26, Vector2(320, 56))
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
@@ -291,3 +309,5 @@ func _fake_results() -> Array[Dictionary]:
 func _process(delta: float) -> void:
 	for v in _podium_visuals:
 		v.animate_idle(delta)
+	if _showcase != null:
+		_showcase.rotation.y += delta * 0.9
