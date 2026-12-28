@@ -13,7 +13,7 @@ func _init_theme() -> void:
 	ground_tex = "areia.jpg"
 	road_tex = "tabuas.jpg"
 	road_meters = 4.0
-	road_tint = Color(0.92, 0.8, 0.68)
+	road_tint = Color(0.82, 0.78, 0.74)
 	sky_photo = "ceu_tarde.jpg"
 	sky_sun = Vector2(0.6, 4.0)
 	dust_color = Color(0.9, 0.78, 0.55, 0.8)
@@ -52,8 +52,6 @@ func _build_scenery() -> void:
 	sea.material_override = ProcMesh.mat(Color(0.12, 0.45, 0.65), 0.15, 0.3)
 	sea.position = Vector3(-470.0, 0.05, 0.0)
 	root.add_child(sea)
-	# sol poente (disco brilhante distante)
-	ProcMesh.sphere(root, 28.0, Vector3(-640.0, 38.0, 40.0), Color(1.0, 0.85, 0.5), Vector3.ONE, 0.5, 3.0)
 	# palmeiras e guarda-sóis ao longo da pista
 	var d: float = 6.0
 	while d < path.length:

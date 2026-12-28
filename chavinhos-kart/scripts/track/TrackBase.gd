@@ -187,6 +187,8 @@ func _build_environment() -> void:
 			photo.panorama = ProcMesh.texture(sky_photo)
 			sky.sky_material = photo
 			env.fog_sky_affect = 0.0
+			sun_energy *= 0.78 # a foto já clareia bastante as sombras
+			ambient_energy *= 0.55
 		env.background_mode = Environment.BG_SKY
 		env.sky = sky
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -515,10 +517,10 @@ func _build_ramps() -> void:
 func _dress_ramp(body: Node3D, kind: String, w: float, l: float, h: float) -> void:
 	var look := Node3D.new()
 	body.add_child(look)
-	var deck: StandardMaterial3D = ProcMesh.tex_mat("tabuas.jpg", Color(1.0, 0.92, 0.8), 3.0, 0.85)
+	var deck: StandardMaterial3D = ProcMesh.tex_mat("tabuas.jpg", Color(0.9, 0.74, 0.58), 3.0, 0.85)
 	var side: StandardMaterial3D = ProcMesh.tex_mat("n_madeira.jpg", Color(0.5, 0.34, 0.2), 3.0, 0.9)
 	if kind == "ferro":
-		deck = ProcMesh.tex_mat("chapa.jpg", Color(0.95, 0.97, 1.0), 2.0, 0.5, 0.35)
+		deck = ProcMesh.tex_mat("chapa.jpg", Color(0.8, 0.82, 0.86), 2.0, 0.5, 0.45)
 		side = ProcMesh.tex_mat("n_metal.jpg", Color(0.62, 0.3, 0.16), 3.0, 0.8, 0.2)
 	elif kind == "pedra":
 		deck = ProcMesh.tex_mat("paralelepipedo.jpg", Color(1.0, 0.97, 0.92), 3.0, 0.95)
@@ -658,9 +660,9 @@ func _dress_slide(body: Node3D, rows: Array[PackedVector3Array], steps: int) -> 
 			_quad(rim, a[s], a[s] + ha, b[s] + hb, b[s], -out)
 			_quad(rim, a[s] + ha, a[s] + ha + out * 0.3, b[s] + hb + out * 0.3, b[s] + hb, Vector3.UP)
 			_quad(rim, a[s] + out * 0.3, a[s] + ha + out * 0.3, b[s] + hb + out * 0.3, b[s] + out * 0.3, out)
-	_surface(body, climb, _two_sided(ProcMesh.tex_mat("tabuas.jpg", Color(1.0, 0.92, 0.8), 3.0, 0.85)))
+	_surface(body, climb, _two_sided(ProcMesh.tex_mat("tabuas.jpg", Color(0.9, 0.74, 0.58), 3.0, 0.85)))
 	_surface(body, chute_a, _two_sided(ProcMesh.tex_mat("n_metal.jpg", _boost(slide_colors[0]), 6.0, 0.22)))
-	_surface(body, chute_b, _two_sided(ProcMesh.tex_mat("n_metal.jpg", _boost(slide_colors[0].lightened(0.35)), 6.0, 0.22)))
+	_surface(body, chute_b, _two_sided(ProcMesh.tex_mat("n_metal.jpg", _boost(slide_colors[0].lightened(0.45)), 6.0, 0.22)))
 	_surface(body, skirt, _two_sided(ProcMesh.tex_mat("n_madeira.jpg", Color(0.62, 0.43, 0.27), 3.0, 0.9)))
 	_surface(body, rim, _two_sided(ProcMesh.tex_mat("n_metal.jpg", _boost(slide_colors[1]), 5.0, 0.35)))
 	# pilares de tora e portal de entrada
@@ -680,16 +682,16 @@ func _dress_slide(body: Node3D, rows: Array[PackedVector3Array], steps: int) -> 
 	frame.add_child(arch)
 	for sx: float in [-1.0, 1.0]:
 		ProcMesh.cyl(arch, 0.34, 6.4, Vector3(sx * w2, 3.0, 0), Color.WHITE).material_override = log_mat
-	ProcMesh.box(arch, Vector3(w2 * 2.0 + 1.2, 1.5, 0.35), Vector3(0, 6.1, 0), Color.WHITE).material_override = ProcMesh.tex_mat("tabuas.jpg", Color.WHITE, 3.0, 0.85)
+	ProcMesh.box(arch, Vector3(w2 * 2.0 + 1.2, 2.8, 0.35), Vector3(0, 6.6, 0), Color.WHITE).material_override = ProcMesh.tex_mat("tabuas.jpg", Color.WHITE, 3.0, 0.85)
 	ProcMesh.merge_meshes(frame)
 	var sign_text := Label3D.new()
 	sign_text.text = "TOBOGÃ"
-	sign_text.font_size = 120
+	sign_text.font_size = 230
 	sign_text.pixel_size = 0.012
 	sign_text.modulate = Color(1.0, 0.95, 0.5)
 	sign_text.outline_modulate = Color(0.25, 0.1, 0.02)
-	sign_text.outline_size = 22
-	sign_text.transform = gate * Transform3D(Basis.IDENTITY, Vector3(0, 6.1, 0.25))
+	sign_text.outline_size = 40
+	sign_text.transform = gate * Transform3D(Basis.IDENTITY, Vector3(0, 6.5, 0.25))
 	body.add_child(sign_text)
 
 

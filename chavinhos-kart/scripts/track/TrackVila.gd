@@ -13,6 +13,8 @@ func _init_theme() -> void:
 	wall_tex = "n_pedra.jpg"
 	wall_height = 1.3
 	ground_tex = "grama.jpg"
+	ground_tint = Color(0.86, 0.88, 0.8)
+	fog_density = 0.0006
 	sky_photo = "ceu_dia.jpg"
 	sky_sun = Vector2(0.6, 48.0)
 	sky_horizon = Color(0.72, 0.8, 0.92)
@@ -21,7 +23,7 @@ func _init_theme() -> void:
 	grass_density = 3.6
 	stone_density = 0.4
 	tree_count = 70
-	hill_tint = Color(0.8, 0.9, 0.75)
+	hill_tint = Color(0.62, 0.72, 0.58)
 	obstacle_kinds = ["pedra", "tronco", "caixotes"]
 
 

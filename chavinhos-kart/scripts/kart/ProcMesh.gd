@@ -259,9 +259,11 @@ static func merge_meshes(group: Node3D, skip: Array = []) -> void:
 ## Textura "colada" em cada peça, em metros (a escala do nó conta: um morro repete mais a foto).
 static func _flat_uv(mi: MeshInstance3D, flat: Array) -> PackedVector2Array:
 	var s: Vector3 = mi.scale
-	var key: String = "uv_%s" % s
-	if mi.mesh.has_meta(key):
-		return mi.mesh.get_meta(key) as PackedVector2Array
+	if not mi.mesh.has_meta("uvs"):
+		mi.mesh.set_meta("uvs", {}) # escala -> posições na textura
+	var cache: Dictionary = mi.mesh.get_meta("uvs")
+	if cache.has(s):
+		return cache[s] as PackedVector2Array
 	var v: PackedVector3Array = flat[0]
 	var n: PackedVector3Array = flat[1]
 	var out := PackedVector2Array()
@@ -270,7 +272,7 @@ static func _flat_uv(mi: MeshInstance3D, flat: Array) -> PackedVector2Array:
 		var face: Vector3 = n[i] + n[i + 1] + n[i + 2]
 		for k in 3:
 			out[i + k] = box_uv(v[i + k] * s, face)
-	mi.mesh.set_meta(key, out)
+	cache[s] = out
 	return out
 
 

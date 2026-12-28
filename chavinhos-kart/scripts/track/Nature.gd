@@ -71,16 +71,22 @@ static func _tuft_mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 2:
 		var side := Vector3.RIGHT.rotated(Vector3.UP, PI * 0.5 * float(i) + 0.4) * 0.6
-		_card(st, -side, side, Vector3(0, 0.85, 0), Vector3.UP, Vector3.UP)
+		_card(st, -side, side, Vector3(0, 0.95, 0), Vector3.UP, Vector3.UP)
 	_cards["tuft"] = st.commit()
 	return _cards["tuft"] as ArrayMesh
 
 
 static func _card(st: SurfaceTool, a: Vector3, b: Vector3, up: Vector3, na: Vector3, nb: Vector3) -> void:
+	# frente e verso com a mesma luz (o verso automático do material fica preto)
+	_card_side(st, a, b, up, na, nb, false)
+	_card_side(st, a, b, up, na, nb, true)
+
+
+static func _card_side(st: SurfaceTool, a: Vector3, b: Vector3, up: Vector3, na: Vector3, nb: Vector3, back: bool) -> void:
 	var v: Array[Vector3] = [a, b, b + up, a, b + up, a + up]
 	var uv: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(0, 0)]
 	var n: Array[Vector3] = [na, nb, nb, na, nb, na]
-	for i in 6:
+	for i: int in ([0, 2, 1, 3, 5, 4] if back else [0, 1, 2, 3, 4, 5]):
 		st.set_normal(n[i])
 		st.set_uv(uv[i])
 		st.add_vertex(v[i])
@@ -116,7 +122,6 @@ static func _cut_mat(tex: String, tint: Color) -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true # a cor de cada cópia varia um pouco
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.alpha_scissor_threshold = 0.4
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
 	m.metallic_specular = 0.1
 	return m

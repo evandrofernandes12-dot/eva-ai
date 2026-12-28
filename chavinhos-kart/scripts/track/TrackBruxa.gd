@@ -25,11 +25,11 @@ func _init_theme() -> void:
 	obstacle_kinds = ["pedra", "caixotes", "tronco"]
 	slide_colors = [Color(0.42, 0.2, 0.7), Color(0.3, 0.75, 0.3)]
 	sky_top = Color(0.06, 0.03, 0.1)        # fundo (teto/escuridão)
-	sky_horizon = Color(0.45, 0.3, 0.6)     # ambiente roxo
-	sun_color = Color(0.7, 0.55, 1.0)
-	sun_energy = 0.45
-	ambient_energy = 0.75
-	fog_density = 0.006
+	sky_horizon = Color(0.56, 0.47, 0.64)     # ambiente roxo
+	sun_color = Color(0.86, 0.78, 1.0)
+	sun_energy = 0.6
+	ambient_energy = 0.85
+	fog_density = 0.0035
 	item_box_dists = [0.1, 0.35, 0.6, 0.85]
 
 

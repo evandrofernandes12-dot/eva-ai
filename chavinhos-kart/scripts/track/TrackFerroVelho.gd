@@ -12,6 +12,7 @@ func _init_theme() -> void:
 	wall_height = 2.2
 	wall_tex = "n_metal.jpg"
 	ground_tex = "terra.jpg"
+	ground_tint = Color(0.85, 0.82, 0.78)
 	road_tint = Color(0.95, 0.88, 0.8)
 	sky_photo = "ceu_nublado.jpg"
 	sky_sun = Vector2(0.6, 44.0)
@@ -20,14 +21,14 @@ func _init_theme() -> void:
 	stone_density = 0.6
 	tree_count = 14
 	leaf_tint = Color(1.0, 0.85, 0.5)
-	hill_tint = Color(0.9, 0.85, 0.75)
+	hill_tint = Color(0.62, 0.58, 0.48)
 	green_is_leaf = false
 	obstacle_kinds = ["pneus", "barris", "pedra"]
 	slide_colors = [Color(0.6, 0.63, 0.68), Color(0.85, 0.5, 0.1)]
 	sky_top = Color(0.45, 0.5, 0.6)
 	sky_horizon = Color(0.74, 0.76, 0.74)
 	sun_color = Color(1.0, 0.85, 0.65)
-	fog_density = 0.0016
+	fog_density = 0.0009
 
 
 func _make_centerline() -> PackedVector3Array:
