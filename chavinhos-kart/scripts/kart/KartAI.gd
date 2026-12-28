@@ -69,6 +69,8 @@ func _race_step(delta: float) -> void:
 	if path.on_slide(kart.path_dist, 45.0): # entra no tobogã longe das bordas
 		max_lane = minf(max_lane, 5.0)
 	var lane: float = _around_obstacles(clampf(wanted + _avoid, -max_lane, max_lane), look, path.half_width - 1.4)
+	if path.on_slide(kart.path_dist, 3.0) and absf(kart.lateral) > path.half_width + 0.4:
+		lane = signf(kart.lateral) * (path.half_width + path.wall_limit) * 0.5 # errou a entrada: vai pelo corredor do lado
 	var target: Vector3 = path.point_at(target_d) + path.right_at(target_d) * lane
 	var ang: float = kart.angle_to(target)
 

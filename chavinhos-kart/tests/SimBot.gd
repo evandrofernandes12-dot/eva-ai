@@ -11,6 +11,7 @@ var _game: GameManager
 var _t: float = 0.0
 var _stats: Dictionary = {}
 var _done: bool = false
+var _missing: bool = false # faltou algum elemento na pista
 
 
 func _ready() -> void:
@@ -107,6 +108,8 @@ func _setup(g: GameManager) -> void:
 		k.boosted.connect(func(_p: float) -> void: s["turbo"] += 1)
 		k.bumped.connect(func() -> void: s["batida"] += 1)
 	if g.lap_manager != null:
+		var p: TrackPath = g.track.path
+		_missing = p.slide < 0.0 or p.obstacles.size() < 3 or p.ramps.size() < 2
 		print("SIM pista=%d comprimento=%.0f rampa=%s turbos=%s" % [_index, g.track.path.length, g.track.path.ramps, g.track.path.pads])
 		print("SIM   tobogã em %.0f, obstáculos: %s" % [g.track.path.slide, g.track.path.obstacles.map(func(o: Dictionary) -> String: return "%.0f/%.1f" % [o["d"], o["lat"]])])
 		g.lap_manager.lap_completed.connect(func(k: KartController, _lap: int, t: float) -> void:
@@ -141,7 +144,7 @@ func _finish(problem: String) -> void:
 		if _stats[_game.player.name]["pulo"] < 6:
 			bad.append("o kart torto quase não pulou")
 	elif _index < TrackCatalog.count():
-		if _game.track.path.slide < 0.0 or _game.track.path.obstacles.size() < 3 or _game.track.path.ramps.size() < 2:
+		if _missing:
 			bad.append("faltou tobogã, rampa ou obstáculo")
 		var climbed: int = 0
 		for key in _stats:

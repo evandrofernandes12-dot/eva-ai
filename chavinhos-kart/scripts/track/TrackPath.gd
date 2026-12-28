@@ -233,13 +233,13 @@ func place_obstacles(kinds: int, radius: float) -> void:
 	var lanes: Array[float] = [-4.6, 4.6, 0.0, -6.2, 5.6, 1.8, -2.4]
 	var d: float = 75.0
 	while d < length - 70.0:
-		var ok: bool = _clear_of_boxes(d, 14.0, 18.0) and not on_slide(d, 45.0, 30.0) and turn_angle(d - 22.0, 34.0) < 0.75
+		var ok: bool = _clear_of_boxes(d, 11.0, 13.0) and not on_slide(d, 34.0, 22.0) and turn_angle(d - 22.0, 34.0) < 0.75
 		for r in ramps:
 			var gap: float = signed_delta(r, d)
-			ok = ok and (gap < -42.0 or gap > 50.0)
+			ok = ok and (gap < -34.0 or gap > 44.0)
 		for p in pads:
 			var gap2: float = signed_delta(float(p["d"]), d)
-			ok = ok and (gap2 < -14.0 or gap2 > 32.0)
+			ok = ok and (gap2 < -12.0 or gap2 > 24.0)
 		if not ok:
 			d += 5.0
 			continue
