@@ -11,6 +11,7 @@ var _game: GameManager
 var _t: float = 0.0
 var _stats: Dictionary = {}
 var _done: bool = false
+var _bad_nose: int = 0 # vezes em que ficou encalhado na ponta da mureta
 var _missing: bool = false # faltou algum elemento na pista
 
 
@@ -70,7 +71,10 @@ func _throw_crooked(k: KartController) -> void:
 	k.in_steer = 0.0
 	if _t < _next:
 		return
-	if _throws >= 24:
+	if _throws > 24 and k.path.signed_delta(k.path.slide, k.path_dist) < 8.0:
+		_bad_nose += 1
+		print("SIM   ENCALHOU na ponta: dist=%.1f lat=%.1f vel=%.1f" % [k.path_dist, k.lateral, k.speed])
+	if _throws >= 28:
 		_finish("")
 		return
 	_next = _t + 3.0
@@ -79,8 +83,13 @@ func _throw_crooked(k: KartController) -> void:
 	var d: float = k.path.ramps[0] - 1.0
 	if _throws >= 16: # tobogã: na entrada e no topo, também torto
 		d = k.path.slide + (-1.0 if _throws < 20 else TrackPath.SLIDE_UP + 2.0)
+	var lane: float = side * (2.0 if _throws < 8 else -3.0)
+	if _throws >= 24: # de quina na ponta da mureta do tobogã
+		d = k.path.slide - 14.0
+		angle = 0.0
+		lane = side * (k.path.half_width + [0.2, 0.7][(_throws / 2) % 2])
 	var dir: Vector3 = k.path.tangent_at(d).rotated(Vector3.UP, -side * angle)
-	k.global_position = k.path.point_at(d) + k.path.right_at(d) * side * (2.0 if _throws < 8 else -3.0) + Vector3.UP * (0.1 + k.path.surface_y(d))
+	k.global_position = k.path.point_at(d) + k.path.right_at(d) * lane + Vector3.UP * (0.1 + k.path.surface_y(d))
 	k.look_at(k.global_position + dir, Vector3.UP)
 	k.speed = k.stats.max_speed + 8.0
 	k.velocity = dir * k.speed
@@ -131,6 +140,8 @@ func _finish(problem: String) -> void:
 	var bad: PackedStringArray = []
 	if problem != "":
 		bad.append(problem)
+	if _bad_nose > 0:
+		bad.append("encalhou %d vezes na ponta da mureta do tobogã" % _bad_nose)
 	for key in _stats:
 		if _stats[key]["alem"] > 0.3:
 			bad.append("%s passou do muro" % key)

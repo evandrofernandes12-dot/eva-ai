@@ -616,13 +616,22 @@ func _build_slide() -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
 		(pair[0] as Node3D).add_child(cs)
+	for end: float in [0.0, TrackPath.SLIDE_LENGTH]:
+		for sx: float in [-1.0, 1.0]:
+			var post := CylinderShape3D.new()
+			post.radius = 0.6
+			post.height = 5.0
+			var pc := CollisionShape3D.new()
+			pc.shape = post
+			pc.position = _slide_basis(end) * Vector3(sx * (w + 0.15), 2.0, 0)
+			rails.add_child(pc)
 	if not NetworkManager.is_headless():
 		_dress_slide(body, rows, steps)
 
 
-## A borda começa baixinha na entrada para ninguém bater de frente nela.
-func _rail_height(along: float) -> float:
-	return 1.1 * smoothstep(0.0, 6.0, along) * smoothstep(0.0, 6.0, TrackPath.SLIDE_LENGTH - along)
+## Altura da borda. As pontas têm um poste redondo: quem bate de quina escorrega para um dos lados.
+func _rail_height(_along: float) -> float:
+	return 1.1 # mureta inteira desde o começo: ponta baixa fazia o kart encalhar
 
 
 func _dress_slide(body: Node3D, rows: Array[PackedVector3Array], steps: int) -> void:
@@ -679,6 +688,12 @@ func _dress_slide(body: Node3D, rows: Array[PackedVector3Array], steps: int) -> 
 			var p: Vector3 = xf * Vector3(sx * w2, 0, 0)
 			var h: float = p.y + 0.9
 			ProcMesh.cyl(frame, 0.24, h, Vector3(p.x, h * 0.5, p.z), Color.WHITE).material_override = log_mat
+	for end: float in [0.0, TrackPath.SLIDE_LENGTH]: # postes listrados nas pontas
+		for sx: float in [-1.0, 1.0]:
+			var p: Vector3 = _slide_basis(end) * Vector3(sx * (road_half_width + 0.45), 0, 0)
+			for k in 4:
+				ProcMesh.cyl(frame, 0.6, 0.4, p + Vector3(0, 0.2 + 0.4 * float(k), 0), Color(0.95, 0.75, 0.1) if k % 2 == 0 else Color(0.12, 0.12, 0.14))
+			ProcMesh.sphere(frame, 0.6, p + Vector3(0, 1.6, 0), Color(0.95, 0.75, 0.1), Vector3(1, 0.5, 1))
 	var gate: Transform3D = _slide_basis(TrackPath.SLIDE_UP + 2.0)
 	var arch := Node3D.new()
 	arch.transform = gate
