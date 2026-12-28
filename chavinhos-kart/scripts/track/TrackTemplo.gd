@@ -50,6 +50,7 @@ func _make_centerline() -> PackedVector3Array:
 	for i in n:
 		var t: float = TAU * float(i) / float(n)
 		var r: float = 112.0 / pow(pow(cos(t), 4.0) + pow(sin(t), 4.0), 0.25)
+		r += 10.0 * cos(2.0 * t + 3.0) - 6.0 * cos(4.0 * t) # cantos mais fechados: sobra curva para o drift
 		pts.append(Vector3(r * cos(t), 0.0, r * sin(t)))
 	return pts
 
