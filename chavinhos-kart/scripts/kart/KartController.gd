@@ -439,7 +439,7 @@ func _handle_collisions(before: Vector3) -> void:
 ## Encostado na parede: a velocidade passa a ser a real e o bico vira aos poucos para o lado
 ## em que dá para seguir, em vez de o kart ficar grudado.
 func _slide_on_wall(delta: float) -> void:
-	if not is_on_wall() or speed < 1.0 or spin_timer > 0.0:
+	if not is_on_wall() or speed < 0.5 or spin_timer > 0.0:
 		return
 	var n: Vector3 = get_wall_normal()
 	n.y = 0.0
@@ -455,6 +455,10 @@ func _slide_on_wall(delta: float) -> void:
 	if path != null and along.length() < 0.35: # quase de frente: escolhe o sentido da corrida
 		var tangent: Vector3 = path.tangent_at(path_dist)
 		along = tangent - n * tangent.dot(n)
+		var side: float = path.way_around(path_dist, lateral)
+		if side != 0.0 and tangent.dot(n) < -0.6: # de frente em pedra, tora ou poste: escorrega para o lado livre
+			_push = path.right_at(path_dist) * side * 6.0
+			along = tangent
 	if along.length() < 0.05:
 		return
 	var goal: Vector3 = (along.normalized() + n * 0.12).normalized()

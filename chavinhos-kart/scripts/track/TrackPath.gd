@@ -174,6 +174,19 @@ func safe_lane(d: float) -> float:
 	return 0.0
 
 
+## Lado livre (-1 ou 1) para contornar o obstáculo ou a ponta de mureta logo à frente (0 = nada à frente).
+func way_around(d: float, lat: float) -> float:
+	for o in obstacles:
+		var gap: float = signed_delta(d, float(o["d"]))
+		if gap > 0.0 and gap < 4.5 and absf(lat - float(o["lat"])) < float(o["r"]) + 1.6:
+			return 1.0 if lat >= float(o["lat"]) else -1.0
+	if slide >= 0.0:
+		var gap: float = signed_delta(d, slide)
+		if gap > 0.0 and gap < 4.0 and absf(absf(lat) - half_width - 0.45) < 2.0:
+			return signf(lat) * (1.0 if absf(lat) > half_width + 0.45 else -1.0)
+	return 0.0
+
+
 func obstacle_near(d: float, distance: float) -> bool:
 	for o in obstacles:
 		var gap: float = signed_delta(d, float(o["d"]))
