@@ -47,7 +47,7 @@ jobs:
           mkdir -p build/web
           godot --headless --export-release "Web" build/web/index.html
           touch build/web/.nojekyll
-          bash tools/versionar_web.sh build/web "${GITHUB_SHA:0:10}"
+          bash tools/versionar_web.sh build/web "$GITHUB_SHA"
           ls -la build/web
 
       - name: Publicar na branch gh-pages

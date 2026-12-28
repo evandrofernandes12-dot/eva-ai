@@ -2,7 +2,7 @@
 # Dá nome novo aos arquivos do jogo a cada publicação, para nenhum navegador usar a versão antiga guardada.
 # Uso: versionar_web.sh <pasta da exportação> <versão>
 set -euo pipefail
-cd "$1"; V="$2"
+cd "$1"; V="${2:0:10}"
 mv index.pck "index-$V.pck"
 mv index.js "index-$V.js"
 sed -i "s/\"index\.pck\":/\"index-$V.pck\":/; s/const GODOT_CONFIG = {/const GODOT_CONFIG = {\"mainPack\":\"index-$V.pck\",/; s/src=\"index\.js\"/src=\"index-$V.js\"/" index.html
