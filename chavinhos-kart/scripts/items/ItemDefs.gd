@@ -31,6 +31,9 @@ const COLORS: Dictionary = {
 }
 
 
+static var _icons: Dictionary = {}
+
+
 static func item_name(type: int) -> String:
 	return str(NAMES.get(type, ""))
 
@@ -38,7 +41,9 @@ static func item_name(type: int) -> String:
 static func icon(type: int) -> Texture2D:
 	if not ICONS.has(type):
 		return null
-	return load("res://assets/itens/%s.png" % str(ICONS[type])) as Texture2D
+	if not _icons.has(type): # guardado: sem isso o desenho é descartado e fica branco
+		_icons[type] = load("res://assets/itens/%s.png" % str(ICONS[type])) as Texture2D
+	return _icons[type] as Texture2D
 
 
 ## Itens que voam ou correm atrás de alguém.

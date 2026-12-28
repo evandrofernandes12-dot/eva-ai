@@ -16,6 +16,7 @@ signal item_used(type: int)
 signal rival_hit
 signal jumped
 signal start_boosted(level: int)
+signal warped # passou por um Mini-Portal
 signal notice(text: String, color: Color) # aviso para quem dirige este kart
 
 const GRAVITY: float = 30.0

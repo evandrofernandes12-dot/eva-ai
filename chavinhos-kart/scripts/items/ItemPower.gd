@@ -32,7 +32,12 @@ func _build_visual() -> void:
 		ItemDefs.Type.RELOGIO:
 			_look = _model("relogio", 1.1)
 		ItemDefs.Type.FOGUETE:
-			_look = _model("foguete", 1.0)
+			_look = _model("foguete", 1.0) # um de cada lado do kart
+			if _look != null:
+				var twin: Node3D = _look.get_child(0).duplicate() as Node3D
+				_look.add_child(twin)
+				(_look.get_child(0) as Node3D).position.x = -2.5
+				twin.position.x = 2.5
 
 
 func activate(kart: KartController) -> void:
@@ -57,6 +62,7 @@ func activate(kart: KartController) -> void:
 			AudioManager.play_near("portal_entra", kart)
 			if mine:
 				kart.warp_ahead(PORTAL_JUMP)
+				kart.warped.emit()
 	_tick(0.0)
 
 
@@ -130,8 +136,8 @@ func _animate() -> void:
 			_look.scale = Vector3.ONE * maxf(grow, 0.01) * 1.1
 			_look.rotation.z = smoothstep(0.2, 0.9, _age) * PI # a ampulheta vira
 		ItemDefs.Type.FOGUETE:
-			_look.position = Vector3(0, 1.0 + sin(_age * 40.0) * 0.03, 1.9)
-			_look.scale = Vector3.ONE * clampf(minf(_age * 8.0, (lifetime - _age) * 6.0), 0.01, 1.0) * 0.9
+			_look.position = Vector3(0, 0.95 + sin(_age * 40.0) * 0.03, 0.5)
+			_look.scale = Vector3.ONE * clampf(minf(_age * 8.0, (lifetime - _age) * 6.0), 0.01, 1.0) * 0.55
 		ItemDefs.Type.PORTAL:
 			var k: float = clampf(minf(_age * 9.0, (lifetime - _age) * 3.0), 0.01, 1.0)
 			_look.position.y = 1.8

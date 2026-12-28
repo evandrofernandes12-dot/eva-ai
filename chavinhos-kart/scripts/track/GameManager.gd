@@ -119,6 +119,8 @@ func _show_items() -> void:
 				player.velocity.y = 9.0
 				player.airborne = true
 				player.do_trick()
+			"i":
+				player.held_item = 1 + Global.rehearsal_items.find("i")
 			_:
 				player.held_item = int(what)
 				player.use_item()

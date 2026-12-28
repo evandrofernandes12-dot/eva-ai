@@ -55,6 +55,7 @@ func bind(g: GameManager) -> void:
 		_flash("LARGADA PERFEITA!" if level == 2 else "BOA LARGADA!", Color(0.4, 1.0, 0.9), 1.2))
 	player.notice.connect(func(text: String, color: Color) -> void: _flash(text, color, 1.1))
 	player.jumped.connect(_hint_trick)
+	player.warped.connect(_warp_flash)
 	if g.online:
 		var rb: Node = _pause_panel.find_child("Restart", true, false)
 		if rb != null:
@@ -430,6 +431,30 @@ func _on_kart_finished(kart: KartController, place: int, _time: float) -> void:
 func _on_closing(seconds: float) -> void:
 	if not player.finished:
 		_flash("A corrida fecha em %d segundos!" % int(seconds), Color(1.0, 0.6, 0.3), 3.0)
+
+
+## Clarão do Mini-Portal: um redemoinho que se abre na tela e some.
+func _warp_flash() -> void:
+	var tint := ColorRect.new()
+	tint.color = Color(0.5, 0.35, 1.0, 0.85)
+	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tint)
+	move_child(tint, 0)
+	var swirl := TextureRect.new()
+	swirl.texture = SecretLib.image("item_portal")
+	swirl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var side: float = maxf(get_viewport().get_visible_rect().size.x, 1.0) * 1.5
+	swirl.size = Vector2(side, side)
+	swirl.pivot_offset = swirl.size * 0.5
+	swirl.position = get_viewport().get_visible_rect().size * 0.5 - swirl.size * 0.5
+	swirl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tint.add_child(swirl)
+	var tw: Tween = create_tween().set_parallel()
+	tw.tween_property(swirl, "rotation", 2.2, 0.6)
+	tw.tween_property(swirl, "scale", Vector2.ONE * 1.6, 0.6)
+	tw.tween_property(tint, "modulate:a", 0.0, 0.45).set_delay(0.15)
+	tw.chain().tween_callback(tint.queue_free)
 
 
 ## Ensina a manobra nos primeiros pulos de cada corrida.

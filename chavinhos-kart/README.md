@@ -23,7 +23,7 @@ corrida de 3 voltas contra 7 pilotos de IA → pódio.
 - **Corrida Rápida**: escolha piloto, pista (8) e nº de voltas. Salva a melhor volta de cada pista.
 - **Copa**: você escolhe 4 pistas e a ordem; corrida contra os mesmos 7 rivais; pontos 15-12-10-8-6-4-2-1 e troféu ouro/prata/bronze.
 - **Batalha de Balões**: arena circular, 3 balões por kart (cada rodopio estoura um), 2 minutos, vence o último vivo ou quem tiver mais balões.
-- **Desafios**: 6 missões (sem itens, comer sanduíches, mini-turbos de drift, acertar rivais, tempo-limite, pódio largando em último). O progresso é salvo.
+- **Desafios**: 6 missões (sem itens, usar foguetes, mini-turbos de drift, acertar rivais, tempo-limite, pódio largando em último). O progresso é salvo.
 - **Online** (até 8 pessoas, bots completam o grid): Corrida ou Batalha.
 
 ## Pistas
@@ -43,8 +43,9 @@ Veja **DEPLOY.md** para publicar a versão web e o servidor. Resumo: amigos entr
 ## Conteúdo
 - **12 pilotos** (`resources/racers/*.tres`, `RacerStats`): Brunhild Trovão, Rexton, Vovó Runa, Ugo Pedrada, Faraó-9, Trixie,
   Capitã Cometa, Olaf Barbagelo, Zuzu, Kenzo-X, Mamu e Faísca — kart e visual em `FendaCast`, `FendaCrew` e `FendaGang`.
-- **Itens**: Sanduíche de Presunto (turbo), Bola Quadrada e Chinelo Voador (teleguiados),
-  Balde de Água e Barril (obstáculos). Caixas de item sorteiam por posição (quem está atrás recebe mais ofensivos).
+- **Itens** (9, modelos em `tools/cenarios/itens.js`): Martelo do Trovão, Ovo de Dino, Escudo Rúnico, Mini-Portal, Relógio do Tempo,
+  Foguete Cometa, Gosma da Runa, Bola de Neve e Disco Solar. Quem está atrás recebe os mais fortes; quem está na frente, mais defesa.
+- **Vácuo**: ~1 s colado atrás de um rival dá um impulso. **Manobra**: DRIFT durante o pulo da rampa dá um turbo maior no pouso.
 - **Pista**: Vila do Tempo (917 m, curvas de até ~30 m de raio, paredes com colisão, zona off-road que reduz a velocidade).
 - **Áudio 100% procedural**: motor via `AudioStreamGenerator` (pitch segue a velocidade), SFX sintetizados em `AudioManager`.
 
