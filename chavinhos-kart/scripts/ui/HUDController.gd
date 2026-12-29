@@ -219,9 +219,9 @@ func _build_ui() -> void:
 	_build_pause_menu()
 
 	_touch = TouchControls.new()
-	_touch.visibility_changed.connect(_apply_touch_layout)
 	_touch.pause_pressed.connect(_toggle_pause)
 	add_child(_touch)
+	_touch.visibility_changed.connect(_apply_touch_layout) # depois de entrar: antes disso ele ainda conta como visível
 	move_child(_touch, _pause_panel.get_index())
 	_apply_touch_layout()
 
@@ -524,12 +524,12 @@ func _banner(text: String) -> void:
 	band.color = Color(0.86, 0.24, 0.08, 0.92)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	band.anchor_right = 1.0
-	band.anchor_top = 0.36
-	band.anchor_bottom = 0.36
+	band.anchor_top = 0.33
+	band.anchor_bottom = 0.33
 	band.offset_left = -40.0
 	band.offset_right = 40.0
-	band.offset_top = -62.0
-	band.offset_bottom = 62.0
+	band.offset_top = -42.0
+	band.offset_bottom = 42.0
 	band.rotation = -0.035
 	add_child(band)
 	move_child(band, _touch.get_index())
@@ -543,14 +543,14 @@ func _banner(text: String) -> void:
 		line.offset_bottom = 5.0
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		band.add_child(line)
-	var l: Label = UIStyle.label(text, 92, UIStyle.YELLOW, 18)
+	var l: Label = UIStyle.label(text, 64, UIStyle.YELLOW, 14)
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	band.add_child(l)
 	UIStyle.enter(band, 0.0, 1.12, 0.45)
 	var tw: Tween = band.create_tween()
-	tw.tween_interval(2.0)
+	tw.tween_interval(1.5)
 	tw.tween_property(band, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(band.queue_free)
 

@@ -1,6 +1,8 @@
 # Fenda Kart (Godot 4.3+ / GDScript)
 
-Versão atual: 4.2 (músicas e apresentação antes da largada).
+Versão atual: 4.2 (músicas, apresentação antes da largada, painel novo e menu com cenário vivo).
+
+Mapa da corrida: os rostos em `assets/pilotos/` saem do ensaio `--ensaio=rostos` (`scripts/ui/FaceBooth.gd`). Cenário do menu: `scripts/ui/MenuWorld.gd`.
 
 Músicas originais: `tools/musica/compoe.py` escreve e grava `assets/musica/*.ogg`; qual toca em cada pista está em `TrackCatalog.MUSIC`.
 
