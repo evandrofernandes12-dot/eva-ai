@@ -88,8 +88,8 @@ func _grid(k: float) -> void:
 		first = maxf(first, gap)
 	var s: float = smoothstep(0.0, 1.0, k)
 	var d: float = lerpf(first + 9.0, last + 7.0, s)
-	var side: float = minf(_track.path.half_width - 1.2, 6.5)
-	_look(_at(d, lerpf(side, side * 0.6, s), lerpf(1.9, 2.6, s)), _at(d - 8.0, lerpf(-1.0, 0.0, s), 1.2))
+	var side: float = minf(_track.path.half_width - 1.0, 7.8)
+	_look(_at(d, lerpf(side, side * 0.92, s), lerpf(2.2, 2.8, s)), _at(d - 8.0, lerpf(-1.5, -0.5, s), 1.2))
 
 
 ## Batalha: do meio da arena, girando de frente para os pilotos.
@@ -176,6 +176,8 @@ func _process(delta: float) -> void:
 	_t += step
 	var total: float = float(_shots[_shot]["time"])
 	(_shots[_shot]["move"] as Callable).call(clampf(_t / total, 0.0, 1.0))
+	for l in _tags: # nome colado na câmera atrapalha
+		l.visible = l.global_position.distance_to(_cam.global_position) > 6.5
 	# escurece rapidinho entre uma tomada e outra
 	var edge: float = total - _t
 	if _t < 0.2 and _shot > 0:

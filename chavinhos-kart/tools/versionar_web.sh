@@ -5,6 +5,11 @@ set -euo pipefail
 cd "$1"; V="${2:0:10}"
 mv index.pck "index-$V.pck"
 mv index.js "index-$V.js"
+# O Godot 4.3 repete os sons esperando o aviso de "acabou", o que deixa um silêncio a cada volta (música e motor).
+# Aqui a repetição passa a ser a do próprio navegador, sem emenda.
+A='this._source.buffer=this.getSample().getAudioBuffer();'
+[ "$(grep -oF "$A" "index-$V.js" | wc -l)" = 2 ] || { echo "ERRO: o áudio do Godot mudou, rever a repetição dos sons"; exit 1; }
+sed -i "s/this\._source\.buffer=this\.getSample()\.getAudioBuffer();/&this._source.loop=this.getSample().loopMode!=\"disabled\";/g" "index-$V.js"
 sed -i "s/\"index\.pck\":/\"index-$V.pck\":/; s/const GODOT_CONFIG = {/const GODOT_CONFIG = {\"mainPack\":\"index-$V.pck\",/; s/src=\"index\.js\"/src=\"index-$V.js\"/" index.html
 echo "$V" > versao.txt
 cat > atualizar.html <<J
