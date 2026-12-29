@@ -348,6 +348,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -1.0
 	else:
 		velocity.y -= GRAVITY * (path.gravity if path != null else 1.0) * delta
+	if path == null and is_on_floor() and global_position.y > 1.0 and power_mode == "" and velocity.y <= 0.0:
+		velocity.y = 6.0 # Batalha: pousou em cima de uma construção (Ovo, Abdução); quica para fora
+		_push = -global_transform.basis.z * 13.0
 	if lift_timer > 0.0:
 		var ground: float = path.floor_y(path_dist, lateral) if path != null else 0.0
 		velocity.y = clampf((ground + 4.2 - global_position.y) * 5.0, -6.0, 9.0)

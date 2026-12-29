@@ -90,6 +90,9 @@ func _physics_process(delta: float) -> void:
 			s["fora"] += 1
 		if k.path != null and k.path.wall_limit > 0.0:
 			s["alem"] = maxf(s["alem"], snappedf(absf(k.lateral) - k.path.wall_limit, 0.01))
+		if g.is_battle: # quem voa pode pousar numa construção, mas tem de sair logo
+			s["preso"] = int(s["preso"]) + 1 if k.global_position.y > 1.0 and k.lift_timer <= 0.0 and k.power_mode == "" else 0
+			s["alto"] = maxi(s["alto"], s["preso"])
 		if k.global_position.y > s["alt"] and (not g.is_battle or k.is_on_floor()): # na batalha o Ovo e a Abdução voam
 			s["alt"] = snappedf(k.global_position.y, 0.01)
 			s["onde"] = Vector3i(k.global_position)
@@ -219,7 +222,7 @@ func _setup(g: GameManager) -> void:
 		g.player.is_player = false
 	_stats.clear()
 	for k in g.karts:
-		var s: Dictionary = {"n": 0, "fora": 0, "alt": 0.0, "onde": Vector3i.ZERO, "alem": -99.0, "caiu": 0, "drift": 0, "parede": 0, "giro": 0, "pulo": 0, "turbo": 0, "batida": 0, "voltas": []}
+		var s: Dictionary = {"n": 0, "fora": 0, "alt": 0.0, "onde": Vector3i.ZERO, "alem": -99.0, "caiu": 0, "drift": 0, "parede": 0, "giro": 0, "pulo": 0, "turbo": 0, "batida": 0, "preso": 0, "alto": 0, "voltas": []}
 		_stats[k.name] = s
 		k.drift_boost_released.connect(func(_l: int) -> void: s["drift"] += 1)
 		k.hit_wall.connect(func(_i: float) -> void: s["parede"] += 1)
@@ -295,8 +298,8 @@ func _finish(problem: String) -> void:
 		bad.append("kart caiu do mapa")
 	if _index >= TrackCatalog.count():
 		for key in _stats:
-			if _stats[key]["alt"] > 1.0:
-				bad.append("%s subiu em um obstáculo" % key)
+			if _stats[key]["alto"] > 120: # 2 s
+				bad.append("%s ficou preso em cima de um obstáculo" % key)
 	if _crooked:
 		if _stats[_game.player.name]["pulo"] < 6:
 			bad.append("o kart torto quase não pulou")
