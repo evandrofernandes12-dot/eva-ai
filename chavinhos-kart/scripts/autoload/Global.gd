@@ -292,6 +292,13 @@ func rehearse(what: String) -> void:
 	if p[0] == "rostos":
 		get_tree().current_scene.add_child(FaceBooth.new())
 		return
+	if p[0] == "menu": # --ensaio=menu:1 (época do cenário)
+		rehearsal = "epoca" + p[1]
+		return
+	if p[0] == "painel": # corrida com item na mão e o aviso da última volta
+		rehearsal = "painel"
+		start_quick(int(p[1]), 3)
+		return
 	if p[0] == "itens":
 		rehearsal = "itens"
 		rehearsal_items = p[1].split(",")

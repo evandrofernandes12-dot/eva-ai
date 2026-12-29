@@ -44,9 +44,9 @@ func _ready() -> void:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.anchor_right = 1.0
 	title.offset_left = 620.0
-	title.offset_top = 14.0
+	title.offset_top = 6.0
 	title.offset_right = -20.0
-	title.offset_bottom = 384.0
+	title.offset_bottom = 316.0
 	add_child(title)
 	box.add_child(UIStyle.label("Uma corrida maluca pela Fenda do Tempo!", 26, Color.WHITE, 7))
 	box.add_child(UIStyle.label("Ouro %d  ·  Prata %d  ·  Bronze %d  ·  Desafios %d/%d" % [

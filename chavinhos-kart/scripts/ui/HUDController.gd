@@ -418,6 +418,9 @@ func _on_countdown(value: int) -> void:
 	_center_label.modulate = Color.WHITE
 	var tw: Tween = create_tween()
 	tw.tween_property(_center_label, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if value == 0 and Global.rehearsal == "painel":
+		player.held_item = ItemDefs.Type.OVO
+		_on_final_lap(player)
 	if value == 0:
 		tw.tween_interval(0.6)
 		tw.tween_property(_center_label, "modulate:a", 0.0, 0.3)

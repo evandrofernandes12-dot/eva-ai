@@ -13,8 +13,8 @@ const CAM: Vector3 = Vector3(4.6, 2.5, -8.2)
 
 const ERAS: Array[Dictionary] = [
 	{"chao": "grama.jpg", "tom": Color(0.62, 0.82, 0.5), "pista": Color(0.8, 0.74, 0.7), "faixa": Color(0.95, 0.9, 0.75),
-		"guia": [Color(0.86, 0.36, 0.12), Color(0.94, 0.9, 0.8)], "brilho": 0.0, "nevoa": Color(0.93, 0.68, 0.48),
-		"sol": Color(1.0, 0.82, 0.6), "luz": 1.35, "ambiente": Color(0.72, 0.66, 0.72)},
+		"guia": [Color(0.86, 0.36, 0.12), Color(0.94, 0.9, 0.8)], "brilho": 0.0, "nevoa": Color(0.74, 0.84, 0.95),
+		"sol": Color(1.0, 0.82, 0.6), "luz": 1.35, "ambiente": Color(0.68, 0.72, 0.85)},
 	{"chao": "neve.jpg", "tom": Color(0.62, 0.72, 0.98), "pista": Color(0.42, 0.46, 0.68), "faixa": Color(1.0, 0.45, 0.9),
 		"guia": [Color(0.3, 0.9, 1.0), Color(0.9, 0.35, 0.95)], "brilho": 1.2, "nevoa": Color(0.3, 0.26, 0.62),
 		"alto": Color(0.05, 0.05, 0.22), "sol": Color(0.75, 0.82, 1.0), "luz": 0.95, "ambiente": Color(0.5, 0.52, 0.85)},
@@ -46,7 +46,7 @@ func _ready() -> void:
 	_env.background_mode = Environment.BG_SKY
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.fog_enabled = true
-	_env.fog_density = 0.006
+	_env.fog_density = 0.004
 	_env.fog_sky_affect = 0.0
 	TrackBase.polish(_env)
 	var we := WorldEnvironment.new()
@@ -62,7 +62,7 @@ func _ready() -> void:
 	cam.fov = 52.0
 	cam.far = 700.0
 	add_child(cam)
-	cam.look_at_from_position(CAM, Vector3(3.4, 1.7, 2.0), Vector3.UP)
+	cam.look_at_from_position(CAM, Vector3(3.3, 2.75, 2.0), Vector3.UP)
 	cam.make_current()
 	var layer := CanvasLayer.new()
 	layer.layer = -1 # por cima do 3D e por baixo dos botões
@@ -100,6 +100,8 @@ func _assemble() -> void:
 	for i in range(1, ERAS.size()):
 		await get_tree().create_timer(1.2).timeout
 		_build_era(i)
+	if Global.rehearsal.begins_with("epoca"): # ensaio: --ensaio=menu:1
+		_use_era(int(Global.rehearsal.trim_prefix("epoca")))
 	_portal = PortalFX.new()
 	_portal.rotation.y = PI # a boca olha para a câmera
 	_portal.scale = Vector3.ONE * 1.25
@@ -135,7 +137,7 @@ func _build_era(i: int) -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	if i == 0:
 		var photo := PanoramaSkyMaterial.new()
-		photo.panorama = ProcMesh.texture("ceu_tarde.jpg")
+		photo.panorama = ProcMesh.texture("ceu_dia.jpg")
 		sky.sky_material = photo
 	else:
 		var grad := ProceduralSkyMaterial.new()
@@ -216,7 +218,7 @@ func _rocks(strip: Node3D, count: int, tint: Color, rng: RandomNumberGenerator) 
 		Nature._multi(strip, Nature.rock_mesh(v), ProcMesh.tex_mat("pedra.jpg", tint, 2.0), _spots(count, 8.5, 45.0, 0.5, 2.2, rng), rng, 0.2, 0.0, true)
 
 
-## Vale dos dinossauros no fim da tarde.
+## Vale dos dinossauros.
 func _valley(strip: Node3D, root: Node3D, rng: RandomNumberGenerator) -> void:
 	Nature._multi(strip, Nature._tuft_mesh(), Nature._cut_mat("capim.png", Color(0.78, 0.95, 0.55)), _spots(260, 7.0, 34.0, 0.7, 1.5, rng), rng, 0.3, 0.0, false)
 	_rocks(strip, 7, Color(0.86, 0.8, 0.72), rng)
