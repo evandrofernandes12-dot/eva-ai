@@ -25,6 +25,7 @@ var _msg_label: Label
 var _wrong_way: Label
 var _minimap: MiniMap
 var _pause_panel: Control
+var _pause_box: VBoxContainer
 var _msg_tween: Tween
 var _touch: TouchControls
 var _top_left: VBoxContainer
@@ -36,6 +37,11 @@ var _board_rows: Array[Label] = []
 var _touch_layout: bool = false
 var _board_t: float = 0.0
 var _waiting: bool = false
+var _place_wait: float = 0.0   # a troca só vale depois de um instante (evita piscar lado a lado)
+var _place_shown: int = 0
+var _place_arrow: PlaceArrow
+var _last_item: int = 0
+var _pop_tween: Tween
 var _flash_later: String = "" # nome da pista secreta, mostrado na contagem
 
 
@@ -46,6 +52,7 @@ func _ready() -> void:
 
 
 func bind(g: GameManager) -> void:
+	visibility_changed.connect(_enter_hud)
 	game = g
 	player = g.player
 	lap_manager = g.lap_manager
@@ -107,11 +114,15 @@ func _build_ui() -> void:
 	var place_row := HBoxContainer.new()
 	place_row.add_theme_constant_override("separation", 6)
 	_top_left.add_child(place_row)
-	_place_label = UIStyle.label("1º", 84, UIStyle.YELLOW, 14)
+	_place_label = UIStyle.label("1º", 104, UIStyle.YELLOW, 18)
+	_place_label.add_theme_constant_override("line_spacing", 0)
 	place_row.add_child(_place_label)
+	_place_arrow = PlaceArrow.new()
+	_place_arrow.custom_minimum_size = Vector2(34, 0)
 	_place_sub = UIStyle.label("/8", 36, Color.WHITE, 8)
 	_place_sub.size_flags_vertical = Control.SIZE_SHRINK_END
 	place_row.add_child(_place_sub)
+	place_row.add_child(_place_arrow)
 	_pips = Pips.new()
 	_pips.custom_minimum_size = Vector2(140, 34)
 	_pips.visible = false
@@ -122,7 +133,7 @@ func _build_ui() -> void:
 	_top_center.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(_top_center)
 	_item_icon = ItemIcon.new()
-	_item_icon.custom_minimum_size = Vector2(116, 116)
+	_item_icon.custom_minimum_size = Vector2(122, 122)
 	_top_center.add_child(_item_icon)
 	_item_name = UIStyle.label("", 16, Color.WHITE, 5)
 	_item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -223,7 +234,7 @@ func _apply_touch_layout() -> void:
 	_touch_layout = want
 	if want:
 		_minimap.reparent(_top_left)
-		_minimap.custom_minimum_size = Vector2(150, 150)
+		_minimap.custom_minimum_size = Vector2(176, 176)
 		_speed_label.reparent(_info_box)
 		_speed_label.add_theme_font_size_override("font_size", 24)
 		for row in _board_rows: # o ranking ficaria embaixo dos botões
@@ -259,6 +270,7 @@ func _build_pause_menu() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	cc.add_child(box)
+	_pause_box = box
 	box.add_child(UIStyle.label("PAUSADO", 72, UIStyle.YELLOW, 12))
 	var resume: Button = UIStyle.button("CONTINUAR")
 	resume.pressed.connect(_toggle_pause)
@@ -299,6 +311,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _toggle_pause() -> void:
 	var now: bool = not _pause_panel.visible
 	_pause_panel.visible = now
+	if now:
+		UIStyle.enter(_pause_box)
 	if game == null or not game.online:
 		get_tree().paused = now # online não congela o jogo dos outros
 	if now:
@@ -313,7 +327,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	var total: int = game.karts.size()
-	_place_label.text = "%dº" % player.place
+	_update_place(delta)
 	_place_sub.text = "/%d" % total
 	var kmh: int = int(player.speed_kmh())
 	_speed_label.text = "%d km/h" % kmh
@@ -345,6 +359,13 @@ func _process(delta: float) -> void:
 	else:
 		_item_icon.item = player.held_item
 		_item_name.text = ItemDefs.item_name(player.held_item)
+	var got: int = 0 if player.item_rolling else player.held_item
+	_touch.show_item(got)
+	_item_icon.beat = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.006)
+	if got != _last_item:
+		_last_item = got
+		if got != 0:
+			_pop(_item_icon, 1.22)
 	_item_icon.queue_redraw()
 
 	# contramão (só em pistas com percurso)
@@ -414,7 +435,9 @@ func _on_lap_completed(kart: KartController, lap: int, lap_time: float) -> void:
 func _on_final_lap(kart: KartController) -> void:
 	if kart.is_player:
 		AudioManager.rush_music()
-		_flash("ÚLTIMA VOLTA!", Color(1.0, 0.5, 0.2))
+		_banner("ÚLTIMA VOLTA!")
+		_lap_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.2))
+		_pop(_lap_label, 1.25)
 
 
 func _on_kart_finished(kart: KartController, place: int, _time: float) -> void:
@@ -485,19 +508,150 @@ func _flash(text: String, color: Color, hold: float = 1.8) -> void:
 	_msg_label.modulate = color
 	if _msg_tween != null:
 		_msg_tween.kill()
+	UIStyle.enter(_msg_label, 0.0, 0.96, 0.22)
 	_msg_tween = create_tween()
 	_msg_tween.tween_interval(hold)
+	_msg_tween.tween_property(_msg_label, "modulate:a", 0.0, 0.18)
 	_msg_tween.tween_callback(func() -> void: _msg_label.text = "")
+
+
+## Faixa que cruza a tela nos momentos raros (última volta).
+func _banner(text: String) -> void:
+	var band := ColorRect.new()
+	band.color = Color(0.86, 0.24, 0.08, 0.92)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.anchor_right = 1.0
+	band.anchor_top = 0.36
+	band.anchor_bottom = 0.36
+	band.offset_left = -40.0
+	band.offset_right = 40.0
+	band.offset_top = -62.0
+	band.offset_bottom = 62.0
+	band.rotation = -0.035
+	add_child(band)
+	move_child(band, _touch.get_index())
+	for edge: float in [0.0, 1.0]:
+		var line := ColorRect.new()
+		line.color = UIStyle.YELLOW
+		line.anchor_right = 1.0
+		line.anchor_top = edge
+		line.anchor_bottom = edge
+		line.offset_top = -5.0
+		line.offset_bottom = 5.0
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		band.add_child(line)
+	var l: Label = UIStyle.label(text, 92, UIStyle.YELLOW, 18)
+	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	band.add_child(l)
+	UIStyle.enter(band, 0.0, 1.12, 0.45)
+	var tw: Tween = band.create_tween()
+	tw.tween_interval(2.0)
+	tw.tween_property(band, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(band.queue_free)
+
+
+## Destaque rápido: cresce e volta ao tamanho.
+func _pop(node: Control, to: float) -> void:
+	if UIStyle.calm():
+		return
+	node.pivot_offset = node.size * 0.5
+	node.scale = Vector2.ONE * to
+	if node == _place_label and _pop_tween != null:
+		_pop_tween.kill()
+	var tw: Tween = node.create_tween()
+	tw.tween_property(node, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if node == _place_label:
+		_pop_tween = tw
+
+
+const PLACE_COLORS: Array[Color] = [Color(1.0, 0.86, 0.2), Color(0.86, 0.92, 1.0), Color(1.0, 0.66, 0.36)]
+
+## Posição: dourada, prata, bronze ou branca; pula quando muda e uma seta diz se subiu ou caiu.
+func _update_place(delta: float) -> void:
+	if player.place == _place_shown:
+		_place_wait = 0.0
+		return
+	_place_wait += delta
+	if _place_shown != 0 and _place_wait < 0.15:
+		return
+	var before: int = _place_shown
+	_place_shown = player.place
+	_place_wait = 0.0
+	_place_label.text = "%dº" % _place_shown
+	_place_label.add_theme_color_override("font_color", PLACE_COLORS[_place_shown - 1] if _place_shown <= 3 else Color.WHITE)
+	var started: bool = battle.running if battle != null else lap_manager.race_time > 0.5
+	if before == 0 or not started:
+		return
+	var up: bool = _place_shown < before
+	_pop(_place_label, 1.35 if up else 0.8)
+	_place_arrow.show_move(up)
+
+
+## O painel entra em sequência quando a apresentação termina.
+func _enter_hud() -> void:
+	if not visible:
+		return
+	var wait: float = 0.0
+	for part: Control in [_top_left, _top_center, _top_right, _minimap, _speed_box]:
+		if part.get_parent() != _top_left:
+			UIStyle.enter(part, wait)
+			wait += 0.06
+
+
+static var _faces: Dictionary = {}
+
+## Foto do rosto do piloto (guardada: sem isso o desenho é descartado e fica branco).
+static func face(id: String) -> Texture2D:
+	if not _faces.has(id):
+		var file: String = "res://assets/pilotos/%s.png" % id
+		_faces[id] = load(file) as Texture2D if ResourceLoader.exists(file) else null
+	return _faces[id] as Texture2D
 
 
 # ===================================================================== widgets internos
 
+## Setinha ao lado da posição: verde para cima, vermelha para baixo; some sozinha.
+class PlaceArrow extends Control:
+	var _up: bool = true
+	var _tw: Tween
+
+	func _ready() -> void:
+		modulate.a = 0.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func show_move(up: bool) -> void:
+		_up = up
+		queue_redraw()
+		if _tw != null:
+			_tw.kill()
+		modulate.a = 1.0
+		_tw = create_tween()
+		_tw.tween_interval(0.9)
+		_tw.tween_property(self, "modulate:a", 0.0, 0.25)
+
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y * 0.55)
+		var d: float = -1.0 if _up else 1.0
+		for grow: float in [1.35, 1.0]:
+			var r: float = 14.0 * grow
+			var tone: Color = Color(0.12, 0.06, 0.0) if grow > 1.0 else (Color(0.35, 1.0, 0.4) if _up else Color(1.0, 0.35, 0.25))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, d * r), c + Vector2(-r, -d * r * 0.7), c + Vector2(r, -d * r * 0.7)]), tone)
+
+
 ## Ícone do item: moldura arredondada + fundo na cor do item + desenho (assets/itens).
 class ItemIcon extends Control:
 	var item: int = 0
+	var beat: float = 0.0 # 0 a 1: brilho que respira quando há item
 
 	func _draw() -> void:
-		var c: Vector2 = size * 0.5
+		if item != 0: # aura na cor do item
+			var aura := StyleBoxFlat.new()
+			var light: Color = (ItemDefs.COLORS.get(item, Color.WHITE) as Color).lightened(0.35)
+			aura.bg_color = Color(light, 0.28 + 0.22 * beat)
+			aura.set_corner_radius_all(26)
+			draw_style_box(aura, Rect2(Vector2(-9, -9), size + Vector2(18, 18)))
 		var sb := StyleBoxFlat.new()
 		var tone: Color = ItemDefs.COLORS.get(item, Color(0.08, 0.05, 0.02)) as Color
 		sb.bg_color = Color(tone.darkened(0.45), 0.85) if item != 0 else Color(0.08, 0.05, 0.02, 0.5)
@@ -543,8 +697,8 @@ class MiniMap extends Control:
 		_path = path
 
 	func _to_map(p: Vector3) -> Vector2:
-		var sc: float = (minf(size.x, size.y) - 24.0) / _extent
-		return (Vector2(p.x, p.z) - _min) * sc + Vector2(12, 12)
+		var sc: float = (minf(size.x, size.y) - 36.0) / _extent
+		return (Vector2(p.x, p.z) - _min) * sc + Vector2(18, 18)
 
 	func _process(_delta: float) -> void:
 		queue_redraw()
@@ -564,13 +718,25 @@ class MiniMap extends Control:
 		draw_polyline(pts, Color(0.95, 0.85, 0.5), 6.0, true)
 		if _game == null:
 			return
+		var order: Array[KartController] = []
 		for k in _game.karts:
 			if k.is_player or k.eliminated:
 				continue
-			var pos: Vector2 = _to_map(k.global_position)
-			draw_circle(pos, 6.0, Color(0.1, 0.1, 0.1))
-			draw_circle(pos, 4.5, k.stats.body_color.lightened(0.2))
+			order.append(k)
+		order.sort_custom(func(a: KartController, b: KartController) -> bool: return a.place > b.place)
+		for k in order: # quem está na frente fica por cima
+			_face(k, 11.0, Color.WHITE)
 		if _game.player != null:
-			var pp: Vector2 = _to_map(_game.player.global_position)
-			draw_circle(pp, 9.0, Color.WHITE)
-			draw_circle(pp, 6.5, UIStyle.YELLOW)
+			_face(_game.player, 17.0, UIStyle.YELLOW)
+
+	## Rostinho do piloto em um círculo com borda.
+	func _face(k: KartController, r: float, ring: Color) -> void:
+		var pos: Vector2 = _to_map(k.global_position)
+		draw_circle(pos, r + 1.5, Color(0.08, 0.05, 0.02))
+		draw_circle(pos, r, ring)
+		var pic: Texture2D = HUDController.face(k.stats.id)
+		if pic == null:
+			draw_circle(pos, r - 2.5, k.stats.body_color.lightened(0.2))
+			return
+		var side: float = (r - 2.0) * 2.0
+		draw_texture_rect(pic, Rect2(pos - Vector2(side, side) * 0.5, Vector2(side, side)), false)

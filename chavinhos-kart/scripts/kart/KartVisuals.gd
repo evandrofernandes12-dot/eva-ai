@@ -654,3 +654,10 @@ func _paint_kit(node: Node, color: Color) -> void:
 			mi.set_surface_override_material(i, ProcMesh.mat(color, 0.3, 0.2))
 		elif tag == "kit_luz":
 			mi.set_surface_override_material(i, SecretLib.neon(color.lerp(Color(0.4, 0.95, 1.0), 0.6), 2.0))
+
+
+## Centro da cabeça do piloto (para a foto do rosto).
+func head_position() -> Vector3:
+	if _head == null:
+		return Vector3(0, 1.6, 0)
+	return _head.global_transform * Vector3(0, 0.25, 0)

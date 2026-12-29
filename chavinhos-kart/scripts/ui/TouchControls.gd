@@ -17,6 +17,7 @@ var selected: TouchButton
 var _buttons: Array[TouchButton] = []
 var _steer_buttons: Array[TouchButton] = []
 var _joystick: Joystick
+var _item_button: TouchButton
 
 
 func _ready() -> void:
@@ -38,7 +39,8 @@ func _ready() -> void:
 	_add("ACEL", "accelerate", 20, 20, 150, true, 24).display_name = "Acelerador"
 	_add("FREIO", "brake", 184, 20, 112, true, 20).display_name = "Freio"
 	_add("DRIFT", "drift", 20, 186, 112, true, 20).display_name = "Drift"
-	_add("ITEM", "use_item", 148, 182, 98, true, 19).display_name = "Item"
+	_item_button = _add("ITEM", "use_item", 148, 182, 98, true, 19)
+	_item_button.display_name = "Item"
 	var pause: TouchButton = _add("II", "", 0, 0, 62, false, 24)
 	pause.display_name = "Pausa"
 	pause.from_top = 20.0
@@ -64,6 +66,13 @@ func refresh() -> void:
 	if not joystick_mode:
 		_joystick.release()
 	_layout()
+
+
+## Mostra no botão ITEM o que está guardado (0 = nada).
+func show_item(type: int) -> void:
+	if _item_button.item != type:
+		_item_button.item = type
+		_item_button.queue_redraw()
 
 
 func _scale() -> float:
@@ -210,6 +219,7 @@ class TouchButton extends Control:
 	var right_side: bool = true
 	var from_top: float = -1.0
 	var center_x: bool = false
+	var item: int = 0 # item guardado (botão ITEM)
 	var arrow: int = 0 # -1 seta para a esquerda, 1 para a direita (desenhada, sem fonte)
 	var edit_mode: bool = false
 	var highlight: bool = false
@@ -303,6 +313,13 @@ class TouchButton extends Control:
 			var back_x: float = c.x - r * 0.8 * float(arrow)
 			var col_a: Color = Color.WHITE if not lit else Color(0.2, 0.1, 0.0)
 			draw_colored_polygon(PackedVector2Array([tip, Vector2(back_x, c.y - r), Vector2(back_x, c.y + r)]), col_a)
+			return
+		if item != 0 and not edit_mode: # tem item: o botão acende e mostra qual é
+			var full: float = minf(size.x, size.y) * 0.5
+			draw_circle(c, full - 4.0, (ItemDefs.COLORS.get(item, Color.WHITE) as Color).darkened(0.25))
+			draw_arc(c, full - 3.0, 0.0, TAU, 48, Color(1.0, 0.85, 0.25), 7.0, true)
+			var pic: float = full * 1.35
+			draw_texture_rect(ItemDefs.icon(item), Rect2(c - Vector2(pic, pic) * 0.5, Vector2(pic, pic)), false)
 			return
 		var font: Font = ThemeDB.fallback_font
 		var fs: int = int(float(font_size) * clampf(size.x / maxf(size_px, 1.0), 0.7, 1.8))

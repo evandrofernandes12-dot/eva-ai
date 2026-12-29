@@ -279,6 +279,7 @@ func finish_secret(order: Array[Dictionary]) -> void:
 
 ## Ensaio (só por argumento, --ensaio=castelo[:plateia|:podio|:trofeus|:portal|:torcida]): vai direto para a corrida secreta.
 ## --ensaio=largada:3 vai direto para a pista 3 (8 = batalha).
+## --ensaio=rostos mostra o rosto dos pilotos (fotos do mapa).
 ## --ensaio=itens:1,2,g usa esses itens sozinho (número do tipo; g/r/s/t = congelar, ficar lento, grudar, manobra).
 var rehearsal: String = ""
 var rehearsal_items: PackedStringArray = []
@@ -288,6 +289,9 @@ func rehearse(what: String) -> void:
 	var p: PackedStringArray = what.split(":")
 	rehearsal = p[1] if p.size() > 1 else "corrida"
 	selected_racer = racers[0]
+	if p[0] == "rostos":
+		get_tree().current_scene.add_child(FaceBooth.new())
+		return
 	if p[0] == "itens":
 		rehearsal = "itens"
 		rehearsal_items = p[1].split(",")

@@ -1,6 +1,6 @@
 class_name MenuController
 extends Control
-## Menu principal: modos de jogo (Corrida, Copa, Batalha, Desafios, Online), opções e controles.
+## Menu principal (com o cenário vivo do MenuWorld atrás): modos de jogo (Corrida, Copa, Batalha, Desafios, Online), opções e controles.
 
 var _controls_panel: Control
 
@@ -10,15 +10,16 @@ func _ready() -> void:
 		return # servidor: não monta o menu
 	AudioManager.play_music("menu")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(UIStyle.gradient_bg(Color(0.98, 0.72, 0.35), Color(0.5, 0.25, 0.14)))
-
-	var preview := KartPreview.new()
-	preview.set_anchors_preset(Control.PRESET_FULL_RECT)
-	preview.offset_left = 620.0
-	preview.offset_top = 350.0
-	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(preview)
-	preview.set_racer(Global.selected_racer if Global.selected_racer != null else Global.racers[0])
+	var world := MenuWorld.new()
+	add_child(world)
+	var cover: TextureRect = UIStyle.gradient_bg(Color(0.98, 0.72, 0.35), Color(0.5, 0.25, 0.14))
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cover)
+	world.ready_to_show.connect(func() -> void: # o cenário monta por trás e aparece pronto
+		var tw: Tween = cover.create_tween()
+		tw.tween_property(cover, "modulate:a", 0.0, 0.6)
+		tw.tween_callback(cover.queue_free))
+	add_child(UIStyle.side_shade())
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -89,8 +90,11 @@ func _ready() -> void:
 	add_child(ver)
 	_build_controls_panel()
 	first.grab_focus()
+	for i in box.get_child_count(): # entram em sequência
+		UIStyle.enter(box.get_child(i) as Control, 0.04 * float(i))
 	await get_tree().process_frame
-	UIStyle.pulse(title, 0.025, 2.2)
+	if not UIStyle.calm():
+		UIStyle.pulse(title, 0.025, 2.2)
 
 
 func _mode_button(parent: Control, text: String, action: Callable) -> Button:
@@ -152,6 +156,9 @@ func _build_controls_panel() -> void:
 	_controls_panel.add_child(cc)
 	var panel: PanelContainer = UIStyle.card(Color(0.12, 0.07, 0.03, 0.97))
 	cc.add_child(panel)
+	_controls_panel.visibility_changed.connect(func() -> void:
+		if _controls_panel.visible:
+			UIStyle.enter(panel))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	panel.add_child(col)

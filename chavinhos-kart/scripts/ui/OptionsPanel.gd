@@ -19,6 +19,7 @@ func _ready() -> void:
 	add_child(cc)
 	var card: PanelContainer = UIStyle.card(Color(0.12, 0.07, 0.03, 0.97))
 	cc.add_child(card)
+	UIStyle.enter(card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	card.add_child(col)

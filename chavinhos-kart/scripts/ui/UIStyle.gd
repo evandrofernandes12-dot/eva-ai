@@ -41,6 +41,11 @@ static func button(text: String, size: int = 28, min_size: Vector2 = Vector2(300
 	b.add_theme_stylebox_override("pressed", _box(Color(0.65, 0.38, 0.08), BROWN))
 	b.add_theme_stylebox_override("focus", _box(Color(0.95, 0.65, 0.2), Color.WHITE))
 	b.pressed.connect(func() -> void: AudioManager.play_sfx("click"))
+	b.button_down.connect(_press.bind(b, 0.95))
+	b.button_up.connect(_press.bind(b, 1.0))
+	if not DisplayServer.is_touchscreen_available(): # no toque o botão ficaria aceso depois de soltar
+		b.mouse_entered.connect(_press.bind(b, 1.025))
+		b.mouse_exited.connect(_press.bind(b, 1.0))
 	return b
 
 
@@ -97,3 +102,47 @@ static func pulse(node: Control, amount: float = 0.04, period: float = 1.6) -> v
 	var tw: Tween = node.create_tween().set_loops()
 	tw.tween_property(node, "scale", Vector2.ONE * (1.0 + amount), period * 0.5).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(node, "scale", Vector2.ONE, period * 0.5).set_trans(Tween.TRANS_SINE)
+
+
+## Resposta ao toque: o botão afunda e volta.
+static func _press(b: Button, to: float) -> void:
+	if b.disabled or not b.is_inside_tree():
+		return
+	b.pivot_offset = b.size * 0.5
+	var tw: Tween = b.create_tween()
+	tw.tween_property(b, "scale", Vector2.ONE * to, 0.12).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+
+
+static var _calm: int = -1
+
+## O aparelho pede menos movimento? Então as entradas só esmaecem.
+static func calm() -> bool:
+	if _calm < 0:
+		_calm = 0
+		if OS.has_feature("web") and JavaScriptBridge.eval("matchMedia('(prefers-reduced-motion: reduce)').matches") == true:
+			_calm = 1
+	return _calm == 1
+
+
+## Entrada de um painel, botão ou aviso: aparece crescendo um pouquinho (from acima de 1 = chega encolhendo).
+static func enter(node: Control, delay: float = 0.0, from: float = 0.95, time: float = 0.26) -> Tween:
+	node.modulate.a = 0.0
+	var tw: Tween = node.create_tween().set_parallel().set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "modulate:a", 1.0, time).set_delay(delay)
+	if not calm():
+		node.scale = Vector2.ONE * from
+		tw.tween_callback(func() -> void: node.pivot_offset = node.size * 0.5).set_delay(delay)
+		tw.tween_property(node, "scale", Vector2.ONE, time).set_delay(delay).from(Vector2.ONE * from)
+	return tw
+
+
+## Fundo escuro na esquerda, para ler os botões por cima do cenário.
+static func side_shade() -> TextureRect:
+	var rect: TextureRect = gradient_bg(Color(0.1, 0.04, 0.02, 0.82), Color(0.1, 0.04, 0.02, 0.0))
+	var tex: GradientTexture2D = rect.texture as GradientTexture2D
+	tex.fill_to = Vector2(1, 0)
+	tex.width = 256
+	tex.height = 8
+	rect.anchor_right = 0.62
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
