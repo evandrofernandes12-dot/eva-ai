@@ -278,6 +278,7 @@ func finish_secret(order: Array[Dictionary]) -> void:
 
 
 ## Ensaio (só por argumento, --ensaio=castelo[:plateia|:podio|:trofeus|:portal|:torcida]): vai direto para a corrida secreta.
+## --ensaio=largada:3 vai direto para a pista 3 (8 = batalha).
 ## --ensaio=itens:1,2,g usa esses itens sozinho (número do tipo; g/r/s/t = congelar, ficar lento, grudar, manobra).
 var rehearsal: String = ""
 var rehearsal_items: PackedStringArray = []
@@ -291,6 +292,13 @@ func rehearse(what: String) -> void:
 		rehearsal = "itens"
 		rehearsal_items = p[1].split(",")
 		start_quick(0, 3)
+		return
+	if p[0] == "largada": # --ensaio=largada:3 (número da pista; 8 = batalha)
+		rehearsal = "largada"
+		if int(p[1]) >= TrackCatalog.count():
+			start_battle()
+		else:
+			start_quick(int(p[1]), 3)
 		return
 	if rehearsal == "trofeus":
 		for id in ["naves", "castelo", "dinos", "doces"]:
@@ -328,6 +336,10 @@ func goto_secret_race() -> void:
 
 func _go(path: String) -> void:
 	get_tree().paused = false
+	if path == SCENE_RACE:
+		AudioManager.stop_music() # a da pista entra quando ela aparece
+	else:
+		AudioManager.play_music("podio" if path == SCENE_PODIUM else "menu")
 	Transition.go(path)
 
 

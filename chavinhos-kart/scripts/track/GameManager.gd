@@ -22,6 +22,7 @@ var online: bool = false
 var is_host: bool = true
 var total_laps: int = 3
 var _band_timer: float = 0.0
+var _intro: RaceIntro
 var _ready_peers: Dictionary = {}
 var _started: bool = false
 var _concluded: bool = false
@@ -279,7 +280,7 @@ func _setup_mode() -> void:
 func _start_sequence() -> void:
 	await _wait_smooth()
 	Transition.hold = false
-	await get_tree().create_timer(0.8).timeout
+	await _present()
 	if not online:
 		_begin()
 		return
@@ -303,6 +304,49 @@ func _start_sequence() -> void:
 		_begin() # garantia caso o sinal do anfitrião se perca
 
 
+## Música da pista e apresentação (pista, nome e pilotos). Quem está pronto entra na contagem.
+func _present() -> void:
+	AudioManager.play_music(_song())
+	if player == null or NetworkManager.is_headless() or Global.rehearsal == "itens":
+		await get_tree().create_timer(0.8).timeout
+		return
+	if _started:
+		return # online: a largada já foi dada
+	hud.visible = false
+	_intro = RaceIntro.new()
+	add_child(_intro)
+	var lines: PackedStringArray = []
+	var title: String = "Batalha de Balões"
+	if secret_id != "":
+		title = str((SecretTracks.DATA[secret_id] as Dictionary)["nome"])
+		lines.append("Corrida secreta - 1 volta")
+	elif is_battle:
+		lines.append("O último com balões vence!")
+	else:
+		var index: int = int(NetworkManager.config.get("track", 0)) if online else Global.track_index
+		title = TrackCatalog.track_name(index)
+		var what: String = "%d voltas" % total_laps
+		if Global.mode == Global.Mode.CUP and not online:
+			what = "Copa - corrida %d de %d - %s" % [Global.cup_stage + 1, Global.cup_tracks.size(), what]
+		lines.append(what)
+		var best: float = Save.best_time(TrackCatalog.track_id(index))
+		if best > 0.0:
+			lines.append("Seu recorde: %s" % Global.format_time(best))
+	_intro.play(track, karts, is_battle, online or secret_id != "", title, lines)
+	await _intro.finished
+	_intro = null
+	if hud != null:
+		hud.visible = true
+
+
+func _song() -> String:
+	if is_battle:
+		return "batalha"
+	if secret_id != "":
+		return TrackCatalog.music(secret_id)
+	return TrackCatalog.music(TrackCatalog.track_id(int(NetworkManager.config.get("track", 0)) if online else Global.track_index))
+
+
 func _all_ready() -> bool:
 	for id in NetworkManager.participants:
 		if id != 1 and not _ready_peers.has(id):
@@ -318,6 +362,8 @@ func _begin() -> void:
 	if _started or not loaded:
 		return
 	_started = true
+	if _intro != null:
+		_intro.finish() # online: todo mundo larga junto
 	if battle != null:
 		battle.start_countdown()
 	else:
@@ -423,6 +469,7 @@ func _give_points(slot: int, amount: int) -> void:
 ## Fim da corrida normal: o portal se abre, os três entram e os outros escolhem para quem torcer.
 func _open_portal(results: Array[Dictionary]) -> void:
 	Global.set_secret(next_secret, results)
+	AudioManager.stop_music(1.5)
 	var my_slot: int = player.net_slot if player != null else -1
 	var began: int = Time.get_ticks_msec()
 	if not NetworkManager.is_headless():
@@ -438,6 +485,7 @@ func _open_portal(results: Array[Dictionary]) -> void:
 		add_child(show)
 		show.play(track.path, Global.secret["finalists"])
 		await show.finished
+		AudioManager.play_music(TrackCatalog.music(next_secret))
 		var cheer := CheerScreen.new()
 		cheer.setup(next_secret, Global.secret["finalists"], my_slot, CHEER_WAIT if online else 0.0)
 		cheer.chosen.connect(_on_cheer)

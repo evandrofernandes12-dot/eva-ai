@@ -413,6 +413,7 @@ func _on_lap_completed(kart: KartController, lap: int, lap_time: float) -> void:
 
 func _on_final_lap(kart: KartController) -> void:
 	if kart.is_player:
+		AudioManager.rush_music()
 		_flash("ÚLTIMA VOLTA!", Color(1.0, 0.5, 0.2))
 
 

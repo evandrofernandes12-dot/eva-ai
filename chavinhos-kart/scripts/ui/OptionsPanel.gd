@@ -33,6 +33,7 @@ func _ready() -> void:
 	level.item_selected.connect(func(i: int) -> void: Save.set_setting("ai_level", i))
 	col.add_child(_row("Dificuldade dos bots", level))
 	col.add_child(_row("Volume geral", _make_slider("vol_master", 0.9, 0.0, 1.0)))
+	col.add_child(_row("Volume da música", _make_slider("vol_music", 0.7, 0.0, 1.0)))
 	col.add_child(_row("Volume efeitos", _make_slider("vol_sfx", 1.0, 0.0, 1.0)))
 	col.add_child(_row("Som do motor", _make_slider("vol_engine", 1.0, 0.0, 1.0)))
 

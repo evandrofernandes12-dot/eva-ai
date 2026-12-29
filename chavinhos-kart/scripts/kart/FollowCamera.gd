@@ -47,7 +47,8 @@ func _physics_process(delta: float) -> void:
 		_shake = maxf(_shake - delta, 0.0)
 		look_at_pos += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * _shake
 	look_at(look_at_pos, Vector3.UP)
-	_hide_blockers()
+	if current: # na apresentação a câmera é outra
+		_hide_blockers()
 	var ratio: float = clampf(absf(target.speed) / maxf(target.stats.max_speed, 1.0), 0.0, 1.3)
 	var fov_target: float = 68.0 + ratio * 8.0 + (10.0 if target.boost_timer > 0.0 else 0.0)
 	fov = lerpf(fov, fov_target, clampf(delta * 4.0, 0.0, 1.0))

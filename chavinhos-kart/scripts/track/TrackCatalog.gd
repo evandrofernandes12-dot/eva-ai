@@ -48,6 +48,17 @@ const TRACKS: Array[Dictionary] = [
 ]
 
 
+## Música de cada pista, das secretas também (arquivos de assets/musica).
+const MUSIC: Dictionary = {
+	"vila": "sol", "acapulco": "sol", "bruxa": "runa", "ferro": "cosmo", "fiorde": "tribo", "tiranos": "tribo", "saturno": "cosmo", "templo": "cosmo",
+	"naves": "cosmo", "castelo": "runa", "dinos": "tribo", "submersa": "cosmo", "doces": "sol", "brinquedos": "sol", "vulcao": "tribo", "videogame": "cosmo",
+}
+
+
+static func music(id: String) -> String:
+	return str(MUSIC.get(id, "sol"))
+
+
 static func count() -> int:
 	return TRACKS.size()
 

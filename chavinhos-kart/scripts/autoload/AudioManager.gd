@@ -1,5 +1,5 @@
 extends Node
-## Áudio 100% procedural (sem arquivos .wav):
+## Efeitos procedurais (sem arquivos .wav) e músicas de assets/musica (compostas por tools/musica/compoe.py):
 ##  - Motor: um ciclo de onda gerado uma vez e tocado em loop; o tom (pitch_scale) segue a velocidade.
 ##    (Gerar o som amostra por amostra a cada quadro falhava no navegador e ficava "quebrado".)
 ##  - SFX: AudioStreamWAV sintetizado uma vez no início (beeps, itens, batidas...).
@@ -23,12 +23,23 @@ var _target_vol: float = 0.0
 var sfx_volume: float = 1.0
 var engine_volume: float = 1.0
 
+## Música: toca em loop, uma de cada vez.
+const MUSIC_DB: float = -7.0
+var music_volume: float = 0.7
+var _music: AudioStreamPlayer
+var _music_name: String = ""
+var _music_fade: float = 0.0     # 0 = mudo, 1 = normal
+var _music_goal: float = 0.0
+var _music_rate: float = 1.0     # segundos para subir ou sumir
+var _page_cb: JavaScriptObject   # navegador: a página foi escondida ou voltou
+
 
 ## Lê o volume salvo (Opções) e aplica no barramento principal.
 func apply_settings() -> void:
 	var master: float = float(Save.get_setting("vol_master", 0.9))
 	sfx_volume = float(Save.get_setting("vol_sfx", 1.0))
 	engine_volume = float(Save.get_setting("vol_engine", 1.0))
+	music_volume = float(Save.get_setting("vol_music", 0.7))
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master, 0.0001)))
 
 
@@ -43,7 +54,73 @@ func _ready() -> void:
 		_voices.append(p)
 	_build_sfx()
 	_setup_engine()
+	_setup_music()
 	apply_settings()
+
+
+# ---------------------------------------------------------------- música
+
+func _setup_music() -> void:
+	_music = AudioStreamPlayer.new()
+	add_child(_music)
+	if OS.has_feature("web"): # trocou de aba ou bloqueou o celular: silêncio até voltar
+		_page_cb = JavaScriptBridge.create_callback(_on_page_change)
+		JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _page_cb)
+
+
+func _on_page_change(_args: Array) -> void:
+	var gone: bool = bool(JavaScriptBridge.get_interface("document").hidden)
+	_music.stream_paused = gone
+	_engine_player.stream_paused = gone
+
+
+## Toca a música `track_name` (arquivo de assets/musica). Se já for a atual, só continua.
+func play_music(track_name: String) -> void:
+	if _music == null:
+		return
+	_music_goal = 1.0
+	_music_rate = 0.5
+	if _music_name == track_name and _music.playing:
+		_music.pitch_scale = 1.0
+		return
+	var file: String = "res://assets/musica/%s.ogg" % track_name
+	if not ResourceLoader.exists(file):
+		return
+	_music_name = track_name
+	var song: AudioStreamOggVorbis = load(file) as AudioStreamOggVorbis
+	song.loop = true
+	_music.stream = song
+	_music.pitch_scale = 1.0
+	_music_fade = 1.0
+	_apply_music_volume()
+	_music.play()
+
+
+## Some aos poucos.
+func stop_music(seconds: float = 0.6) -> void:
+	_music_goal = 0.0
+	_music_rate = maxf(seconds, 0.05)
+
+
+## Última volta: a mesma música, mais rápida.
+func rush_music() -> void:
+	if _music != null:
+		_music.pitch_scale = 1.09
+
+
+func _apply_music_volume() -> void:
+	var quiet: float = 0.35 if get_tree().paused else 1.0 # menu de pausa: música baixinha
+	_music.volume_db = MUSIC_DB + linear_to_db(maxf(_music_fade * music_volume * quiet, 0.0001))
+
+
+func _update_music(delta: float) -> void:
+	if not _music.playing:
+		return
+	_music_fade = move_toward(_music_fade, _music_goal, delta / _music_rate)
+	_apply_music_volume()
+	if _music_fade <= 0.0 and _music_goal <= 0.0:
+		_music.stop()
+		_music_name = ""
 
 
 # ---------------------------------------------------------------- SFX
@@ -201,6 +278,7 @@ func set_engine(ratio: float, active: bool) -> void:
 func _process(delta: float) -> void:
 	if _engine_player == null:
 		return
+	_update_music(delta)
 	var target: float = 0.0 if get_tree().paused else _target_vol
 	_engine_freq = lerpf(_engine_freq, _target_freq, clampf(delta * 8.0, 0.0, 1.0))
 	_engine_vol = lerpf(_engine_vol, target, clampf(delta * 6.0, 0.0, 1.0))
