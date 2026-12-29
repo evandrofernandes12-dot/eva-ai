@@ -1,6 +1,6 @@
 # Fenda Kart (Godot 4.3+ / GDScript)
 
-Versão atual, publicada: 4.2 (músicas, apresentação antes da largada, painel novo e menu com cenário vivo).
+Versão atual, publicada: 4.3 (poder especial de cada piloto, medidor e botão PODER).
 
 Mapa da corrida: os rostos em `assets/pilotos/` saem do ensaio `--ensaio=rostos` (`scripts/ui/FaceBooth.gd`). Cenário do menu: `scripts/ui/MenuWorld.gd`.
 
