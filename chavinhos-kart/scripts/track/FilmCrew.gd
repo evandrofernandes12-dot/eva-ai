@@ -3,7 +3,7 @@ extends Node3D
 ## Equipe de filmagem dos vídeos de divulgação (só pelo argumento --ensaio=filme:pista=0;poder=zuzu;...).
 ## Sem painel nem contagem: arruma os karts, solta o poder na hora marcada e filma com a câmera pedida.
 ## Opções: pista=N ou secreta=id · piloto=id · poder=id · quando=1.0 (segundos) · em=metros · lat=metros · vel=m/s
-##   rivais=14/0,-9/2 (metros à frente / de lado) · foco=0 (0 = jogador, 1 = primeiro rival...) · limpa=1 (sem obstáculos)
+##   rivais=14/0,-9/2 (metros à frente / de lado) · foco=0 (0 = jogador, 1 = primeiro rival...) · limpa=1 (sem obstáculos) · caixas=1 (deixa as caixas de item)
 ##   cam=t/x/y/z,... e olha=t/x/y/z,... (em relação ao kart: direita, cima, frente) · fov=60 · parada=1 (câmera fixa)
 ##   antes=1.0 (segundos rodando antes de filmar) · portal=1 (abre a fenda) · chama=0/1/... (rivais que usam o poder)
 
@@ -72,6 +72,11 @@ func roll(p_game: GameManager) -> void:
 	if orders.has("limpa"):
 		for i in 40:
 			game.track.break_obstacle(i)
+	if not orders.has("caixas"):
+		for box in game.track.find_children("*", "Area3D", true, false):
+			if box is ItemBox:
+				(box as ItemBox).visible = false
+				(box as ItemBox).process_mode = Node.PROCESS_MODE_DISABLED
 	for i in _cast.size():
 		var k: KartController = _cast[i]
 		var d: float = start

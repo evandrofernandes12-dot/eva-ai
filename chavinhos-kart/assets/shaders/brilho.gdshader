@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, shadows_disabled, blend_add, depth_draw_never, fog_disabled;
 // Halo redondo e macio, somado à imagem.
 uniform vec4 cor : source_color = vec4(0.27, 0.9, 1.0, 1.0);
 uniform float forca = 1.0;

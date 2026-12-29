@@ -397,7 +397,7 @@ func _build() -> void:
 			stone.roughness = 0.95
 			stone.normal_enabled = true
 			stone.normal_texture = ProcMesh.texture("n_pedra.jpg")
-			stone.normal_scale = 1.6
+			stone.normal_scale = 0.5
 			stone.uv1_scale = Vector3(4, 2, 1)
 			var ball := SphereMesh.new()
 			ball.radius = 1.0
