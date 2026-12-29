@@ -393,17 +393,15 @@ func _build() -> void:
 			user.power_hide = true
 			var rock := Node3D.new()
 			var stone := StandardMaterial3D.new()
-			stone.albedo_color = Color(0.66, 0.56, 0.45)
+			stone.albedo_color = Color(1.0, 0.88, 0.74)
 			stone.roughness = 0.95
-			stone.normal_enabled = true
-			stone.normal_texture = ProcMesh.texture("n_pedra.jpg")
-			stone.normal_scale = 0.5
-			stone.uv1_scale = Vector3(4, 2, 1)
+			stone.albedo_texture = ProcMesh.texture("pedra.jpg")
+			stone.uv1_scale = Vector3(3, 1.5, 1)
 			var ball := SphereMesh.new()
 			ball.radius = 1.0
 			ball.height = 2.0
-			ball.radial_segments = 14
-			ball.rings = 8
+			ball.radial_segments = 20
+			ball.rings = 12
 			_mesh(rock, ball, stone).scale = Vector3.ONE * 1.42
 			for i in 11: # calombos em volta, para a rolagem aparecer
 				var y: float = 1.0 - 2.0 * (float(i) + 0.5) / 11.0

@@ -574,8 +574,8 @@ func _make_particles(color: Color, amount: int, lifetime: float, size: float) ->
 	var m := SphereMesh.new()
 	m.radius = size
 	m.height = size * 2.0
-	m.radial_segments = 6
-	m.rings = 3
+	m.radial_segments = 16 if Global.rehearsal == "filme" else 6
+	m.rings = 8 if Global.rehearsal == "filme" else 3
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.vertex_color_use_as_albedo = true
