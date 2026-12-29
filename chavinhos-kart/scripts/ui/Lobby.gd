@@ -65,7 +65,7 @@ func _ready() -> void:
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(mid)
 	_preview = KartPreview.new()
-	_preview.custom_minimum_size = Vector2(380, 240)
+	_preview.custom_minimum_size = Vector2(380, 190)
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid.add_child(_preview)
 	_racer_opt = OptionButton.new()

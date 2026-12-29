@@ -392,10 +392,25 @@ func _build() -> void:
 		"ugo":
 			user.power_hide = true
 			var rock := Node3D.new()
-			for turn: float in [0.0, PI]: # duas metades formam a bola
-				var half: MeshInstance3D = _mesh(rock, Nature.rock_mesh(1), ProcMesh.tex_mat("pedra.jpg", Color(0.78, 0.7, 0.62), 1.6, 0.95))
-				half.rotation.x = turn
-			rock.scale = Vector3.ONE * 1.5
+			var stone := StandardMaterial3D.new()
+			stone.albedo_color = Color(0.66, 0.56, 0.45)
+			stone.roughness = 0.95
+			stone.normal_enabled = true
+			stone.normal_texture = ProcMesh.texture("n_pedra.jpg")
+			stone.normal_scale = 1.6
+			stone.uv1_scale = Vector3(4, 2, 1)
+			var ball := SphereMesh.new()
+			ball.radius = 1.0
+			ball.height = 2.0
+			ball.radial_segments = 14
+			ball.rings = 8
+			_mesh(rock, ball, stone).scale = Vector3.ONE * 1.42
+			for i in 11: # calombos em volta, para a rolagem aparecer
+				var y: float = 1.0 - 2.0 * (float(i) + 0.5) / 11.0
+				var turn: float = float(i) * 2.4
+				var bump: MeshInstance3D = _mesh(rock, ball, stone)
+				bump.position = Vector3(cos(turn) * sqrt(1.0 - y * y), y, sin(turn) * sqrt(1.0 - y * y)) * 0.92
+				bump.scale = Vector3.ONE * (0.58 + 0.1 * float(i % 3))
 			_look.position.y = 1.5
 			_look.add_child(rock)
 			_bits.append(rock)

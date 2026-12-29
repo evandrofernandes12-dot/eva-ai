@@ -36,7 +36,10 @@ func _ready() -> void:
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	row.add_child(grid)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 6)
+	row.add_child(left)
+	left.add_child(grid)
 	for stats in Global.racers:
 		var b: Button = UIStyle.button(stats.display_name, 18, Vector2(162, 118))
 		b.focus_entered.connect(_select.bind(stats))
@@ -44,6 +47,14 @@ func _ready() -> void:
 		b.pressed.connect(_start.bind(stats))
 		grid.add_child(b)
 		_buttons[stats.id] = b
+
+	# ---- poder do piloto, embaixo da grade
+	_power_label = UIStyle.label("", 30, Color.WHITE, 8)
+	left.add_child(_power_label)
+	_power_about = UIStyle.label("", 22, Color.WHITE, 5)
+	_power_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_power_about.custom_minimum_size = Vector2(660, 60)
+	left.add_child(_power_about)
 
 	# ---- painel direito: prévia + atributos
 	var right := VBoxContainer.new()
@@ -60,12 +71,6 @@ func _ready() -> void:
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc_label.custom_minimum_size = Vector2(460, 60)
 	right.add_child(_desc_label)
-	_power_label = UIStyle.label("", 26, Color.WHITE, 6)
-	right.add_child(_power_label)
-	_power_about = UIStyle.label("", 20, Color.WHITE, 5)
-	_power_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_power_about.custom_minimum_size = Vector2(460, 52)
-	right.add_child(_power_about)
 	for key in ["Velocidade", "Aceleração", "Manobra", "Peso"]:
 		var line := HBoxContainer.new()
 		var key_label: Label = UIStyle.label(key, 22, Color.WHITE, 5)
@@ -97,7 +102,7 @@ func _select(stats: RacerStats) -> void:
 	_name_label.text = stats.display_name
 	_desc_label.text = stats.description
 	_power_label.text = "PODER: %s" % PowerDefs.title(stats.id)
-	_power_label.add_theme_color_override("font_color", PowerDefs.color(stats.id).lightened(0.2))
+	_power_label.add_theme_color_override("font_color", PowerDefs.color(stats.id).lightened(0.35))
 	_power_about.text = PowerDefs.about(stats.id)
 	(_bars["Velocidade"] as ProgressBar).value = inverse_lerp(24.0, 32.0, stats.max_speed)
 	(_bars["Aceleração"] as ProgressBar).value = inverse_lerp(10.0, 20.0, stats.acceleration)

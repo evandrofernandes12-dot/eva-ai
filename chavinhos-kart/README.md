@@ -20,10 +20,11 @@ corrida de 3 voltas contra 7 pilotos de IA → pódio.
 | Virar | A D ou ← → |
 | Drift (segure em curva, solte p/ mini-turbo azul → laranja → roxo) | Espaço / Shift |
 | Usar item | E / Enter |
+| Poder do piloto | Q |
 | Voltar à pista | R |
 | Pausa | Esc |
 
-**Tablet/celular:** os controles de toque aparecem sozinhos (◀ ▶ à esquerda; ACEL, FREIO, DRIFT, ITEM à direita; VOLTAR e pausa). Multitoque suportado.
+**Tablet/celular:** os controles de toque aparecem sozinhos (◀ ▶ à esquerda; ACEL, FREIO, DRIFT, ITEM, PODER à direita; VOLTAR e pausa). Multitoque suportado.
 
 ## Modos de jogo
 - **Corrida Rápida**: escolha piloto, pista (8) e nº de voltas. Salva a melhor volta de cada pista.
@@ -65,11 +66,12 @@ scripts/track/     TrackBase/TrackVila (pista procedural), TrackPath (linha cent
                    LapManager (contagem, voltas, ranking), GameManager (orquestra a corrida)
 scripts/ui/        HUDController, MenuController, CharacterSelect, Podium, KartPreview, UIStyle
 ```
-Camadas de física: 1 mundo · 2 paredes · 3 karts · 4 itens · 5 gatilhos (caixas de item).
+Camadas de física: 1 mundo · 2 paredes · 3 karts · 4 itens · 5 gatilhos (caixas de item) · 6 barreira invisível · 7 obstáculos quebráveis.
 
 ## Trocar por assets 3D reais
 - **Karts/pilotos**: em `KartVisuals.build()` instancie um `PackedScene` `.glb` em vez de chamar `_build_kart/_build_driver`
   (mantenha os nós de roda se quiser a animação) — `KartController` não depende da malha.
+- **Poderes dos pilotos**: nomes e textos em `scripts/kart/PowerDefs.gd`; efeitos e visual em `scripts/items/PilotPower.gd`. Para ver um: `--ensaio=poderes:zuzu` (ou `poderes:zuzu:v`, um rival usa em você).
 - **Itens**: substitua o conteúdo de `_build_visual()` em cada item.
 - **Pista**: crie uma nova cena herdando `TrackBase` e implemente `_make_centerline()` / `_build_scenery()`.
 
