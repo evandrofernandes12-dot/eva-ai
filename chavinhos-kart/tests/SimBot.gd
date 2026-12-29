@@ -90,7 +90,7 @@ func _physics_process(delta: float) -> void:
 			s["fora"] += 1
 		if k.path != null and k.path.wall_limit > 0.0:
 			s["alem"] = maxf(s["alem"], snappedf(absf(k.lateral) - k.path.wall_limit, 0.01))
-		if k.global_position.y > s["alt"]:
+		if k.global_position.y > s["alt"] and (not g.is_battle or k.is_on_floor()): # na batalha o Ovo e a Abdução voam
 			s["alt"] = snappedf(k.global_position.y, 0.01)
 			s["onde"] = Vector3i(k.global_position)
 		if k.global_position.y < -1.0:
@@ -145,7 +145,7 @@ func _power_round(g: GameManager) -> void:
 
 ## Metros na frente da média dos outros.
 func _lead(g: GameManager, k: KartController) -> float:
-	if g.is_battle:
+	if g.is_battle or k.race_progress <= 0.0:
 		return 0.0
 	var sum: float = 0.0
 	for other in g.karts:
@@ -266,10 +266,8 @@ func _finish(problem: String) -> void:
 	print("SIM total pista=%d voltas=%d fora=%.1f%% %s" % [_index, laps, off, tot])
 	print("SIM   itens usados %s, acertos %d, manobras %d, vácuos %d" % [_used, _hits, _tricks, _drafts])
 	print("SIM   poderes %s, ataques que pegaram %d" % [_power_used, _hurt])
-	if _game != null and _game.lap_manager != null:
-		var order: Array[KartController] = _game.karts.duplicate()
-		order.sort_custom(func(a: KartController, b: KartController) -> bool: return a.place < b.place)
-		print("SIM chegada: ", " ".join(order.map(func(k: KartController) -> String: return k.stats.id)))
+	if not _crooked and not _powers and not _items:
+		print("SIM CHEGADA ", " ".join(PackedStringArray(Global.race_results.map(func(e: Dictionary) -> String: return (e["stats"] as RacerStats).id))))
 	for id in _gain:
 		var list: Array = _gain[id]
 		var sum: float = 0.0

@@ -109,9 +109,10 @@ func _ready() -> void:
 	match id:
 		"brunhild":
 			_sound("boost", 0.7)
-			_boost(11.0, 2.8)
+			_boost(9.0, 2.8)
 		"rexton":
 			_sound("rugido")
+			_boost(6.0, 1.2)
 		"runa":
 			_sound("portal_entra", 1.3)
 		"ugo":
@@ -130,6 +131,7 @@ func _ready() -> void:
 			_boost(6.0, 1.0)
 		"zuzu":
 			_sound("abduz")
+			_boost(6.0, 1.4)
 			if target != null and _local(target):
 				_held = target.lift(2.8)
 				if _held:
@@ -257,7 +259,7 @@ func _act(delta: float) -> void:
 				AudioManager.play_near("throw", user, 45.0, 1.3 + 0.2 * float(_step))
 				if _mine:
 					user.speed = minf(user.speed + 8.0, user.stats.max_speed + 18.0)
-					user.apply_boost(17.0, 0.42)
+					user.apply_boost(15.0, 0.42)
 				if _paint:
 					_slash(_step)
 		"mamu":
