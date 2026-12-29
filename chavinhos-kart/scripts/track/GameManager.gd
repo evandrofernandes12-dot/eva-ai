@@ -110,6 +110,21 @@ func _show_items() -> void:
 		rival.invuln_timer = 0.0
 		rival.refresh_path_position()
 		match what:
+			"p", "v": # poder do jogador / de um rival contra o jogador
+				var behind: bool = Global.rehearsal_power in ["farao", "olaf"]
+				if what == "v":
+					behind = not behind
+				var spot: float = player.path_dist + (-11.0 if behind else 15.0)
+				rival.global_position = track.path.point_at(spot) + track.path.right_at(spot) * player.lateral + Vector3.UP * 0.3
+				rival.velocity = player.velocity
+				rival.speed = player.speed
+				rival.refresh_path_position()
+				rival.held_item = ItemDefs.Type.OVO
+				player.held_item = ItemDefs.Type.DISCO if what == "v" else 0
+				var who: KartController = player if what == "p" else rival
+				who.power_id = Global.rehearsal_power
+				who.power_shots = 1
+				who.use_power()
 			"g":
 				player.spin_out(1.5, true)
 			"r":
@@ -596,10 +611,11 @@ func kart_by_slot(slot: int) -> KartController:
 
 # ---- clientes falam só com o servidor; o servidor repassa (ver NetworkManager, "mensagens da corrida").
 # Posições: cada jogador manda o próprio kart e o servidor junta todos em um pacote só, 15x/s.
-# Eventos: "item" (item lançado), "hit" (item acertou alguém), "takeover" (kart virou bot).
+# Eventos: "item" (item lançado), "power" (poder do piloto), "hit" (item acertou alguém), "takeover" (kart virou bot).
 
 var _fresh: Dictionary = {} # slot -> último estado recebido e ainda não repassado
 var _cast_t: float = 0.0
+var _power_at: Dictionary = {} # slot -> quando usou o poder (ninguém usa sem parar)
 
 
 func is_peer_ready(id: int) -> bool:
@@ -680,6 +696,17 @@ func on_event_up(sender: int, kind: String, slot: int, data: Array) -> void:
 		var k: KartController = kart_by_slot(slot)
 		if k == null or k.get_multiplayer_authority() != sender or data.size() != 2 or not (data[1] is int):
 			return
+	elif kind == "power":
+		var who: KartController = kart_by_slot(slot)
+		if who == null or who.get_multiplayer_authority() != sender or data.size() != 3 or not (data[1] is int) or not (data[2] is int):
+			return
+		if int(data[1]) == slot or int(data[2]) < 0 or int(data[2]) > ItemDefs.COUNT:
+			return
+		var wait: int = 250 if PowerDefs.shots(who.power_id) > 1 else 4000
+		var now: int = Time.get_ticks_msec()
+		if now - int(_power_at.get(slot, -99999)) < wait:
+			return
+		_power_at[slot] = now
 	elif kind == "cheer":
 		var fan: KartController = kart_by_slot(slot)
 		if _concluded and secret_id == "" and fan != null and fan.get_multiplayer_authority() == sender and not _is_finalist(slot) and _is_finalist(int(data[0])):
@@ -695,6 +722,8 @@ func on_event(kind: String, slot: int, data: Array) -> void:
 	var k: KartController = kart_by_slot(slot)
 	if kind == "item" and k != null:
 		ItemDefs.spawn(k, int(data[0]), int(data[1]))
+	elif kind == "power" and k != null and data.size() == 3:
+		PilotPower.spawn(k, kart_by_slot(int(data[1])), int(data[2]))
 	elif kind == "hit":
 		for n in get_tree().get_nodes_in_group("net_items"):
 			if int(n.get("net_id")) == int(data[0]):

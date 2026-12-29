@@ -130,7 +130,7 @@ func _tick(delta: float) -> void:
 	var motion: Vector3 = direction * speed * delta
 	if not back:
 		var from: Vector3 = global_position + Vector3.UP * maxf(0.7 - _lift(), 0.0)
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + motion + direction * 0.8, 2)
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + motion + direction * 0.8, 2 + KartController.OBSTACLE_LAYER)
 		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 			if type == ItemDefs.Type.DISCO:
 				_age = DISCO_OUT + 0.01 # bateu na parede: já volta

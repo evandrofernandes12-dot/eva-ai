@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
 ## Se houver parede entre o kart e a câmera, a câmera fica do lado de dentro.
 func _keep_inside(desired: Vector3) -> Vector3:
 	var from: Vector3 = target.global_position + Vector3.UP * look_height
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, desired, 2)
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, desired, 2 + KartController.OBSTACLE_LAYER)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return desired

@@ -5,6 +5,7 @@ extends Control
 var _players_box: VBoxContainer
 var _preview: KartPreview
 var _racer_opt: OptionButton
+var _power_label: Label
 var _vote_opt: OptionButton # no servidor, cada um vota na pista
 var _votes_label: Label
 var _mode_opt: OptionButton
@@ -79,6 +80,10 @@ func _ready() -> void:
 	_racer_opt.item_selected.connect(_on_racer)
 	mid.add_child(UIStyle.label("Seu piloto", 22, Color.WHITE, 4))
 	mid.add_child(_racer_opt)
+	_power_label = UIStyle.label("", 18, Color.WHITE, 4)
+	_power_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_power_label.custom_minimum_size = Vector2(360, 0)
+	mid.add_child(_power_label)
 
 	# ---- configurações da corrida
 	var scard: PanelContainer = UIStyle.card()
@@ -158,6 +163,8 @@ func _on_racer(i: int) -> void:
 	var stats: RacerStats = Global.racers[i]
 	Global.select_racer(stats)
 	_preview.set_racer(stats)
+	_power_label.text = "Poder: %s. %s" % [PowerDefs.title(stats.id), PowerDefs.about(stats.id)]
+	_power_label.add_theme_color_override("font_color", PowerDefs.color(stats.id).lightened(0.3))
 	NetworkManager.set_my_racer(stats.id)
 
 

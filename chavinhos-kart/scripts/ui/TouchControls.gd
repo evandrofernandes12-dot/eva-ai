@@ -18,6 +18,7 @@ var _buttons: Array[TouchButton] = []
 var _steer_buttons: Array[TouchButton] = []
 var _joystick: Joystick
 var _item_button: TouchButton
+var _power_button: TouchButton
 
 
 func _ready() -> void:
@@ -41,6 +42,8 @@ func _ready() -> void:
 	_add("DRIFT", "drift", 20, 186, 112, true, 20).display_name = "Drift"
 	_item_button = _add("ITEM", "use_item", 148, 182, 98, true, 19)
 	_item_button.display_name = "Item"
+	_power_button = _add("PODER", "use_power", 258, 146, 106, true, 18)
+	_power_button.display_name = "Poder"
 	var pause: TouchButton = _add("II", "", 0, 0, 62, false, 24)
 	pause.display_name = "Pausa"
 	pause.from_top = 20.0
@@ -73,6 +76,19 @@ func show_item(type: int) -> void:
 	if _item_button.item != type:
 		_item_button.item = type
 		_item_button.queue_redraw()
+
+
+## Medidor do poder no botão PODER (redesenha só quando muda; cheio, ele respira).
+func show_power(kart: KartController) -> void:
+	var state: int = 1000 + kart.power_shots if kart.power_ready() else int(kart.power_charge * 100.0)
+	if _power_button.power != kart or _power_button.power_state != state or kart.power_ready():
+		_power_button.power = kart
+		_power_button.power_state = state
+		_power_button.queue_redraw()
+
+
+func power_button() -> TouchButton:
+	return _power_button
 
 
 func _scale() -> float:
@@ -220,6 +236,8 @@ class TouchButton extends Control:
 	var from_top: float = -1.0
 	var center_x: bool = false
 	var item: int = 0 # item guardado (botão ITEM)
+	var power: KartController # botão PODER: de quem é o medidor
+	var power_state: int = -1
 	var arrow: int = 0 # -1 seta para a esquerda, 1 para a direita (desenhada, sem fonte)
 	var edit_mode: bool = false
 	var highlight: bool = false
@@ -301,6 +319,9 @@ class TouchButton extends Control:
 
 	func _draw() -> void:
 		var c: Vector2 = size * 0.5
+		if power != null and is_instance_valid(power) and not edit_mode:
+			PowerBadge.paint(self, c, minf(size.x, size.y) * 0.5, power, _down)
+			return
 		var lit: bool = _down or highlight
 		var col: Color = Color(1.0, 0.85, 0.3, 0.7) if lit else Color(0.1, 0.06, 0.02, 0.45)
 		draw_circle(c, minf(size.x, size.y) * 0.5, col)

@@ -18,6 +18,12 @@ var _done: bool = false
 var _bad_nose: int = 0 # vezes em que ficou encalhado na ponta da mureta
 var _items: bool = false # itens=1: todos os karts usam todos os itens, sem parar
 var _used: Dictionary = {}
+var _powers: bool = false # poder=1: os 12 poderes em rodízio, medindo quanto cada um rende
+var _power_used: Dictionary = {}
+var _samples: Array[Dictionary] = []
+var _gain: Dictionary = {}
+var _turn: int = 0
+var _hurt: int = 0
 var _hits: int = 0
 var _tricks: int = 0
 var _drafts: int = 0
@@ -34,6 +40,7 @@ func _ready() -> void:
 		_cup = _cup or a == "copa=1"
 		_items = _items or a == "itens=1"
 		_crooked = _crooked or a == "torto=1"
+		_powers = _powers or a == "poder=1"
 	Engine.time_scale = float(SPEED)
 	Engine.physics_ticks_per_second = 60 * SPEED
 	Engine.max_physics_steps_per_frame = 64
@@ -70,6 +77,8 @@ func _physics_process(delta: float) -> void:
 		_setup(g)
 	if _items and not g.karts[0].controls_locked:
 		_shower(g)
+	if _powers and not g.karts[0].controls_locked:
+		_power_round(g)
 	if _crooked and not g.player.controls_locked:
 		_throw_crooked(g.player)
 	for k in g.karts:
@@ -103,8 +112,52 @@ func _shower(g: GameManager) -> void:
 		k.use_item()
 
 
+## A cada 1,5 s um kart (em rodízio) usa o próximo poder. Mede quantos metros ele ganhou dos outros em 7 s.
+func _power_round(g: GameManager) -> void:
+	for k in g.karts:
+		k.power_charge = 0.0
+	for s: Dictionary in _samples.duplicate():
+		if _t >= float(s["t"]):
+			_samples.erase(s)
+			var k: KartController = s["k"]
+			if not k.finished:
+				var id: String = s["id"]
+				if not _gain.has(id):
+					_gain[id] = []
+				(_gain[id] as Array).append(_lead(g, k) - float(s["lead"]))
+	if _t < _next:
+		return
+	var user: KartController = g.karts[_turn % g.karts.size()]
+	if user.finished or user.eliminated:
+		_turn += 1
+		return
+	if user.spin_timer > 0.0 or user.lift_timer > 0.0 or user.power_mode != "":
+		return
+	_next = _t + 1.5
+	user.power_id = str(PowerDefs.DATA.keys()[(_turn * 5 + _turn / 12) % 12])
+	_turn += 1
+	user.power_shots = 1
+	user.use_power()
+	if user.power_shots == 0:
+		_samples.append({"k": user, "id": user.power_id, "t": _t + 7.0, "lead": _lead(g, user)})
+	user.power_shots = 0
+
+
+## Metros na frente da média dos outros.
+func _lead(g: GameManager, k: KartController) -> float:
+	if g.is_battle:
+		return 0.0
+	var sum: float = 0.0
+	for other in g.karts:
+		if other != k:
+			sum += other.race_progress
+	return (k.race_progress - sum / float(g.karts.size() - 1)) * g.track.path.length
+
+
 ## A cada 3 s: kart no pé da rampa, virado para o muro e com turbo.
 func _throw_crooked(k: KartController) -> void:
+	for other in _game.karts: # este teste é só da pista
+		other.power_charge = 0.0
 	k.in_throttle = 1.0
 	k.in_steer = 0.0
 	if _t < _next:
@@ -176,10 +229,13 @@ func _setup(g: GameManager) -> void:
 		k.bumped.connect(func() -> void: s["batida"] += 1)
 		if k.is_player:
 			k.spun_out.connect(func() -> void: _attacked = true)
+			k.attacked.connect(func() -> void: _attacked = true)
 			k.notice.connect(func(text: String, _c: Color) -> void:
 				_attacked = _attacked or text in ["TEMPO LENTO!", "GRUDOU NA GOSMA!"])
 		k.item_used.connect(func(type: int) -> void: _used[type] = int(_used.get(type, 0)) + 1)
 		k.rival_hit.connect(func() -> void: _hits += 1)
+		k.attacked.connect(func() -> void: _hurt += 1)
+		k.power_used.connect(func(id: String) -> void: _power_used[id] = int(_power_used.get(id, 0)) + 1)
 		k.notice.connect(func(text: String, _c: Color) -> void:
 			_tricks += 1 if text == "MANOBRA!" else 0
 			_drafts += 1 if text == "VÁCUO!" else 0)
@@ -209,7 +265,22 @@ func _finish(problem: String) -> void:
 	var off: float = 100.0 * float(tot["fora"]) / maxf(float(tot["n"]), 1.0)
 	print("SIM total pista=%d voltas=%d fora=%.1f%% %s" % [_index, laps, off, tot])
 	print("SIM   itens usados %s, acertos %d, manobras %d, vácuos %d" % [_used, _hits, _tricks, _drafts])
+	print("SIM   poderes %s, ataques que pegaram %d" % [_power_used, _hurt])
+	if _game != null and _game.lap_manager != null:
+		var order: Array[KartController] = _game.karts.duplicate()
+		order.sort_custom(func(a: KartController, b: KartController) -> bool: return a.place < b.place)
+		print("SIM chegada: ", " ".join(order.map(func(k: KartController) -> String: return k.stats.id)))
+	for id in _gain:
+		var list: Array = _gain[id]
+		var sum: float = 0.0
+		for v: float in list:
+			sum += v
+		print("SIM GANHO %s %.1f m em %d usos" % [id, sum / float(list.size()), list.size()])
 	var bad: PackedStringArray = []
+	if _powers and _power_used.size() < 12:
+		bad.append("faltou poder")
+	if not _powers and not _crooked and _secret == "" and not _cup and _index < TrackCatalog.count() and _power_used.size() < 4:
+		bad.append("bots quase não usam o poder")
 	if _items and (_used.size() < ItemDefs.COUNT or _hits < 10):
 		bad.append("faltou item ou acerto")
 	if _secret != "" or _cup:
@@ -248,7 +319,7 @@ func _finish(problem: String) -> void:
 			bad.append("bots quase não fazem drift")
 		if off > 15.0:
 			bad.append("bots saem demais da pista")
-	print("SIM pista=%d%s %s" % [_index, " itens" if _items else "", "PASSOU" if bad.is_empty() else "FALHOU: " + ", ".join(bad)])
+	print("SIM pista=%d%s %s" % [_index, " itens" if _items else (" poder" if _powers else ""), "PASSOU" if bad.is_empty() else "FALHOU: " + ", ".join(bad)])
 	get_tree().quit(0 if bad.is_empty() else 1)
 
 

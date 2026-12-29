@@ -27,6 +27,7 @@ R=$(grep "resultado corrida=1" "$LOG/Ana.log"); echo "      $R"
 check "8 karts no resultado" '[[ "$R" == *"karts=8"* ]]'
 check "nomes dos jogadores no resultado" '[[ "$R" == *:Ana* && "$R" == *:Bia* && "$R" == *:Fabi* ]]'
 check "os karts dos outros se mexem na tela da Ana" '[ "$(sed -E "s/.*mexeram=([0-9]+).*/\1/" <<<"$R")" -ge 7 ]'
+check "os poderes dos outros aparecem na tela da Ana" '[ "$(sed -E "s/.*poderes=([0-9]+).*/\1/" <<<"$R")" -ge 3 ]'
 check "a corrida secreta aconteceu" 'grep -q "secreta id=" "$LOG/Ana.log"'
 check "todos viram o mesmo vencedor" '[ "$(grep -h "secreta venceu" "$LOG/Ana.log" "$LOG/Bia.log" | sed "s/.*venceu=//; s/ id=.*//" | sort -u | wc -l)" = 1 ]'
 check "a torcida da Bia chegou ao servidor" '[ "$(grep -m1 torceu "$LOG/Bia.log" | sed "s/.*slot=//")" = "$(grep -m1 "secreta id=" "$LOG/Bia.log" | sed "s/.*torcida=//")" ]'

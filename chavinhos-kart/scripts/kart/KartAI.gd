@@ -12,6 +12,7 @@ var _avoid: float = 0.0
 var _wobble: float = 0.0
 var _react: float = 1.0          # demora antes de pensar em usar o item
 var _item_timer: float = 0.0
+var _power_timer: float = 0.0
 var _stuck_timer: float = 0.0
 var _best_t: float = 0.0        # tempo desde o último avanço de verdade na pista
 var _best_dist: float = 0.0
@@ -52,6 +53,7 @@ func _physics_process(delta: float) -> void:
 		_battle_step(delta)
 		_handle_stuck(delta)
 		_handle_items(delta)
+		_handle_power(delta)
 		return
 	if kart.path == null:
 		return
@@ -59,6 +61,7 @@ func _physics_process(delta: float) -> void:
 	_dodge(delta)
 	_handle_stuck(delta)
 	_handle_items(delta)
+	_handle_power(delta)
 
 
 # ===================================================================== corrida
@@ -360,6 +363,52 @@ func _handle_items(delta: float) -> void:
 		_item_timer = 0.0
 		_react = _new_reaction()
 		kart.use_item()
+
+
+func _handle_power(delta: float) -> void:
+	if not kart.power_ready() or kart.controls_locked or kart.finished:
+		_power_timer = 0.0
+		return
+	_power_timer += delta
+	if _power_timer < 0.6 + _react * 0.7:
+		return
+	if _power_moment() or _power_timer > 14.0:
+		_power_timer = 0.0
+		kart.use_power()
+
+
+func _power_moment() -> bool:
+	var id: String = kart.power_id
+	if id in ["rexton", "runa", "zuzu", "mamu"]:
+		return PilotPower.find_target(kart) != null
+	if battle_mode:
+		var rival: KartController = _nearest_rival()
+		return rival != null and kart.global_position.distance_to(rival.global_position) < 22.0
+	var path: TrackPath = kart.path
+	var straight: float = path.turn_angle(kart.path_dist + 4.0, 55.0)
+	var calm: bool = kart.boost_timer <= 0.0 and not _drifting and kart.is_on_floor()
+	match id:
+		"brunhild":
+			return straight < 0.5 and _someone(3.0, 24.0)
+		"ugo":
+			return calm
+		"farao", "olaf":
+			return kart.is_on_floor() and _someone(-20.0, -4.0)
+		"trixie":
+			return calm and not path.on_slide(kart.path_dist, 70.0) and not _ramp_near(60.0) and straight < 0.5
+		"cometa":
+			return calm and path.turn_angle(kart.path_dist + 4.0, 80.0) < 0.35 and not path.obstacle_near(kart.path_dist, 40.0)
+		"kenzo", "faisca":
+			return calm and straight < 0.4
+	return true
+
+
+func _someone(from: float, to: float) -> bool:
+	for other in PilotPower.rivals(kart):
+		var gap: float = PilotPower.ahead(kart, other)
+		if gap > from and gap < to:
+			return true
+	return false
 
 
 func _good_moment() -> bool:

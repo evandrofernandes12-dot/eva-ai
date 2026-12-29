@@ -137,14 +137,14 @@ func play_sfx(sfx_name: String, volume_db: float = 0.0, pitch: float = 1.0) -> v
 
 
 ## Som de algo que aconteceu com um kart: alto se for perto do jogador, baixo ou mudo se for longe.
-func play_near(sfx_name: String, source: Node3D, reach: float = 45.0) -> void:
+func play_near(sfx_name: String, source: Node3D, reach: float = 45.0, pitch: float = 1.0) -> void:
 	for node in get_tree().get_nodes_in_group("karts"):
 		if node.get("is_player") == true:
 			var d: float = (node as Node3D).global_position.distance_to(source.global_position)
 			if d < reach:
-				play_sfx(sfx_name, -14.0 * d / reach)
+				play_sfx(sfx_name, -14.0 * d / reach, pitch)
 			return
-	play_sfx(sfx_name, -6.0)
+	play_sfx(sfx_name, -6.0, pitch)
 
 
 func _synth(duration: float, gen: Callable) -> AudioStreamWAV:
@@ -233,6 +233,19 @@ func _build_sfx() -> void:
 		return (hum + (randf() * 2.0 - 1.0) * 0.22 * (0.4 + 0.6 * sin(t * 31.0))) * minf(p * 5.0, 1.0) * minf((1.0 - p) * 3.0, 1.0))
 	sfx["portal_entra"] = _synth(0.6, func(t: float, p: float) -> float:
 		return (sin(TAU * (240.0 + 900.0 * p * p) * t) * 0.4 + (randf() * 2.0 - 1.0) * 0.3) * sin(PI * minf(p * 1.6, 1.0)) * (1.0 - p * 0.4))
+	# Poderes: rugido, vento, pedra rolando, raio do disco voador e medidor cheio
+	sfx["rugido"] = _synth(1.0, func(t: float, p: float) -> float:
+		var f: float = 95.0 + 70.0 * sin(p * PI) + 9.0 * sin(t * 130.0)
+		return ((fmod(t * f, 1.0) * 2.0 - 1.0) * 0.6 + (randf() * 2.0 - 1.0) * 0.3) * minf(p * 9.0, 1.0) * (1.0 - p) * 1.3)
+	sfx["vento"] = _synth(1.0, func(t: float, p: float) -> float:
+		return ((randf() * 2.0 - 1.0) * (0.35 + 0.2 * sin(t * 17.0)) + sin(TAU * (300.0 + 160.0 * sin(t * 5.0)) * t) * 0.1) * sin(p * PI))
+	sfx["pedra"] = _synth(0.9, func(t: float, p: float) -> float:
+		return (sin(TAU * 52.0 * t) * 0.6 + (randf() * 2.0 - 1.0) * 0.4) * (0.45 + 0.55 * absf(sin(t * 24.0))) * (1.0 - p))
+	sfx["abduz"] = _synth(1.0, func(t: float, p: float) -> float:
+		return (sin(TAU * (320.0 + 420.0 * p) * t + 5.0 * sin(t * 45.0)) * 0.38 + sin(TAU * 110.0 * t) * 0.2) * sin(p * PI))
+	sfx["poder"] = _synth(0.45, func(t: float, p: float) -> float:
+		var f: float = [659.0, 880.0, 1318.0][mini(int(p * 4.0), 2)]
+		return (sin(TAU * f * t) * 0.35 + sin(TAU * f * 2.0 * t) * 0.12) * (1.0 - p))
 	# Botões de menu
 	sfx["click"] = _synth(0.08, func(t: float, p: float) -> float:
 		return sin(TAU * 880.0 * t) * 0.35 * (1.0 - p))

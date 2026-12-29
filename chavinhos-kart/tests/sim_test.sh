@@ -4,7 +4,7 @@ LOG=$(mktemp -d); PIDS=(); FAIL=0
 N=8 # pistas do catálogo; a número N é a Batalha de Balões
 JOBS=(); for i in $(seq 0 $N); do JOBS+=("pista=$i"); done
 for i in $(seq 0 $((N - 1))); do JOBS+=("pista=$i torto=1"); done
-JOBS+=("pista=0 itens=1" "pista=4 itens=1" "pista=$N itens=1" "copa=1"); for s in naves dinos castelo submersa doces brinquedos vulcao videogame; do JOBS+=("secreta=$s"); done
+JOBS+=("pista=0 itens=1" "pista=4 itens=1" "pista=$N itens=1" "copa=1" "pista=0 poder=1" "pista=2 poder=1" "pista=6 poder=1" "pista=$N poder=1"); for s in naves dinos castelo submersa doces brinquedos vulcao videogame; do JOBS+=("secreta=$s"); done
 # em levas, para não faltar processador
 for i in "${!JOBS[@]}"; do
   [ "$i" -gt 0 ] && [ $((i % (N + 1))) = 0 ] && wait "${PIDS[@]}"

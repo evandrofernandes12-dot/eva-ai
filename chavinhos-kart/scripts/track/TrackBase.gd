@@ -746,11 +746,9 @@ func _build_obstacles() -> void:
 		return
 	var body := StaticBody3D.new()
 	body.name = "Obstacles"
-	body.collision_layer = 2
+	body.collision_layer = KartController.OBSTACLE_LAYER # a Pedra Rolante passa por eles
 	body.collision_mask = 0
 	add_child(body)
-	var look := Node3D.new()
-	body.add_child(look)
 	for i in path.obstacles.size():
 		var o: Dictionary = path.obstacles[i]
 		var pos: Vector3 = path.point_at(float(o["d"])) + path.right_at(float(o["d"])) * float(o["lat"])
@@ -758,9 +756,46 @@ func _build_obstacles() -> void:
 		cs.shape = _post_shape(float(o["r"]))
 		cs.position = pos + Vector3(0, 2.0, 0)
 		body.add_child(cs)
+		var look: Node3D = null
 		if not NetworkManager.is_headless():
+			look = Node3D.new()
+			body.add_child(look)
 			Nature.obstacle(look, obstacle_kinds[int(o["kind"])], pos, rock_tint, i)
-	ProcMesh.merge_meshes(look)
+			ProcMesh.merge_meshes(look)
+		_obstacles.append({"shape": cs, "look": look, "at": pos})
+
+
+var _obstacles: Array[Dictionary] = []
+const OBSTACLE_BACK: float = 9.0 # segundos até o obstáculo quebrado voltar
+
+## Pedra Rolante: o obstáculo se despedaça e volta depois. Devolve false se já estava quebrado.
+func break_obstacle(i: int) -> bool:
+	if i >= _obstacles.size():
+		return false
+	var o: Dictionary = _obstacles[i]
+	var shape: CollisionShape3D = o["shape"] as CollisionShape3D
+	if shape.disabled:
+		return false
+	shape.disabled = true
+	var look: Node3D = o["look"] as Node3D
+	if look != null:
+		look.visible = false
+		var at: Vector3 = o["at"]
+		ItemBase.burst(look, at + Vector3.UP, rock_tint, 34, 13.0)
+		ItemBase.burst(look, at + Vector3.UP, Color(0.5, 0.36, 0.22), 20, 9.0)
+	get_tree().create_timer(OBSTACLE_BACK, false, true).timeout.connect(_mend_obstacle.bind(i))
+	return true
+
+
+func _mend_obstacle(i: int) -> void:
+	var o: Dictionary = _obstacles[i]
+	for node in get_tree().get_nodes_in_group("karts"): # ninguém pode ficar preso dentro
+		if (node as Node3D).global_position.distance_to(o["at"] as Vector3) < 7.0:
+			get_tree().create_timer(1.0, false, true).timeout.connect(_mend_obstacle.bind(i))
+			return
+	(o["shape"] as CollisionShape3D).disabled = false
+	if o["look"] != null:
+		(o["look"] as Node3D).visible = true
 
 
 ## Faixas de turbo: três setas brilhantes no chão.

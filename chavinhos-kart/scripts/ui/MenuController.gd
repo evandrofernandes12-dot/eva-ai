@@ -166,11 +166,11 @@ func _build_controls_panel() -> void:
 	var lines: Array[String] = [
 		"TECLADO:  W ou seta cima acelerar  ·  S ou seta baixo frear  ·  A D ou setas virar",
 		"Espaço/Shift: drift (segure na curva, solte p/ mini-turbo)",
-		"E/Enter: usar item  ·  R: voltar à pista  ·  Esc: pausa",
+		"E/Enter: usar item  ·  Q: poder do piloto  ·  R: voltar à pista  ·  Esc: pausa",
 		"",
 		"TOQUE (tablet/celular): botões na tela",
 		"Direção: toque e arraste na metade esquerda (joystick)",
-		"ACEL / FREIO  ·  DRIFT  ·  ITEM  ·  VOLTAR  ·  II pausa",
+		"ACEL / FREIO  ·  DRIFT  ·  ITEM  ·  PODER  ·  VOLTAR  ·  II pausa",
 		"Mude a posição, o tamanho e o tipo em OPÇÕES > Configurar controles.",
 	]
 	for line in lines:

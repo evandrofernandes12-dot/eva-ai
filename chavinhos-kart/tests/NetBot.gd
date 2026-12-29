@@ -16,6 +16,8 @@ var _max_lateral: float = 0.0
 var _start_pos: Dictionary = {}
 var _moved: Dictionary = {}
 var _item_t: float = 0.0
+var _power_t: float = 0.0
+var _powers_seen: int = 0 # poderes usados por outros que apareceram aqui
 var _podium_seen: bool = false
 var _quitting: bool = false
 var _cheered: bool = false
@@ -89,6 +91,10 @@ func _physics_process(delta: float) -> void:
 		_races += 1
 		_race_t = 0.0
 		_max_lateral = 0.0
+		_powers_seen = 0
+		for k in g.karts:
+			if k.is_remote:
+				k.power_used.connect(func(_id: String) -> void: _powers_seen += 1)
 		_moved.clear()
 		_start_pos.clear()
 		say("na_pista corrida=%d pista=%d" % [_races, int(NetworkManager.config["track"])])
@@ -132,14 +138,19 @@ func _drive(k: KartController, delta: float) -> void:
 	if _item_t > 3.0:
 		_item_t = 0.0
 		k.use_item()
+	_power_t += delta
+	if _power_t > 6.0:
+		_power_t = 0.0
+		k.power_shots = 1
+		k.use_power()
 
 
 func _report() -> void:
 	var names := PackedStringArray()
 	for e in Global.race_results:
 		names.append("%d:%s" % [int(e["place"]), str(e["name"])])
-	say("resultado corrida=%d karts=%d mexeram=%d lateral_max=%.1f tempo=%.0f [%s]" % [
-		_races, Global.race_results.size(), _moved.size(), _max_lateral, _race_t, ", ".join(names)])
+	say("resultado corrida=%d karts=%d mexeram=%d poderes=%d lateral_max=%.1f tempo=%.0f [%s]" % [
+		_races, Global.race_results.size(), _moved.size(), _powers_seen, _max_lateral, _race_t, ", ".join(names)])
 	if Global.secret_result.is_empty():
 		say("secreta SEM RESULTADO")
 	else:

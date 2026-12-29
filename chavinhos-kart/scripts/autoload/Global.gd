@@ -283,6 +283,7 @@ func finish_secret(order: Array[Dictionary]) -> void:
 ## --ensaio=itens:1,2,g usa esses itens sozinho (número do tipo; g/r/s/t = congelar, ficar lento, grudar, manobra).
 var rehearsal: String = ""
 var rehearsal_items: PackedStringArray = []
+var rehearsal_power: String = "" # --ensaio=poderes:zuzu (ou poderes:zuzu:v = um rival usa em você)
 
 
 func rehearse(what: String) -> void:
@@ -302,6 +303,14 @@ func rehearse(what: String) -> void:
 	if p[0] == "itens":
 		rehearsal = "itens"
 		rehearsal_items = p[1].split(",")
+		start_quick(0, 3)
+		return
+	if p[0] == "poderes":
+		rehearsal = "itens"
+		rehearsal_power = p[1]
+		selected_racer = get_racer(p[1])
+		var how: String = p[2] if p.size() > 2 else "p"
+		rehearsal_items = PackedStringArray([how, how, how, how])
 		start_quick(0, 3)
 		return
 	if p[0] == "largada": # --ensaio=largada:3 (número da pista; 8 = batalha)

@@ -41,6 +41,9 @@ var _place_wait: float = 0.0   # a troca só vale depois de um instante (evita p
 var _place_shown: int = 0
 var _place_arrow: PlaceArrow
 var _last_item: int = 0
+var _power_badge: PowerBadge
+var _sand: ColorRect
+var _sand_amount: float = 0.0
 var _pop_tween: Tween
 var _flash_later: String = "" # nome da pista secreta, mostrado na contagem
 
@@ -62,6 +65,10 @@ func bind(g: GameManager) -> void:
 		_flash("LARGADA PERFEITA!" if level == 2 else "BOA LARGADA!", Color(0.4, 1.0, 0.9), 1.2))
 	player.notice.connect(func(text: String, color: Color) -> void: _flash(text, color, 1.1))
 	player.jumped.connect(_hint_trick)
+	_power_badge.kart = player
+	player.power_used.connect(func(id: String) -> void:
+		_flash("%s!" % PowerDefs.title(id).to_upper(), PowerDefs.color(id).lightened(0.25), 1.2))
+	player.power_filled.connect(_on_power_filled)
 	player.warped.connect(_warp_flash)
 	if g.online:
 		var rb: Node = _pause_panel.find_child("Restart", true, false)
@@ -182,6 +189,10 @@ func _build_ui() -> void:
 	_speed_box = VBoxContainer.new()
 	_speed_box.alignment = BoxContainer.ALIGNMENT_END
 	bottom.add_child(_speed_box)
+	_power_badge = PowerBadge.new()
+	_power_badge.custom_minimum_size = Vector2(118, 118)
+	_power_badge.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_speed_box.add_child(_power_badge)
 	_speed_label = UIStyle.label("0 km/h", 40, Color.WHITE, 9)
 	_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_speed_box.add_child(_speed_label)
@@ -240,6 +251,7 @@ func _apply_touch_layout() -> void:
 		for row in _board_rows: # o ranking ficaria embaixo dos botões
 			row.visible = false
 		_speed_bar.visible = false
+		_power_badge.visible = false # vai no botão PODER
 		_drift_bar.reparent(_top_center)
 	else:
 		_minimap.custom_minimum_size = Vector2(220, 220)
@@ -361,6 +373,9 @@ func _process(delta: float) -> void:
 		_item_name.text = ItemDefs.item_name(player.held_item)
 	var got: int = 0 if player.item_rolling else player.held_item
 	_touch.show_item(got)
+	_touch.show_power(player)
+	_power_badge.queue_redraw()
+	_blow_sand(delta)
 	_item_icon.beat = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.006)
 	if got != _last_item:
 		_last_item = got
@@ -482,6 +497,40 @@ func _warp_flash() -> void:
 	tw.tween_property(swirl, "scale", Vector2.ONE * 1.6, 0.6)
 	tw.tween_property(tint, "modulate:a", 0.0, 0.45).set_delay(0.15)
 	tw.chain().tween_callback(tint.queue_free)
+
+
+func _on_power_filled() -> void:
+	AudioManager.play_sfx("poder", -3.0)
+	_pop(_touch.power_button() if _touch_layout else _power_badge, 1.22)
+	if _power_hints < 2: # ensina nas primeiras vezes
+		_power_hints += 1
+		_flash("PODER PRONTO!" if _touch_layout else "PODER PRONTO! Tecla Q", PowerDefs.color(player.power_id).lightened(0.25), 1.2)
+
+
+var _power_hints: int = 0
+
+## Tempestade de Areia: a tela fica tomada enquanto o jogador está dentro da nuvem.
+func _blow_sand(delta: float) -> void:
+	_sand_amount = move_toward(_sand_amount, 1.0 if player.sand_timer > 0.0 else 0.0, delta * 3.0)
+	if _sand_amount <= 0.0:
+		if _sand != null:
+			_sand.visible = false
+		return
+	if _sand == null:
+		_sand = ColorRect.new()
+		_sand.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_sand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/areia.gdshader") as Shader
+		var noise := FastNoiseLite.new()
+		noise.frequency = 0.035
+		noise.fractal_octaves = 3
+		m.set_shader_parameter("ruido", ImageTexture.create_from_image(noise.get_seamless_image(128, 128)))
+		_sand.material = m
+		add_child(_sand)
+		move_child(_sand, 0)
+	_sand.visible = true
+	(_sand.material as ShaderMaterial).set_shader_parameter("forca", _sand_amount)
 
 
 ## Ensina a manobra nos primeiros pulos de cada corrida.
