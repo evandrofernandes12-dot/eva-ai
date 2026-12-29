@@ -68,7 +68,7 @@ func _process(_delta: float) -> void:
 	if _rotate_hint == null:
 		return
 	var s: Vector2 = get_viewport().get_visible_rect().size
-	_rotate_hint.visible = s.y > s.x * 1.05
+	_rotate_hint.visible = s.y > s.x * 1.05 and Global.rehearsal != "filme"
 
 
 func go(scene_path: String) -> void:

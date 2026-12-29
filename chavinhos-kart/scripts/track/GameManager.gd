@@ -88,6 +88,15 @@ func _ready() -> void:
 
 	loaded = true
 	print("CARGA total %d ms" % (Time.get_ticks_msec() - began))
+	if Global.rehearsal == "filme":
+		if hud != null:
+			(hud as CanvasLayer).visible = false
+		await _wait_smooth()
+		Transition.hold = false
+		var crew := FilmCrew.new()
+		add_child(crew)
+		crew.roll(self)
+		return
 	_start_sequence()
 	if Global.rehearsal == "itens":
 		_show_items()

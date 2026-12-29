@@ -305,6 +305,17 @@ func rehearse(what: String) -> void:
 		rehearsal_items = p[1].split(",")
 		start_quick(0, 3)
 		return
+	if p[0] == "filme": # vídeo de divulgação (ver FilmCrew)
+		rehearsal = "filme"
+		FilmCrew.read(p[1])
+		selected_racer = get_racer(str(FilmCrew.orders.get("piloto", FilmCrew.orders.get("poder", "brunhild"))))
+		if FilmCrew.orders.has("secreta"):
+			set_secret(str(FilmCrew.orders["secreta"]), sample_results(2))
+			fill_bets()
+			goto_secret_race()
+		else:
+			start_quick(int(FilmCrew.num("pista", 0.0)), 3)
+		return
 	if p[0] == "poderes":
 		rehearsal = "itens"
 		rehearsal_power = p[1]

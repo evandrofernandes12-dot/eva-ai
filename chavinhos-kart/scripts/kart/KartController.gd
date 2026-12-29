@@ -185,7 +185,7 @@ func speed_kmh() -> float:
 # ===================================================================== entrada
 
 func _gather_input() -> void:
-	if not is_player:
+	if not is_player or Global.rehearsal == "filme":
 		return
 	in_throttle = Input.get_action_strength("accelerate")
 	in_brake = Input.get_action_strength("brake")
