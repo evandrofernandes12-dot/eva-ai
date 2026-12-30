@@ -34,7 +34,7 @@ const SONGS: Dictionary = {
 	"vila": [22.434, 79.463, "Midnight Cruiser", "Zane Little Music"],
 	"acapulco": [10.731, 63.231, "Funky House", "Of Far Different Nature"],
 	"bruxa": [0.050, 128.050, "Darkness Road (Remake)", "MintoDog"],
-	"ferro": [18.765, 121.889, "Plomo", "LushoGames"],
+	"ferro": [12.455, 115.579, "Plomo", "LushoGames"],
 	"fiorde": [0.050, 60.470, "Black Diamond", "Joth"],
 	"tiranos": [0.050, 85.764, "Joyful Jungle", "MintoDog"],
 	"saturno": [6.969, 75.556, "Hyper Ultra Racing", "cynicmusic"],
@@ -46,7 +46,7 @@ const SONGS: Dictionary = {
 	"doces": [0.050, 102.907, "Blossom Mountain (Remake)", "MintoDog"],
 	"brinquedos": [0.375, 101.029, "Rhythm Factory", "Zane Little Music"],
 	"vulcao": [0.050, 120.050, "Hot Roadway (Remake)", "MintoDog"],
-	"videogame": [0.050, 68.637, "Dizzy Racing", "Zane Little Music"],
+	"videogame": [0.050, 63.647, "Dizzy Racing", "Zane Little Music"],
 }
 var music_volume: float = 0.7
 var _music: AudioStreamPlayer    # só fora do navegador

@@ -36,15 +36,15 @@ E={"brunhild":[("boost",.1,1),("hit",.8,.8)],"zuzu":[("abduz",.05,1)],"rexton":[
 for i,p in enumerate(PODER):
     t=T_PODER+i*B;put("throw",t-.08,.7,.8)
     for e in E[p[0]]: put(e[0],t+e[1],e[2]*.9,e[3] if len(e)>3 else 1)
-for i in range(8): put("throw",T_PISTA+i*.75-.06,.7,.9)
-put("boost",T_PISTA,.6);put("boost",T_PISTA+.75,.6,1.2);put("entra",T_FIM-.2,.8);put("boost",T_FIM+.3,.7);put("entra",T_FIM+1.3,.9);put("trovao",T_FIM+1.8,.9);put("throw",T_FIM+2.4,.6);put("poder",T_FIM+3.0,.8)
-raw=subprocess.run(["ffmpeg","-v","error","-i","/home/user/eva-ai/chavinhos-kart/assets/musica/batalha.ogg","-f","f32le","-ac","2","-ar",str(SR),"-"],capture_output=True).stdout
+for i in range(8): put("throw",T_PISTA+i*Q-.06,.7,.9)
+put("boost",T_PISTA,.6);put("boost",T_PISTA+Q,.6,1.2);put("entra",T_FIM-.2,.8);put("boost",T_FIM+.3,.7);put("entra",T_FIM+3*Q-.5,.9);put("trovao",T_FIM+3*Q,.9);put("throw",T_FIM+4*Q,.6);put("poder",T_FIM+5*Q,.8)
+raw=subprocess.run(["ffmpeg","-v","error","-ss",str(INICIO),"-i","mus/src/vila.mp3","-f","f32le","-ac","2","-ar",str(SR),"-"],capture_output=True).stdout
 m=np.frombuffer(raw,np.float32).reshape(-1,2).astype(float);print("musica",len(m)/SR,"total",TOTAL)
-m=np.vstack([m,m])[:n].copy()
+m=m[:n].copy()
 t=np.arange(n)/SR
-g=np.interp(t,[0,T_LOGO-.05,T_LOGO,TOTAL-1.6,TOTAL],[.45,.6,1,1,0])
+g=np.interp(t,[0,T_LOGO-.05,T_LOGO,TOTAL-2.4,TOTAL],[.6,.7,1,1,0])
 fx=fx[:n];k=int(.12*SR);env=np.convolve(abs(fx),np.ones(k)/k,"same")
-g*=1-.35*np.clip(env*3,0,1)
+g*=1-.25*np.clip(env*3,0,1)
 out=m*g[:,None]*.75+fx[:,None]*.55*np.interp(t,[0,TOTAL-.8,TOTAL],[1,1,0])[:,None]
 out=np.tanh(out*1.1);out*=.89/abs(out).max()
 open("som.raw","wb").write(out.astype(np.float32).tobytes())

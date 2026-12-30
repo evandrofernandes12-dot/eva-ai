@@ -5,7 +5,7 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter,ImageEnhance
 from roteiro import *
 fmt,a,b,out=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]
 W,H=(1080,1920) if fmt=="v" else (1080,1080);Y0=0 if fmt=="v" else 400
-FPS=30;D="filme/A_"
+PODERES={p[0] for p in PODER};FPS=30;D="filme/A_"
 f=lambda s:ImageFont.truetype("fonte/lilita.ttf",s)
 DARK=(22,10,48)
 @lru_cache(None)
@@ -53,24 +53,24 @@ def quadro(i):
         u=t-T_LOGO;im=ImageEnhance.Brightness(cena("fim",4.6+u,1.35)).enhance(.75);im=clarao(im,1-u/.3)
         cola(im,logo(960 if fmt=="v" else 900),540,H*.47,u,dur=.45,de=1.14)
     elif t<T_PISTA:
-        k=int((t-T_PODER)/B+1e-6);id_,nome,pod,tipo=PODER[k];u=t-T_PODER-k*B
+        k=min(11,int((t-T_PODER)/B+1e-6));id_,nome,pod,tipo=PODER[k];u=t-T_PODER-k*B
         im=cena(id_,u,1.07-.07*ease(u/.35));im=clarao(im,.45*(1-u/.14))
         g=t-T_PODER;cola(im,pilula("12 PILOTOS  •  12 PODERES",44,DARK+(215,),(255,255,255)),540,topo,g,sai=T_PISTA-t)
         cola(im,pilula(nome,46,(255,255,255,240),DARK),540,base-88,u-.03,sai=B-u,dy=14)
         cola(im,letra(pod,104,COR[tipo],10),540,base+18,u-.09,sai=B-u,dy=14)
     elif t<T_FIM:
-        g=t-T_PISTA;k=int(g/.75+1e-6);u=g-k*.75
+        g=t-T_PISTA;k=min(7,int(g/Q+1e-6));u=g-k*Q
         im=cena(PISTA[k],u,1.06-.06*ease(u/.3));im=clarao(im,.4*(1-u/.12))
-        for x,y,tx,co in ((0,1.5,"Tobogãs e rampas",(255,181,38)),(1.5,3,"8 pistas pelo tempo",(255,255,255)),(3,6,"8 corridas secretas",(255,120,220))):
+        for x,y,tx,co in ((0,2*Q,"Tobogãs e rampas",(255,181,38)),(2*Q,4*Q,"8 pistas pelo tempo",(255,255,255)),(4*Q,8*Q,"8 corridas secretas",(255,120,220))):
             if x<=g<y: cola(im,letra(tx,104,co,10),540,base,g-x-.03,sai=y-g,dy=14)
     else:
         u=t-T_FIM;im=cena("fim",u);im=clarao(im,.5*(1-u/.15))
         if u>1.5: im=ImageEnhance.Brightness(im).enhance(1-.38*ease((u-1.5)/.8))
-        im=clarao(im,.7*(1-(u-1.8)/.25) if u>=1.8 else 0)
-        v=fmt=="v";cola(im,logo(940 if v else 720),540,690 if v else 300,u-1.8,dur=.45,de=1.12)
-        cola(im,letra("Jogue grátis no navegador",84,(255,215,70),9),540,1130 if v else 660,u-2.4,dy=14)
-        cola(im,letra("com seus amigos!",84,(255,255,255),9),540,1235 if v else 760,u-2.55,dy=14)
-        cola(im,pilula("evandrofernandes12-dot.github.io/eva-ai",46,(255,255,255,250),DARK),540,1390 if v else 900,u-3.0,dy=14)
+        im=clarao(im,.7*(1-(u-3*Q)/.25) if u>=3*Q else 0)
+        v=fmt=="v";cola(im,logo(940 if v else 720),540,690 if v else 300,u-3*Q,dur=.45,de=1.12)
+        cola(im,letra("Jogue grátis no navegador",84,(255,215,70),9),540,1130 if v else 660,u-4*Q,dy=14)
+        cola(im,letra("com seus amigos!",84,(255,255,255),9),540,1235 if v else 760,u-4.25*Q,dy=14)
+        cola(im,pilula("evandrofernandes12-dot.github.io/eva-ai",46,(255,255,255,250),DARK),540,1390 if v else 900,u-5*Q,dy=14)
         im=clarao(im,(t-TOTAL+.35)/.35,(0,0,0))
     return im
 if __name__=="__main__":
