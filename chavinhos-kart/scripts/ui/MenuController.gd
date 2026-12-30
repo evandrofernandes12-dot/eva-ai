@@ -9,6 +9,7 @@ func _ready() -> void:
 	if NetworkManager.is_headless():
 		return # servidor: não monta o menu
 	AudioManager.play_music("menu")
+	AudioManager.fetch_music("escolha")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var world := MenuWorld.new()
 	add_child(world)

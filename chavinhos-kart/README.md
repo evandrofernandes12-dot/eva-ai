@@ -4,7 +4,7 @@ Versão atual, publicada: 4.3 (poder especial de cada piloto, medidor e botão P
 
 Mapa da corrida: os rostos em `assets/pilotos/` saem do ensaio `--ensaio=rostos` (`scripts/ui/FaceBooth.gd`). Cenário do menu: `scripts/ui/MenuWorld.gd`.
 
-Músicas originais: `tools/musica/compoe.py` escreve e grava `assets/musica/*.ogg`; qual toca em cada pista está em `TrackCatalog.MUSIC`.
+Músicas (CC0, uma por pista): lista, autores e links em `MUSICAS.md`; tabela em `AudioManager.SONGS`.
 
 Kart arcade 3D no tema "Fenda do Tempo" (vikings, dinossauros, magia, futuro e espaço). MVP jogável: menu → seleção de piloto →
 corrida de 3 voltas contra 7 pilotos de IA → pódio.

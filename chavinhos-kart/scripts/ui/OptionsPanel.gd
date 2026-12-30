@@ -52,9 +52,16 @@ func _ready() -> void:
 	col.add_child(_row("Tamanho dos botões", _make_slider("touch_scale", 1.0, 0.5, 1.4)))
 	col.add_child(_row("Opacidade dos botões", _make_slider("touch_alpha", 1.0, 0.3, 1.0)))
 
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 12)
+	col.add_child(foot)
+	var songs: Button = UIStyle.button("MÚSICAS", 24, Vector2(200, 58))
+	songs.pressed.connect(func() -> void: add_child(SongCredits.new()))
+	foot.add_child(songs)
 	var back: Button = UIStyle.button("VOLTAR", 28, Vector2(260, 58))
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(_close)
-	col.add_child(back)
+	foot.add_child(back)
 	back.grab_focus()
 
 

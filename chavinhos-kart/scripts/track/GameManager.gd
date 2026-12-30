@@ -65,6 +65,7 @@ func _ready() -> void:
 	Transition.hold = true
 	var began: int = Time.get_ticks_msec()
 	await _step(0.1)
+	AudioManager.fetch_music(_song())
 	if secret_id != "":
 		await SecretLib.ensure(secret_id, 25.0)
 	_build_track(int(cfg.get("track", Global.track_index)))
@@ -367,8 +368,8 @@ func _song() -> String:
 	if is_battle:
 		return "batalha"
 	if secret_id != "":
-		return TrackCatalog.music(secret_id)
-	return TrackCatalog.music(TrackCatalog.track_id(int(NetworkManager.config.get("track", 0)) if online else Global.track_index))
+		return secret_id
+	return TrackCatalog.track_id(int(NetworkManager.config.get("track", 0)) if online else Global.track_index)
 
 
 func _all_ready() -> bool:
@@ -509,7 +510,7 @@ func _open_portal(results: Array[Dictionary]) -> void:
 		add_child(show)
 		show.play(track.path, Global.secret["finalists"])
 		await show.finished
-		AudioManager.play_music(TrackCatalog.music(next_secret))
+		AudioManager.play_music(next_secret)
 		var cheer := CheerScreen.new()
 		cheer.setup(next_secret, Global.secret["finalists"], my_slot, CHEER_WAIT if online else 0.0)
 		cheer.chosen.connect(_on_cheer)

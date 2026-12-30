@@ -370,7 +370,7 @@ func _go(path: String) -> void:
 	if path == SCENE_RACE:
 		AudioManager.stop_music() # a da pista entra quando ela aparece
 	else:
-		AudioManager.play_music("podio" if path == SCENE_PODIUM else "menu")
+		AudioManager.play_music({SCENE_PODIUM: "podio", SCENE_MENU: "menu"}.get(path, "escolha"))
 	Transition.go(path)
 
 

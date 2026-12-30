@@ -30,8 +30,9 @@ cat > atualizar.html <<J
 })();
 </script>
 J
+echo "<script src=\"musica.js?v=$V\"></script>" >> atualizar.html
 sed -i '/<head>/r atualizar.html' index.html
 rm atualizar.html
-for t in "\"mainPack\":\"index-$V.pck\"" "\"index-$V.pck\":" "src=\"index-$V.js\"" "versao.txt"; do
+for t in "\"mainPack\":\"index-$V.pck\"" "\"index-$V.pck\":" "src=\"index-$V.js\"" "versao.txt" "musica.js?v=$V"; do
 	grep -qF "$t" index.html || { echo "ERRO: faltou $t no index.html"; exit 1; }
 done
