@@ -129,7 +129,9 @@ const heliB=once(()=>{const h=new T.Group(),w=mat('#f1ede4',{roughness:.25,metal
   mesh(loft([[.1,.785,-.3,-.05,2.7],[.9,.52,-.12,.12,2.5]],8),red,0,0,0,h);mesh(B(.07,1.05,.5),red,0,.75,3.05,h).rotation.x=-.3;mesh(B(1.1,.05,.3),red,0,.36,2.7,h);
   for(const x of[-.68,.68]){const s=mesh(new T.CapsuleGeometry(.045,2.3,4,8),cm.steel,x,-1.2,-.1,h);s.rotation.x=Math.PI/2;for(const z of[-.6,.5]){const q=mesh(CY(.03,.03,.65,6),cm.steel,x*.86,-.93,z,h);q.rotation.z=x>0?.35:-.35}}mesh(CY(.09,.14,.42,10),cm.steel,0,1,0,h);mesh(new T.SphereGeometry(.05,8,8),cm.lamp,0,-.76,0,h);return h});
 const rotG=B(5.4,.03,.2),bladeM=mat('#8c1418',{roughness:.4}),discM=new T.MeshBasicMaterial({color:'#5a1a1a',transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}),discG=new T.CircleGeometry(2.7,36);discG.rotateX(-Math.PI/2);
+const bombG=new T.SphereGeometry(.8,24,18),bombM=mat('#17151a',{roughness:.35,metalness:.5}),bombR=mat('#000',{emissive:'#ff3410',emissiveIntensity:4}),ringG=new T.TorusGeometry(.82,.09,8,30),spot=(()=>{const g=new T.PlaneGeometry(5,5);g.rotateX(-Math.PI/2);return g})(),spotM=new T.MeshBasicMaterial({map:glow,color:'#ff2a08',transparent:true,blending:T.AdditiveBlending,depthWrite:false});
 const MAKE={
+  bomb(){const o=new T.Group();mesh(bombG,bombM,0,.8,0,o);mesh(ringG,bombR,0,.8,0,o).rotation.x=Math.PI/2;mesh(CY(.12,.16,.3,10),bombR,0,1.65,0,o);const g=new T.Mesh(spot,spotM);g.position.y=.12;o.add(g);return o},
   barrel(){const o=new T.Group(),b=mesh(barG,barM);b.rotation.z=Math.PI/2;const r=new T.Group();r.add(b);r.position.y=.98;o.add(r);o.userData.roll=r;return o},
   block(){const o=new T.Group();mesh(jerG,jerM,0,0,0,o);return o},barrier:()=>bBar(),sign:()=>bSign(),
   rock(r){const o=new T.Group(),m=mesh(bigRock,rockMs[L.w],0,.95,0,o);m.scale.set(1.5,1.42,1.5);m.rotation.set(r()*3,r()*3,0);if(L.w===4){const s=mesh(PROTO.snowr[0],PROTO.snowr[1],0,1.75,0,o);s.scale.set(1.15,.5,1.1)}return o},
@@ -138,6 +140,7 @@ function moveOb(q,o,dt){const u=obU(q,G.t),d=o.userData;
   if(q.hit){const e=G.t-q.hit;if(e>1.6){o.visible=false;return}o.position.x+=q.dir*13*dt;o.position.y+=(11-24*e)*dt;o.position.z-=22*dt;o.rotation.x-=7*dt;o.rotation.z-=q.dir*6*dt}
   else{const h=prof(secAt(q.s),q.s,u);o.position.set(cx(q.s)+u,by(q.s)+(q.kind==='heli'?0:h),-q.s);o.rotation.set(0,bend(q.s),0);
     if(d.roll){const k=q.amp?Math.atan2(prof(secAt(q.s),q.s,u+.4)-prof(secAt(q.s),q.s,u-.4),.8):0;o.rotation.z=k;d.roll.rotation.y=q.amp?Math.PI/2:.12;d.roll.children[0].rotation.x=q.amp?-(u-q.u)*1.05:0}}
+  if(q.born&&!q.hit){const e=G.t-q.born;o.position.y+=Math.max(0,2.2-e*7);o.children[1].scale.setScalar(1+.08*Math.sin(G.t*14))}
   if(d.rot){d.rot.rotation.y+=dt*26;d.tail.rotation.x+=dt*30;d.h.position.y=1.65+Math.sin(G.t*2.4+q.ph)*.16;d.h.rotation.z=q.hit?0:-Math.cos(G.t*q.w*2+q.ph)*.16}}
 
 /* ---------- marcas de pneu, partículas e clima ---------- */
@@ -167,7 +170,8 @@ let me=null,rivals=[];
 const label=(txt,c)=>{const t=tex(256,64,g=>{g.font='800 34px Nunito,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=8;g.strokeStyle='rgba(20,12,8,.8)';g.strokeText(txt,128,32);g.fillStyle='#fff';g.fillText(txt,128,32)}),s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,toneMapped:false}));s.scale.set(2.6,.65,1);s.position.y=2.5;return s};
 const myCfg=()=>({car:save.car,paint:save.paint,decal:save.decal,rim:save.rim,wing:save.wing,num:7});
 function setMe(){const par=me&&me.root.parent;if(me)me.free();me=makeCar(myCfg());(par||S).add(me.root)}
-function setRivals(on){for(const r of rivals)r.free();rivals=on?RIVALS.map((q,i)=>{const m=makeCar(Object.assign({num:[23,8,41,12,5][i]},q));S.add(m.root);m.tag=label(q.name);m.root.add(m.tag);return m}):[];for(const m of MATS)m.envMapIntensity=WORLDS[L.w].env*(m===roadM?.8:1)}
+function addObs(q){const o=MAKE[q.kind](Math.random,q);world.add(o);live.push({s:q.s,o,q});moveOb(q,o,0)}
+function setRivals(list){for(const r of rivals)r.free();rivals=list?list.map((q,i)=>{const m=makeCar(Object.assign({num:[23,8,41,12,5][i]},q));S.add(m.root);m.tag=label(q.name);m.root.add(m.tag);return m}):[];for(const m of MATS)m.envMapIntensity=WORLDS[L.w].env*(m===roadM?.8:1)}
 
 /* ---------- câmera e quadro ---------- */
 let shake=0,snap=true,camY=0,camU=0,frames=0,introK=1;const PV=new T.Vector3();
@@ -176,7 +180,7 @@ function draw(dt){
   const s=G.s,W=WORLDS[L.w],k7=snap?1:1-Math.exp(-dt*7),port=cam.aspect<.8;
   const yawOf=c=>bend(c.s)-Math.atan2(c.uv,Math.max(14,c.speed))*.75;
   poseCar(me,G,dt,yawOf(G));me.root.visible=!(G.inv>0&&G.state!=='over'&&Math.sin(G.t*38)>.35);
-  rivals.forEach((m,i)=>{const c=RV[i];if(!c){m.root.visible=false;return}const d=c.s-s;m.root.visible=d>-5.5&&d<170&&!(c.inv>0&&Math.sin(G.t*38)>.35);if(!m.root.visible)return;poseCar(m,c,dt,yawOf(c));m.tag.visible=d>2.5&&d<60;const z=clamp(d/16,.8,2.6);m.tag.scale.set(2.6*z,.65*z,1);m.tag.position.y=2.2+z*.35;
+  rivals.forEach((m,i)=>{const c=RV[i];if(!c){m.root.visible=false;return}const d=c.s-s;if(c.fora){m.root.visible=false;return}m.root.visible=d>-5.5&&d<170&&!(c.inv>0&&Math.sin(G.t*38)>.35);if(!m.root.visible)return;poseCar(m,c,dt,yawOf(c));m.tag.visible=d>2.5&&d<60;const z=clamp(d/16,.8,2.6);m.tag.scale.set(2.6*z,.65*z,1);m.tag.position.y=2.2+z*.35;if(c.boss){m.tag.visible=false;if(c.cansado&&frames%4===0){const p=m.root.position;puff(p.x+(Math.random()-.5)*1.5,p.y+2.2,p.z+1,'#e8e8ea',{a:.6,z:.8,l:.9,v:[Math.random()-.5,2.5,-c.speed*.5]})}}
     if(!c.air&&c.speed>12&&frames%5===i&&d<60){const q=m.root.position;puff(q.x,q.y+.15,q.z+1.2,DUST[L.w],{a:.26,z:.5,l:.7,v:[(i%2-.5)*2,.8,-c.speed*.6]})}});
   const D=port?9.6:8.4,H=port?4.5:3.5;camY+=((G.falling?camY:lerp(by(s),G.y,.72))-camY)*k7;camU+=(G.u*.78-camU)*(snap?1:1-Math.exp(-dt*8));
   const sb=s-D;shake=Math.max(0,shake-dt*1.5);const sh=shake*shake*2+(G.boost&&!calm?.035:0);
@@ -201,5 +205,5 @@ let gA=.6,gV=0;
 {const f=new T.Mesh(new T.CircleGeometry(14,48),pm('concreto','#5a5654',{roughness:.5}));scaleUV(f.geometry,6,6);f.rotation.x=-Math.PI/2;f.receiveShadow=true;const p=mesh(CY(2.5,2.6,.12,64),mat('#2a2a2e',{metalness:.7,roughness:.35}),0,.06,0),ring=new T.Mesh(new T.TorusGeometry(2.56,.025,8,90),mat('#ffb347',{emissive:'#ff9a2a',emissiveIntensity:5}));ring.rotation.x=Math.PI/2;ring.position.y=.12;
  const wall=new T.Mesh(new T.CylinderGeometry(13,13,9,40,1,true),pm('concreto','#6a5c52',{side:T.BackSide}));scaleUV(wall.geometry,12,2);wall.position.y=4.5;const k=new T.SpotLight('#fff1dc',620,30,.6,.6,1.6);k.position.set(5,8,5);k.target.position.set(0,.5,0);k.castShadow=true;k.shadow.mapSize.set(1024,1024);k.shadow.bias=-.0004;const r=new T.SpotLight('#9cc4ff',420,30,.7,.8,1.6);r.position.set(-6,5,-5);r.target.position.set(0,.5,0);GS.add(f,p,ring,wall,k,k.target,r,r.target);GS.fog=new T.Fog('#3a302a',11,26);GS.background=C('#3a302a')}
 function garIn(on){if(on){R.toneMappingExposure=1.05;GS.environment=studio();for(const m of MATS)m.envMapIntensity=2;GS.add(me.root)}else{R.toneMappingExposure=WORLDS[L.w].night?1.65:1.05;S.add(me.root);for(const m of MATS)m.envMapIntensity=WORLDS[L.w].env*(m===roadM?.8:1)}}
-function drawGarage(dt){gA+=(gV+(calm?0:.25))*dt;gV*=1-Math.min(1,dt*3);me.root.position.set(0,.12,0);me.root.rotation.set(0,gA,0);me.root.visible=true;for(const f of me.flames)f.visible=false;me.body.position.y=0;me.body.rotation.set(0,0,0);for(const w of me.wheels){w.piv.position.y=w.y;w.piv.rotation.y=w.front?.35:0}
-  const a=innerWidth/innerHeight,up=a<1;gcam.aspect=a;gcam.fov=up?46:32;gcam.position.set(0,2.5,up?8.6:9);gcam.setViewOffset(innerWidth,innerHeight,up?0:innerWidth*.2,up?innerHeight*.2:0,innerWidth,innerHeight);gcam.lookAt(0,.75,0);gcam.updateProjectionMatrix();post.b=0;post.draw(GS,gcam,G.t,false)}
+function drawGarage(dt){gA+=(gV+(calm?0:.25))*dt;gV*=1-Math.min(1,dt*3);me.root.position.set(0,.12,0);me.root.rotation.set(0,gA,0);me.root.visible=true;for(const f of me.flames)f.visible=false;me.body.position.y=0;me.body.rotation.set(0,0,0);for(const w of me.wheels){w.piv.position.y=w.y;w.piv.rotation.y=w.front?.28:0}
+  const a=innerWidth/innerHeight,up=a<1;gcam.aspect=a;gcam.fov=up?46:32;gcam.position.set(0,2.5,up?8.6:9);gcam.setViewOffset(innerWidth,innerHeight,up?0:innerWidth*.2,up?innerHeight*.2:0,innerWidth,innerHeight);gcam.lookAt(0,.75,0);gcam.updateProjectionMatrix();post.b=0;post.glow=.1;post.draw(GS,gcam,G.t,false);post.glow=.55}

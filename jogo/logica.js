@@ -24,6 +24,16 @@ const CUPS=[['Copa Ferrugem',[0,1,0,2],'#b4562b'],['Copa Raiz',[2,1,3,1],'#3f7d2
 const POINTS=[10,7,5,3,2,1],PRIZE=[60,42,30,18,12,8];
 const RIVALS=[{name:'Faísca',car:2,paint:5,decal:3,rim:4,wing:2,skill:.02,miss:.04},{name:'Dona Brasa',car:0,paint:3,decal:2,rim:1,wing:1,skill:.008,miss:.05},{name:'Zé Barro',car:1,paint:6,decal:5,rim:0,wing:0,skill:-.012,miss:.09},{name:'Pimenta',car:2,paint:4,decal:1,rim:2,wing:1,skill:-.03,miss:.11},{name:'Trovoada',car:1,paint:8,decal:4,rim:3,wing:0,skill:-.05,miss:.13}];
 
+// chefões do modo solo, um por mundo: hp = pancadas de turbo para vencer
+const BOSSES=[
+ {name:'Sucatão',hp:3,car:1,paint:9,decal:5,rim:0,wing:0,txt:'Feito de restos da cidade'},
+ {name:'Bambuzão',hp:3,car:0,paint:6,decal:3,rim:1,wing:0,txt:'O dono da floresta'},
+ {name:'Raiz Braba',hp:4,car:1,paint:7,decal:3,rim:4,wing:0,txt:'Nunca perdeu no túnel'},
+ {name:'Escorpião',hp:4,car:2,paint:3,decal:3,rim:4,wing:2,txt:'Ataca com o rabo'},
+ {name:'Avalanche',hp:5,car:1,paint:7,decal:2,rim:3,wing:0,txt:'Desce a serra sem freio'},
+ {name:'Barão Neon',hp:6,car:2,paint:2,decal:2,rim:4,wing:2,txt:'O chefão final'}];
+const FASES=30,isBoss=n=>n<=FASES&&n%5===0,worldOf=n=>n<=FASES?((n-1)/5|0):(n-1)%6;
+
 /* ---------- pista ---------- */
 const newCar=o=>Object.assign({s:4,u:0,y:0,vy:0,uv:0,target:0,air:false,falling:0,inv:0,kick:0,speed:0,pitch:0,roll:0,slow:0,ramp:null,tank:.35,boost:false,want:false,draft:0,done:0,gv:0,hits:0,falls:0,st:statsOf(0,{motor:0,turbo:0,pneu:0})},o);
 const G=newCar({me:true,state:'menu',mode:'aventura',hearts:3,got:0,t:0,jumps:0,rt:0});
@@ -72,21 +82,39 @@ function makeTrack(o){ // {seed,w,v,hard,goal,first,race,n}
   const first=[...(o.first||[])];let prev='';
   while(s<o.goal||first.length){let k=first.shift();if(!k){do k=pick(Object.keys(P));while(k===prev)}prev=k;safe(s+3);P[k]()}
   add('road',34);L.end=s;add('road',300);L.len=s;L.safe.sort((a,b)=>a.s-b.s)}
-const makeLevel=n=>makeTrack({n,seed:n*7919+13,w:(n-1)%6,v:Math.min(27+n*.9,42),hard:Math.min(1,(n-1)/11),goal:780+Math.min(n,14)*45,first:n===1?['slalom','jump','pipe','bridge','isles']:n===2?['bumps','slalom']:[]});
+const makeLevel=n=>{const b=isBoss(n),w=worldOf(n);makeTrack({n,boss:b?w+1:0,seed:n*7919+13,w,v:Math.min(27+n*.55,43)*(b?.95:1),hard:Math.min(1,(n-1)/24)*(b?.6:1),goal:b?1900+BOSSES[w].hp*430:780+Math.min(n,18)*38,first:b?['slalom','bumps']:n===1?['slalom','jump','pipe','bridge','isles']:n===2?['bumps','slalom']:[]})};
+const makeOnline=(w,seed)=>makeTrack({n:1,online:1,race:1,seed,w,v:33,hard:.45,goal:1500});
 const makeRace=(cup,i)=>makeTrack({cup,race:i+1,n:cup*4+i+1,seed:cup*9173+i*577+41,w:CUPS[cup][1][i],v:30+cup*1.7+i*.35,hard:Math.min(1,.05+cup*.17+i*.03),goal:1250+cup*90+i*60});
 
 /* ---------- física, igual para todos ---------- */
 const obU=(o,t)=>o.u+(o.amp?Math.sin(t*o.w*2+o.ph)*o.amp:0);
-const SIZE={barrel:[1.35,1.9,1.9],barrier:[1.5,.8,1.6],block:[1.45,.9,1.8],rock:[1.6,1.5,2.4],sign:[1.35,.8,2.6],heli:[1.5,1.7,3.4]};
+const SIZE={barrel:[1.35,1.9,1.9],barrier:[1.5,.8,1.6],block:[1.45,.9,1.8],rock:[1.6,1.5,2.4],sign:[1.35,.8,2.6],heli:[1.5,1.7,3.4],bomb:[1,1,1.9]};
 let fx={};const call=(k,...a)=>fx[k]&&fx[k](...a);
 const base0={vy:0,uv:0,air:false,falling:0,inv:0,kick:0,speed:0,pitch:0,roll:0,slow:0,ramp:null,tank:.35,boost:false,want:false,draft:0,done:0,gv:0,hits:0,falls:0};
-function reset(st){Object.assign(G,base0,{s:4,u:0,target:0,y:by(4),hearts:3,got:0,jumps:0,rt:0},st?{st}:{});RV=[]}
+function reset(st){Object.assign(G,base0,{s:4,u:0,target:0,y:by(4),hearts:3,got:0,jumps:0,rt:0,why:''},st?{st}:{});RV=[];if(L.boss&&G.mode==='aventura')bossUp()}
 function gridUp(cup,st){reset(st); // largada: 6 carros, jogador na última fila
   RV=RIVALS.map((q,i)=>newCar({id:i,name:q.name,miss:Math.max(.02,q.miss-cup*.012),st:Object.assign(statsOf(q.car,{motor:0,turbo:Math.min(5,cup),pneu:Math.min(5,1+cup)}),{spd:.955+cup*.036+q.skill,acc:1.5+cup*.18}),s:30-i*4.2,u:i%2?2.6:-2.6,target:i%2?2.6:-2.6,tank:.3+i*.05}));
   G.s=30-5*4.2;G.u=G.target=2.6;[G,...RV].forEach(c=>c.y=ground(c.s,c.u))}
+function bossUp(){const b=BOSSES[L.boss-1];RV=[newCar({id:0,boss:true,name:b.name,hp:b.hp,max:b.hp,cansado:false,fase:8,solta:4,miss:0,s:42,y:by(42),st:Object.assign(statsOf(b.car,{motor:3,turbo:0,pneu:5}),{tough:1})})]}
+// o chefão foge na frente soltando bombas; de tempos em tempos cansa e dá para bater nele com o turbo
+function bossThink(c,dt){
+  if(G.state!=='play'||c.hp<=0)return;c.fase-=dt;
+  if(c.fase<=0){c.cansado=!c.cansado;c.fase=c.cansado?6.5:Math.max(4.5,6.5-L.boss*.3);if(c.cansado){G.tank=Math.max(G.tank,.55);call('tired',c)}}
+  c.solta-=dt;if(c.cansado||c.solta>0||c.air||c.s-G.s<22)return;
+  const s=c.s-3,ok=x=>x>0&&solid(secAt(x).type);if(!ok(s)||!ok(s+16)||!ok(s-14)||secAt(s).type==='pipe'||L.ramps.some(p=>s>p.s-14&&s<p.s+p.len+30))return;
+  c.solta=Math.max(1,1.7-L.boss*.1);const n=L.boss>4?1+(G.t*7|0)%2:1;
+  for(let i=0;i<n;i++){const o={kind:'bomb',s:s-i*.5,u:clamp(c.u+(i?(c.u>0?-3.4:3.4):0),-5.4,5.4),amp:0,w:1,ph:0,k:1,born:G.t};L.obs.push(o);call('drop',o)}}
+function ram(c){c.hp--;c.cansado=false;c.fase=Math.max(4.5,6.5-L.boss*.3);c.solta=1.5;c.inv=2;c.kick=.5;G.kick=0;G.speed*=.72;call('ram',c);if(c.hp<=0){c.dead=G.t;if(G.state==='play'){G.state='win';G.done=G.rt;call('win')}}}
+// carro de outra pessoa (ou controlado por outro aparelho): segue o que chegou pela rede
+function netMove(c,dt){const n=c.n;if(!n){c.speed=0;return}n.age+=dt;const a=Math.min(.5,n.age+.05),ts=Math.min(n.s+n.v*a,L.len-5),tu=n.u+n.uv*a*.4;
+  if(Math.abs(ts-c.s)>22){c.s=ts;c.u=tu}else{c.s+=(n.age<.5?n.v*dt:0)+(ts-c.s)*Math.min(1,dt*6);c.u+=(tu-c.u)*Math.min(1,dt*10)}
+  const fl=n.f;c.air=!!(fl&1);c.boost=!!(fl&2);c.falling=fl&4?.3:0;c.inv=fl&8?.5:0;c.speed=n.v;c.uv=n.uv;c.vy=n.vy;c.target=c.u;
+  const y=c.air||c.falling?n.y+n.vy*a-GRAV/2*a*a:ground(c.s,c.u)??n.y;c.y+=(y-c.y)*Math.min(1,dt*18);c.pitch+=(n.p-c.pitch)*Math.min(1,dt*10);c.roll+=(n.r-c.roll)*Math.min(1,dt*10);if(n.d)c.done=n.d}
+const pack=c=>[c.s,c.u,c.y,c.speed,c.uv,c.vy,c.pitch,c.roll,(c.air?1:0)|(c.boost?2:0)|(c.falling?4:0)|(c.inv>0?8:0),c.done||0].map(v=>Math.round(v*1000)/1000);
+function unpack(a){if(!Array.isArray(a)||a.length!==10||!a.every(Number.isFinite))return null;const [s,u,y,v,uv,vy,p,r,f,d]=a;return{s:clamp(s,0,L.len-5),u:clamp(u,-9,9),y,v:clamp(v,0,120),uv,vy,p,r,f:f|0,d,age:0}}
 const ranking=()=>[G,...RV].sort((a,b)=>a.done&&b.done?a.done-b.done:a.done?-1:b.done?1:b.s-a.s);
 
-function pilot(c,dt){
+function pilot(c,dt){if(c.net||c.dead)return;
   const sec=secAt(c.s),v=Math.max(L.v,c.speed);let best=0,bc=1e9,want=null;
   for(let i=L.hint;i<L.secs.length;i++){const q=L.secs[i];if(q.type==='gap'&&q!==sec&&q.s0-c.s<v*1.7){const p=L.ramps.find(p=>Math.abs(p.s+p.len+1.5-q.s0)<.5);want=clamp(c.u,p.u-p.w/2+1.6,p.u+p.w/2-1.6);const nx=L.secs[i+1];if(!solid(nx.type))want=clamp(nx.c,p.u-p.w/2+1.4,p.u+p.w/2-1.4);break}
     if(q!==sec&&(q.type==='isle'||q.type==='bridge')&&q.s0-c.s<v*.9){want=q.c;break}if(q.s0-c.s>v*2)break}
@@ -98,8 +126,10 @@ function pilot(c,dt){
     for(const o of near){const d=o.s-c.s,e=Math.abs(u-obU(o,G.t+Math.max(0,d)/v))-SIZE[o.kind][0]-1.05;if(e<0)k+=(6-e*3)*(1.4-d/(v*1.35))}
     for(const o of cars){const e=Math.abs(u-o.u)-1.9;if(e<0)k-=e*.9}
     for(const p of pads)if(Math.abs(u-p.u)<1.2)k-=.5;
+    const b=RV[0];if(b&&b.boss&&b.hp>0){if(c===b&&!b.cansado)k+=Math.abs(u-G.u)*.35;if(c.me&&b.cansado&&b.s>c.s-1&&b.s-c.s<30&&want==null)k+=Math.abs(u-b.u)*1.2}
     if(k<bc){bc=k;best=u}}
   c.target+=clamp(best-c.target,-15*dt,15*dt);
+  const bs=RV[0]&&RV[0].boss?RV[0]:null;if(c.boss){c.want=false;return}if(bs){c.want=c.tank>.08&&bs.cansado&&bs.s-c.s<16;return}
   if(c.tank>.75&&!sec.type.match(/bridge/))c.want=true;if(c.tank<.05)c.want=false}
 
 function hurt(c,fall){if(!c.me&&fall)c.slow=0;c.inv=c.me&&G.mode==='aventura'?1.5:1.1;fall?c.falls++:c.hits++;if(!c.me)return;if(G.mode==='aventura'&&G.state==='play')G.hearts--;call('hurt');if(G.hearts<=0&&G.state==='play'){G.state='over';call('over')}}
@@ -108,9 +138,10 @@ function sim(c,dt){
   const fin=c.done||(c.me&&(G.state==='win'||G.state==='over')),racing=G.state==='play'||G.state==='win';
   c.boost=c.want&&c.tank>0&&!c.falling&&!fin&&c.speed>6;
   if(c.boost){c.tank=Math.max(0,c.tank-dt*.42/c.st.tank);if(!c.tank)c.want=false}else c.tank=Math.min(1,c.tank+dt*.035);
-  let rub=0;if(!c.me&&G.mode==='corrida')rub=clamp((G.s-c.s)/420,-.07,.17);
+  let rub=0;if(!c.me&&G.mode==='corrida')rub=clamp(((G.ref??G.s)-c.s)/420,-.07,.17);
   let goal=L.v*(c.st.spd+rub)*(1+c.kick+c.draft*.05+(c.boost?c.st.boost:0))*(1-c.slow);
-  if(fin)goal=c.me&&G.state==='over'?0:L.v*.75*clamp((L.end+230-c.s-(c.id||0)*7)/120,0,1);
+  if(c.boss)goal=c.dead?0:G.state==='play'?clamp(Math.max(G.speed,L.v*.6)+((c.cansado?6:40)-(c.s-G.s))*.8,L.v*.45,L.v*(G.s>c.s-10&&!c.cansado?1.75:1.5)):L.v*1.3;
+  if(fin&&!c.boss)goal=c.me&&G.state==='over'?0:L.v*.75*clamp((L.end+230-c.s-(c.id||0)*7)/120,0,1);
   if(!(c.air&&goal<c.speed&&!c.falling))c.speed+=(goal-c.speed)*Math.min(1,dt*(fin?1.6:c.falling?6:c.speed<goal?c.st.acc*(c.boost?1.8:1):2.4));
   if(c.falling)c.speed*=1-dt*2.5;
   const s0=c.s;c.s+=c.speed*dt;const sec=secAt(c.s),k=pipeK(sec,c.s),lim=solid(sec.type)?lerp(6.1,8.7,k):7;
@@ -140,14 +171,16 @@ function sim(c,dt){
     if(Math.abs(d)<z[1]+.9&&Math.abs(c.u-obU(o,G.t))<z[0]+.62&&c.y-(g??0)<z[2]){o.hit=G.t;o.dir=c.u<obU(o,G.t)?1:-1;c.slow=.55*(1-c.st.tough);hurt(c);break}}
   if(!c.air)for(const p of L.pads)if(p.s>s0&&p.s<=c.s&&Math.abs(c.u-p.u)<1.7){c.kick=.3;c.tank=Math.min(1,c.tank+.12);if(c.me)call('pad')}
   if(c.me)for(const q of L.stars){if(q.got||q.s<s0-1.2||q.s>c.s+1.4)continue;const hy=(c.y-by(q.s))-(q.h||prof(secAt(q.s),q.s,q.u));if(Math.abs(q.u-c.u)<1.7&&Math.abs(hy)<2.3){q.got=true;G.got++;c.tank=Math.min(1,c.tank+.035);call('star',q)}}
+  if(c.s>=L.end&&!c.done&&L.boss&&G.state==='play'&&RV.length){c.done=1;G.state='over';G.why='fugiu';call('over');return}
   if(c.s>=L.end&&!c.done){c.done=G.rt+1e-4*(c.id||0)+.001;if(c.me){if(G.state==='play'){G.state='win';call('win')}else if(G.state==='menu'){c.done=0;call('rebuild')}}}}
 function tick(dt,keys,boost){
   G.t+=dt;if(G.state==='grid')return;if(G.state!=='menu')G.rt+=dt;
   if(keys)G.target+=keys*15*dt;if(G.state==='play'&&boost!=null)G.want=boost;
   const all=[G,...RV];
-  for(const c of all){let d=0;if(RV.length&&!c.air&&!c.done)for(const o of all){const g=o.s-c.s;if(o!==c&&g>3&&g<17&&Math.abs(o.u-c.u)<1.4&&!o.falling){d=1;c.tank=Math.min(1,c.tank+dt*.14);break}}c.draft=lerp(c.draft,d,Math.min(1,dt*4));sim(c,dt)}
+  for(const c of all){let d=0;if(RV.length&&!c.air&&!c.done)for(const o of all){const g=o.s-c.s;if(o!==c&&g>3&&g<17&&Math.abs(o.u-c.u)<1.4&&!o.falling){d=1;c.tank=Math.min(1,c.tank+dt*.14);break}}c.draft=lerp(c.draft,d,Math.min(1,dt*4));if(c.net)netMove(c,dt);else{if(c.boss)bossThink(c,dt);sim(c,dt)}}
   // toques entre carros
-  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],ds=a.s-b.s,du=a.u-b.u;if(Math.abs(ds)>2.7||Math.abs(du)>1.75||Math.abs(a.y-b.y)>1.1||a.falling||b.falling||a.inv>1||b.inv>1)continue;
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],ds=a.s-b.s,du=a.u-b.u;
+    if(b.boss){if(b.hp>0&&G.state==='play'&&!a.falling&&!b.falling&&Math.abs(ds)<4.4&&Math.abs(du)<2.5&&Math.abs(a.y-b.y)<2.6){if(a.boost&&!b.inv)ram(b);else if(Math.abs(du)>1.2||ds>0){const d=du>=0?1:-1;a.target+=d*9*dt;a.u+=d*3*dt}else if(a.speed>b.speed)a.speed=b.speed;if(G.t-(G.bump||0)>.6){G.bump=G.t;call('touch',b)}}continue}if(Math.abs(ds)>2.7||Math.abs(du)>1.75||Math.abs(a.y-b.y)>1.1||a.falling||b.falling||a.inv>1||b.inv>1)continue;
     if(!a.me&&!b.me&&(a.air||b.air||!solid(secAt(a.s).type)||!solid(secAt(b.s).type)))continue; // rivais não se derrubam das pontes
-    const dir=du>=0?1:-1,p=(1.75-Math.abs(du));if(Math.abs(du)<1.05&&Math.abs(ds)>1.3){const back=ds<0?a:b,front=ds<0?b:a;if(back.speed>front.speed){const v=back.speed-front.speed;back.speed-=v*.6;front.speed+=v*.25}}
-    const q=p*Math.min(1,dt*9);a.u+=dir*q*.5;b.u-=dir*q*.5;a.target+=dir*q*.5;b.target-=dir*q*.5;if((a.me||b.me)&&G.t-(G.bump||0)>.45&&p>.3){G.bump=G.t;call('touch',a.me?b:a)}}}
+    const dir=du>=0?1:-1,p=(1.75-Math.abs(du));if(Math.abs(du)<1.05&&Math.abs(ds)>1.3){const back=ds<0?a:b,front=ds<0?b:a;if(back.speed>front.speed){const v=back.speed-front.speed;if(!back.net)back.speed-=v*.6;if(!front.net)front.speed+=v*.25}}
+    const q=p*Math.min(1,dt*9);if(!a.net){a.u+=dir*q*.5;a.target+=dir*q*.5}if(!b.net){b.u-=dir*q*.5;b.target-=dir*q*.5}if((a.me||b.me)&&G.t-(G.bump||0)>.45&&p>.3){G.bump=G.t;call('touch',a.me?b:a)}}}

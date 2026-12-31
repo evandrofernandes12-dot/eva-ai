@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Bugginho</title>
-<meta name="claude:search" content="Jogo 3D de corrida com carrinhos off-road vistos por trás. A pessoa disputa 6 copas contra 5 adversários, com largada, vácuo, turbo e pódio, ou joga fases de aventura em seis mundos: cidade em ruínas, bambuzal, raízes, cânion, neve e cidade à noite. Tem garagem com motor, turbo, pneus, rodas, pintura e adesivos. Também: corrida, runner, toy car, ramp jump.">
+<meta name="claude:search" content="Jogo 3D de corrida com carrinhos off-road vistos por trás. A pessoa disputa 6 copas contra 5 adversários, com largada, vácuo, turbo e pódio, ou corre online em salas de até 6 pessoas, ou joga o modo solo: 30 fases com um chefão no fim de cada um dos seis mundos: cidade em ruínas, bambuzal, raízes, cânion, neve e cidade à noite. Tem garagem com motor, turbo, pneus, rodas, pintura e adesivos. Também: corrida, runner, toy car, ramp jump.">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -17,6 +17,7 @@
     <div class="mid"><b id="lvl">Fase 1</b><div class="bar"><i id="prog"></i></div><div id="dots"></div></div>
     <div class="right"><span id="stars"></span><button class="sq" id="bPause" aria-label="Pausar"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="3" y="2" width="5" height="16" rx="2"/><rect x="12" y="2" width="5" height="16" rx="2"/></svg></button></div>
   </div>
+  <div id="boss" hidden></div>
   <div id="speed"><b id="kmh">0</b> km/h<span id="draft">Vácuo</span></div>
   <button id="bTurbo" aria-label="Turbo"><i id="tank"></i><span>Turbo</span></button>
 </div>
@@ -26,12 +27,22 @@
 
 <div id="menu">
   <div><h1>Bugginho</h1><p id="where">Preparando a pista…</p></div>
-  <div class="acts" id="menuActs" hidden><button class="go" id="bCups">Campeonato</button>
-    <div class="row"><button class="alt" id="bPlay">Aventura</button><button class="alt" id="bGarage">Garagem</button></div>
+  <div class="acts" id="menuActs" hidden><button class="go" id="bPlay">Jogar solo</button>
+    <div class="row"><button class="alt" id="bCups">Campeonato</button><button class="alt" id="bNet">Online</button><button class="alt" id="bGarage">Garagem</button></div>
     <button class="ghost" id="bSound" aria-pressed="true">Som ligado</button></div>
 </div>
 
 <div class="back" id="pCups" hidden><div class="card wide"><h2>Campeonato</h2><p>Quatro corridas por copa. Fique entre os três primeiros para abrir a próxima.</p><div id="cups"></div><button class="alt" id="bCupsClose">Voltar</button></div></div>
+<div class="back" id="pMap" hidden><div class="card wide"><h2>Modo solo</h2><p>Passe as quatro fases e enfrente o chefão de cada mundo.</p><div id="worlds"></div><button class="alt" id="bMapClose">Voltar</button></div></div>
+<div class="back" id="pNet" hidden><div class="card wide"><h2 id="nT">Online</h2><p id="nP"></p>
+  <div id="nLobby" hidden><label>Seu nome<input id="nNick" maxlength="14" autocomplete="off" placeholder="Como vão te ver"></label>
+    <button class="go" id="nCriar">Criar sala</button>
+    <form id="nForm"><label>Código da sala<input id="nCod" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label><button class="alt">Entrar</button></form>
+    <div id="nSalas"></div></div>
+  <div id="nSala" hidden><div id="nGente"></div>
+    <div id="nHost"><label>Pista<select id="nPista"></select></label><label class="ck"><input type="checkbox" id="nBots" checked> Completar com adversários</label><button class="go" id="nStart">Largar</button></div>
+    <p id="nEspera"></p></div>
+  <button class="alt" id="nVoltar">Voltar</button></div></div>
 <div class="back" id="pPause" hidden><div class="card"><h2>Pausado</h2><p id="pauseP"></p><div class="acts"><button class="go" id="bResume">Continuar</button><div class="row"><button class="alt" id="bRestart">Recomeçar</button><button class="alt" id="bHome">Menu</button></div></div></div></div>
 <div class="back" id="pEnd" hidden><div class="card"><h2 id="eT"></h2><p id="eP"></p><div id="eTable"></div><div class="big"><div><b id="e1"></b><span id="e1l"></span></div><div><b id="e2"></b>estrelas</div></div><div class="acts"><button class="go" id="bNext"></button><div class="row"><button class="alt" id="bGarage2">Garagem</button><button class="alt" id="bHome2">Menu</button></div></div></div></div>
 <div id="pGarage" hidden>
@@ -49,7 +60,7 @@ const codigo=f=>new Promise((ok,no)=>{const s=document.createElement('script');s
 if(!window.THREE)where.textContent='Não foi possível carregar o motor 3D. Confira a internet e recarregue a página.';
 else(async()=>{await Promise.all(nomes.flatMap(k=>[foto(k),foto(k+'_n')]).concat(document.fonts?Promise.race([document.fonts.load('62px "Lilita One"'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):[]));
  where.textContent='Montando o cenário…';await new Promise(r=>setTimeout(r,30));
- try{for(const f of['logica.js','texturas.js','carros.js','cena.js','jogo.js'])await codigo(f)}catch(e){where.textContent='Este aparelho não conseguiu abrir o jogo em 3D.'}})()}
+ try{for(const f of['logica.js','texturas.js','carros.js','cena.js','online.js','jogo.js'])await codigo(f)}catch(e){where.textContent='Este aparelho não conseguiu abrir o jogo em 3D.'}})()}
 </script>
 </body>
 </html>

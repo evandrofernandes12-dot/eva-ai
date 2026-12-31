@@ -114,18 +114,18 @@ function sky(w){if(skies[w])return skies[w];const c=SKYC[w],W=WORLDS[w];
 let STUDIO=null;function studio(){if(STUDIO)return STUDIO;const t=tex(1024,512,(g,w,h)=>{g.fillStyle='#17181c';g.fillRect(0,0,w,h);const box=(x,y,a,b,c)=>{g.fillStyle=c;g.filter='blur(6px)';g.fillRect(x,y,a,b);g.filter='none'};box(60,40,250,70,'#fff');box(420,20,260,80,'#fff');box(760,60,220,60,'#ffe9cc');box(0,170,40,120,'#ffb070');box(330,150,40,150,'#bcd8ff');box(700,160,30,140,'#fff');g.fillStyle='#2b2724';g.fillRect(0,320,w,200)});t.mapping=T.EquirectangularReflectionMapping;return STUDIO=pmrem.fromEquirectangular(t).texture}
 
 /* ---------- pós-processamento: brilho, borrão de velocidade e cor de cinema ---------- */
-const post={on:true,b:0,car:new T.Vector2(.5,.4)};
+const post={on:true,b:0,glow:.55,car:new T.Vector2(.5,.4)};
 {const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(new T.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
  const vs='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',sh=(u,f)=>new T.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:'varying vec2 v;'+f,depthTest:false,depthWrite:false,toneMapped:true});
  const HF={type:T.HalfFloatType};let A=null,B1=null,B2=null;
  const br=sh({t:{value:null},p:{value:new T.Vector2()}},'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i/2)*2.-1.);c+=min(texture2D(t,v+o*p).rgb,vec3(12.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.85,2.2,l),1.);}');
  const bl=sh({t:{value:null},d:{value:new T.Vector2()}},'uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.2;for(int i=1;i<=6;i++){float f=float(i);float w=.133*exp(-f*f*.055)*1.0;c+=(texture2D(t,v+d*f*1.6).rgb+texture2D(t,v-d*f*1.6).rgb)*w;}gl_FragColor=vec4(c,1.);}');
- const fi=sh({t:{value:null},g:{value:null},b:{value:0},asp:{value:1},car:{value:post.car},vp:{value:new T.Vector2(.5,.6)},tm:{value:0},night:{value:0}},`uniform sampler2D t,g;uniform float b,asp,tm,night;uniform vec2 car,vp;
+ const fi=sh({t:{value:null},g:{value:null},b:{value:0},asp:{value:1},car:{value:post.car},vp:{value:new T.Vector2(.5,.6)},gl:{value:.55},tm:{value:0},night:{value:0}},`uniform sampler2D t,g;uniform float b,asp,tm,night,gl;uniform vec2 car,vp;
   float mk(vec2 p){vec2 d=(p-car)*vec2(asp,1.)/vec2(.15,.13);return 1.-smoothstep(.75,1.25,length(d));}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
   void main(){vec2 d=v-vp;float a=b*smoothstep(.1,.8,length(d*vec2(asp,1.)))*(1.-mk(v));float j=h(v*917.+tm);vec3 c=vec3(0.);float w=0.;
    for(int i=0;i<10;i++){vec2 p=v-d*a*((float(i)+j)/10.-.3);float k=1.-.95*mk(p)*step(.001,a);c+=texture2D(t,p).rgb*k;w+=k;}
-   c/=w;c+=texture2D(g,v).rgb*.55;gl_FragColor=vec4(c,1.);
+   c/=w;c+=texture2D(g,v).rgb*gl;gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    vec3 e=gl_FragColor.rgb;float l=dot(e,vec3(.3,.59,.11));e=mix(vec3(l),e,1.06);e=mix(e,e*e*(3.-2.*e),.28);e+=vec3(-.012,-.002,.018)*(1.-l)*(1.-night)+vec3(.018,.006,-.014)*l;
@@ -134,4 +134,4 @@ const post={on:true,b:0,car:new T.Vector2(.5,.4)};
  const pass=(m,o)=>{q.material=m;R.setRenderTarget(o);R.render(qs,qc)};
  post.draw=(S,cam,tm,night)=>{if(!post.on){R.setRenderTarget(null);R.render(S,cam);return}
   R.setRenderTarget(A);R.render(S,cam);const info=R.info.render;post.calls=info.calls;post.tris=info.triangles;br.uniforms.t.value=A.texture;pass(br,B1);for(let i=0;i<2;i++){bl.uniforms.t.value=B1.texture;bl.uniforms.d.value.set((1+i*1.5)/post.w,0);pass(bl,B2);bl.uniforms.t.value=B2.texture;bl.uniforms.d.value.set(0,(1+i*1.5)/post.h);pass(bl,B1)}
-  const u=fi.uniforms;u.t.value=A.texture;u.g.value=B1.texture;u.b.value=post.b;u.tm.value=tm%7;u.night.value=night?1:0;pass(fi,null)}}
+  const u=fi.uniforms;u.t.value=A.texture;u.g.value=B1.texture;u.b.value=post.b;u.gl.value=post.glow;u.tm.value=tm%7;u.night.value=night?1:0;pass(fi,null)}}
