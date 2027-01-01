@@ -1,4 +1,4 @@
-// Bugginho: regras, pistas, física e adversários. Não depende da parte 3D.
+// Adventure Race Turbo: regras, pistas, física e adversários. Não depende da parte 3D.
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 

@@ -1,6 +1,7 @@
 // Interface, som, controles, campeonato e laço principal.
 /* ---------- dados salvos (mantém o progresso da primeira versão) ---------- */
 let save={level:1,stars:0,paint:0,own:[0],sound:true,car:0,decal:1,rim:0,wing:0,cars:[0],decals:[0,1],rims:[0],wings:[0],parts:{motor:0,turbo:0,pneu:0},cups:[],run:null,best:{},med:{},nick:'',pil:0,pils:[0,1],ouro:{}};
+// a chave 'bugginho' é o nome antigo do jogo: não trocar, senão o progresso salvo se perde
 try{save=Object.assign(save,JSON.parse(localStorage.getItem('bugginho')||'{}'))}catch(e){}
 const store=()=>{try{localStorage.setItem('bugginho',JSON.stringify(save))}catch(e){}},myStats=()=>statsOf(save.car,save.parts,save.wing);
 
