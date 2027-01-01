@@ -3,7 +3,7 @@
 const Net={ja:false};{
 let lobby=null,sala=null,cod='',t0=0,vez=null,corrida='',conf=null,acc=0,tab=0,offs=[],premio=0,emFim=false,wait=0,ultimo=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nome=v=>typeof v==='string'&&v.trim()?v.trim().slice(0,14):'Piloto';
-const int=(v,n)=>Number.isInteger(v)&&v>=0&&v<n?v:0,cfgOk=c=>{c=c&&typeof c==='object'?c:{};return{car:int(c.car,CARS.length),paint:int(c.paint,PAINTS.length),decal:int(c.decal,DECALS.length),rim:int(c.rim,RIMS.length),wing:int(c.wing,WINGS.length)}};
+const int=(v,n)=>Number.isInteger(v)&&v>=0&&v<n?v:0,cfgOk=c=>{c=c&&typeof c==='object'?c:{};return{car:int(c.car,CARS.length),paint:int(c.paint,PAINTS.length),decal:int(c.decal,DECALS.length),rim:int(c.rim,RIMS.length),wing:int(c.wing,WINGS.length),pil:int(c.pil,PILOTOS.length)}};
 const gente=()=>sala?sala.peers().filter(p=>p.kind==='viewer'&&p.presence&&Number.isFinite(p.presence.t)).sort((a,b)=>a.presence.t-b.presence.t||(a.peer<b.peer?-1:1)):[];
 const eu=()=>gente().find(p=>p.sameTab),dono=()=>gente()[0],souDono=()=>{const d=dono();return!!d&&d.sameTab};
 const quieto=p=>p&&p.catch(()=>{}),diga=t=>{$('nP').textContent=t};

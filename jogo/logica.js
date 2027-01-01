@@ -3,14 +3,15 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sm=(a,b,v)=>{v=clam
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
 /* ---------- garagem ---------- */
-const PAINTS=[['Fogo','#d42a12','#fff3dc',0],['Mar','#0b8397','#ffe28a',40],['Uva','#5b1fa0','#ffb3e6',90],['Noite','#14161c','#ff7a1a',160],['Chiclete','#f0468f','#ffffff',240],['Campeão','#e0a008','#a3130a',400],['Selva','#2c5a24','#f0d060',120],['Gelo','#dfe8ee','#1669c9',180],['Azul rali','#0f3fae','#ffffff',150],['Cobre','#a4522a','#1d1512',300]];
-const DECALS=[['Liso',0],['Faixas',0],['Raio',80],['Chamas',140],['Xadrez',200],['Camuflado',260]];
+const PAINTS=[['Fogo','#d42a12','#fff3dc',0],['Mar','#0b8397','#ffe28a',40],['Uva','#5b1fa0','#ffb3e6',90],['Noite','#14161c','#ff7a1a',160],['Chiclete','#f0468f','#ffffff',240],['Campeão','#e0a008','#a3130a',400],['Selva','#2c5a24','#f0d060',120],['Gelo','#dfe8ee','#1669c9',180],['Azul rali','#0f3fae','#ffffff',150],['Cobre','#a4522a','#1d1512',300],['Limão','#8fc91d','#16201a',160],['Laranja','#f0680f','#0f2a52',160],['Turquesa','#16b5a4','#ffffff',200],['Vinho','#6d1028','#e8c98a',240],['Grafite','#4a4e55','#e2301a',280],['Ouro','#d9a72c','#1b1510',900]];
+const DECALS=[['Liso',0],['Faixas',0],['Raio',80],['Chamas',140],['Xadrez',200],['Camuflado',260],['Estrelas',180],['Ondas',220],['Zebra',260],['Retrô',320],['Degradê',380]];
 const RIMS=[['Trilha',0,'#8f9296'],['Cinco raios',90,'#c9ccd1'],['Palito',160,'#e8e8ea'],['Disco',220,'#2a2c31'],['Dourada',350,'#d9a02a']];
-const WINGS=[['Sem',0],['Clássico',100],['Corrida',260]];
-const CARS=[{name:'Bugginho',type:'buggy',price:0,spd:0,grip:2,tough:0,turbo:0,txt:'Leve e ágil nas curvas'},{name:'Jipão',type:'jipe',price:350,spd:.008,grip:0,tough:.35,turbo:0,txt:'Perde pouca velocidade ao bater'},{name:'Trovão',type:'cupe',price:700,spd:.03,grip:1,tough:0,turbo:.04,txt:'O mais veloz, com turbo forte'}];
-const PARTS=[['motor','Motor','Velocidade máxima e arrancada'],['turbo','Turbo','Mais força e tanque maior'],['pneu','Pneus','Resposta e firmeza ao virar']];
+const WINGS=[['Sem',0],['Clássico',100],['Corrida',260],['Duplo',480]];
+const CARS=[{name:'Bugginho',type:'buggy',price:0,spd:0,grip:2,tough:0,turbo:0,txt:'Leve e ágil nas curvas'},{name:'Jipão',type:'jipe',price:350,spd:.008,grip:0,tough:.35,turbo:0,txt:'Perde pouca velocidade ao bater'},{name:'Trovão',type:'cupe',price:700,spd:.03,grip:1,tough:0,turbo:.04,txt:'Veloz, com turbo forte'},{name:'Brutus',type:'stock',price:1000,spd:.038,grip:.6,tough:.3,turbo:.02,txt:'Stock car: aguenta pancada'},{name:'Cometa',type:'proto',price:1500,spd:.05,grip:2,tough:.05,turbo:.06,txt:'Protótipo: o turbo mais forte'},{name:'Flecha',type:'formula',price:2200,spd:.062,grip:3.2,tough:-.15,turbo:.04,txt:'Fórmula: a mais veloz, mas frágil'}];
+const PARTS=[['motor','Motor','Mais velocidade e arrancada'],['turbo','Turbo','Mais força e tanque maior'],['dir','Direção','O carro responde mais rápido'],['pneu','Pneus','Mais firme e mais rápido na curva'],['susp','Suspensão','Sai do salto acelerando e sente menos as batidas']];
+const PILOTOS=[{name:'Léo',price:0,m:1,skin:'#c98f68',hair:'#2a1a12',suit:'#27447e',cor:'#ffc21a'},{name:'Bia',price:0,m:0,skin:'#e0a884',hair:'#5a2413',suit:'#b3202e',cor:'#fff3dc'},{name:'Davi',price:150,m:1,skin:'#6f4630',hair:'#15100e',suit:'#1f6b45',cor:'#f4f4f4'},{name:'Nina',price:150,m:0,skin:'#8d5a3d',hair:'#17100f',suit:'#5a2a8c',cor:'#ffc21a'}];
 const partCost=n=>[60,130,240,400,650][n];
-const statsOf=(car,p)=>{const c=CARS[car]||CARS[0];return{spd:1+c.spd+.03*p.motor,acc:1.5+.22*p.motor,grip:c.grip+p.pneu*1.1,tough:c.tough,boost:.2+c.turbo+.03*p.turbo,tank:1+.22*p.turbo}};
+const statsOf=(car,p,wing=0)=>{const c=CARS[car]||CARS[0],q=k=>p[k]||0;return{spd:1+c.spd+.03*q('motor'),acc:1.5+.22*q('motor'),grip:c.grip+q('pneu')*.9+wing*.5,dir:q('dir'),scrub:-.005*q('pneu')-.003*wing,tough:Math.min(.8,c.tough+.07*q('susp')),susp:q('susp'),boost:.2+c.turbo+.03*q('turbo'),tank:1+.22*q('turbo')}};
 
 /* ---------- mundos e copas ---------- */
 const WORLDS=[
@@ -22,7 +23,7 @@ const WORLDS=[
  {name:'Cidade à noite',city:1,night:1,fog:'#141a30',near:40,far:230,sun:'#8fa6ff',sunI:1.5,env:1,road:'#5f636e',edge:'#5c5a62',cliff:'#6a6976',bridge:'#6a4f58',pipe:'#6b6f7c',deep:-26,tex:['asfalto','asfalto','concreto']}];
 const CUPS=[['Copa Ferrugem',[0,1,0,2],'#b4562b'],['Copa Raiz',[2,1,3,1],'#3f7d2c'],['Copa Poeira',[3,0,3,2],'#d98a1f'],['Copa Gelo',[4,1,4,0],'#2f7fc4'],['Copa Neon',[5,4,5,3],'#c02a86'],['Copa Lenda',[3,4,2,5],'#8a1c1c']];
 const POINTS=[10,7,5,3,2,1],PRIZE=[60,42,30,18,12,8];
-const RIVALS=[{name:'Faísca',car:2,paint:5,decal:3,rim:4,wing:2,skill:.02,miss:.04},{name:'Dona Brasa',car:0,paint:3,decal:2,rim:1,wing:1,skill:.008,miss:.05},{name:'Zé Barro',car:1,paint:6,decal:5,rim:0,wing:0,skill:-.012,miss:.09},{name:'Pimenta',car:2,paint:4,decal:1,rim:2,wing:1,skill:-.03,miss:.11},{name:'Trovoada',car:1,paint:8,decal:4,rim:3,wing:0,skill:-.05,miss:.13}];
+const RIVALS=[{name:'Faísca',car:5,pil:2,paint:5,decal:3,rim:4,wing:2,skill:.02,miss:.04},{name:'Dona Brasa',pil:1,car:0,paint:3,decal:2,rim:1,wing:1,skill:.008,miss:.05},{name:'Zé Barro',car:1,paint:6,decal:5,rim:0,wing:0,skill:-.012,miss:.09},{name:'Pimenta',car:3,pil:3,paint:4,decal:1,rim:2,wing:1,skill:-.03,miss:.11},{name:'Trovoada',car:4,pil:0,paint:8,decal:4,rim:3,wing:0,skill:-.05,miss:.13}];
 
 // chefões do modo solo, um por mundo: hp = pancadas de turbo para vencer
 const BOSSES=[
@@ -32,7 +33,7 @@ const BOSSES=[
  {name:'Escorpião',hp:4,car:2,paint:3,decal:3,rim:4,wing:2,txt:'Ataca com o rabo'},
  {name:'Avalanche',hp:5,car:1,paint:7,decal:2,rim:3,wing:0,txt:'Desce a serra sem freio'},
  {name:'Barão Neon',hp:6,car:2,paint:2,decal:2,rim:4,wing:2,txt:'O chefão final'}];
-const FASES=30,isBoss=n=>n<=FASES&&n%5===0,worldOf=n=>n<=FASES?((n-1)/5|0):(n-1)%6;
+const FASES=30,isBoss=n=>n<=FASES&&n%5===0,isAneis=n=>n%5===2||n%5===4,worldOf=n=>n<=FASES?((n-1)/5|0):(n-1)%6;
 
 /* ---------- pista ---------- */
 const newCar=o=>Object.assign({s:4,u:0,y:0,vy:0,uv:0,target:0,air:false,falling:0,inv:0,kick:0,speed:0,pitch:0,roll:0,slow:0,ramp:null,tank:.35,boost:false,want:false,draft:0,done:0,gv:0,hits:0,falls:0,st:statsOf(0,{motor:0,turbo:0,pneu:0})},o);
@@ -81,8 +82,15 @@ function makeTrack(o){ // {seed,w,v,hard,goal,first,race,n}
   add('road',o.race?80:62);line(o.race?52:30,0,5);
   const first=[...(o.first||[])];let prev='';
   while(s<o.goal||first.length){let k=first.shift();if(!k){do k=pick(Object.keys(P));while(k===prev)}prev=k;safe(s+3);P[k]()}
-  add('road',34);L.end=s;add('road',300);L.len=s;L.safe.sort((a,b)=>a.s-b.s)}
-const makeLevel=n=>{const b=isBoss(n),w=worldOf(n);makeTrack({n,boss:b?w+1:0,seed:n*7919+13,w,v:Math.min(27+n*.55,43)*(b?.95:1),hard:Math.min(1,(n-1)/24)*(b?.6:1),goal:b?1900+BOSSES[w].hp*430:780+Math.min(n,18)*38,first:b?['slalom','bumps']:n===1?['slalom','jump','pipe','bridge','isles']:n===2?['bumps','slalom']:[]})};
+  add('road',34);L.end=s;add('road',300);L.len=s;L.safe.sort((a,b)=>a.s-b.s);extras(rng(o.seed+77))}
+// anéis de ouro no lugar das estrelas e itens de força espalhados pela pista
+function extras(r){L.itens=[];
+  if(L.aneis){let u=-99;L.stars=L.stars.sort((a,b)=>a.s-b.s).filter(q=>{if(q.s-u<5.4)return false;u=q.s;q.anel=1;return true});L.stars.forEach((q,i)=>q.i=i)}
+  if(L.n===1&&!L.race)return;const tipos=L.race?['nitro','raio','raio','ima']:L.boss?['escudo','nitro','ima','escudo']:['raio','nitro','ima','escudo','raio'];let k=r()*tipos.length|0;
+  for(let s=L.race?230:150;s<L.end-60;s+=(L.race?250:175)+r()*70)for(let d=0;d<90;d+=6){const q=s+d,ok=x=>solid(secAt(x).type)&&secAt(x).type!=='pipe';if(!ok(q)||!ok(q-16)||!ok(q+16)||L.ramps.some(p=>q>p.s-16&&q<p.s+p.len+4))continue;
+    const us=[-4,0,4].filter(u=>!L.obs.some(o=>Math.abs(o.s-q)<13&&Math.abs(o.u-u)<3.4));if(!us.length)continue;const u=us[r()*us.length|0];L.itens.push({tipo:tipos[k++%tipos.length],s:q,u});L.stars=L.stars.filter(x=>Math.abs(x.s-q)>3||Math.abs(x.u-u)>2);s+=d;break}
+  L.hint=0}
+const makeLevel=n=>{const b=isBoss(n),w=worldOf(n);makeTrack({n,aneis:isAneis(n),boss:b?w+1:0,seed:n*7919+13,w,v:Math.min(27+n*.55,43)*(b?.95:1),hard:Math.min(1,(n-1)/24)*(b?.6:1),goal:b?1900+BOSSES[w].hp*430:780+Math.min(n,18)*38,first:b?['slalom','bumps']:n===1?['slalom','jump','pipe','bridge','isles']:n===2?['bumps','slalom']:[]})};
 const makeOnline=(w,seed)=>makeTrack({n:1,online:1,race:1,seed,w,v:33,hard:.45,goal:1500});
 const makeRace=(cup,i)=>makeTrack({cup,race:i+1,n:cup*4+i+1,seed:cup*9173+i*577+41,w:CUPS[cup][1][i],v:30+cup*1.7+i*.35,hard:Math.min(1,.05+cup*.17+i*.03),goal:1250+cup*90+i*60});
 
@@ -90,7 +98,7 @@ const makeRace=(cup,i)=>makeTrack({cup,race:i+1,n:cup*4+i+1,seed:cup*9173+i*577+
 const obU=(o,t)=>o.u+(o.amp?Math.sin(t*o.w*2+o.ph)*o.amp:0);
 const SIZE={barrel:[1.35,1.9,1.9],barrier:[1.5,.8,1.6],block:[1.45,.9,1.8],rock:[1.6,1.5,2.4],sign:[1.35,.8,2.6],heli:[1.5,1.7,3.4],bomb:[1,1,1.9]};
 let fx={};const call=(k,...a)=>fx[k]&&fx[k](...a);
-const base0={vy:0,uv:0,air:false,falling:0,inv:0,kick:0,speed:0,pitch:0,roll:0,slow:0,ramp:null,tank:.35,boost:false,want:false,draft:0,done:0,gv:0,hits:0,falls:0};
+const base0={vy:0,uv:0,air:false,falling:0,inv:0,kick:0,speed:0,pitch:0,roll:0,slow:0,ramp:null,tank:.35,boost:false,want:false,draft:0,done:0,gv:0,hits:0,falls:0,ima:0,escudo:false,comboN:0,comboI:-1,seq:0,aneis:0};
 function reset(st){Object.assign(G,base0,{s:4,u:0,target:0,y:by(4),hearts:3,got:0,jumps:0,rt:0,why:''},st?{st}:{});RV=[];if(L.boss&&G.mode==='aventura')bossUp()}
 function gridUp(cup,st){reset(st); // largada: 6 carros, jogador na última fila
   RV=RIVALS.map((q,i)=>newCar({id:i,name:q.name,miss:Math.max(.02,q.miss-cup*.012),st:Object.assign(statsOf(q.car,{motor:0,turbo:Math.min(5,cup),pneu:Math.min(5,1+cup)}),{spd:.955+cup*.036+q.skill,acc:1.5+cup*.18}),s:30-i*4.2,u:i%2?2.6:-2.6,target:i%2?2.6:-2.6,tank:.3+i*.05}));
@@ -121,32 +129,34 @@ function pilot(c,dt){if(c.net||c.dead)return;
   if(sec.type==='gap')want=clamp(c.u,L.secs[L.hint+1].c-(solid(L.secs[L.hint+1].type)?5:1),L.secs[L.hint+1].c+(solid(L.secs[L.hint+1].type)?5:1));
   const free=solid(sec.type),lim=free?5.8:sec.w-1.1,c0=free?0:sec.c,lane=c.id!=null?(c.id-2)*1.1:0;
   const near=L.obs.filter(o=>!o.hit&&o.s-c.s>-2&&o.s-c.s<v*1.35&&!(c.miss&&(o.k*7.3+c.id*.37)%1<c.miss)),cars=[G,...RV].filter(o=>o!==c&&o.s-c.s>-2.5&&o.s-c.s<11&&o.speed<c.speed+2);
+  const perto=(L.boss?[]:c.me?[...L.stars,...L.itens]:L.itens).filter(q=>!(c.me&&q.got)&&q.s>c.s&&q.s-c.s<v*.7);
   const pads=L.pads.filter(p=>p.s>c.s&&p.s-c.s<v);
   for(let u=c0-lim;u<=c0+lim+.01;u+=.4){let k=Math.abs(u-c.u)*.12+Math.abs(u-c0-lane)*.05;if(want!=null)k+=Math.abs(u-want)*2;
     for(const o of near){const d=o.s-c.s,e=Math.abs(u-obU(o,G.t+Math.max(0,d)/v))-SIZE[o.kind][0]-1.05;if(e<0)k+=(6-e*3)*(1.4-d/(v*1.35))}
     for(const o of cars){const e=Math.abs(u-o.u)-1.9;if(e<0)k-=e*.9}
     for(const p of pads)if(Math.abs(u-p.u)<1.2)k-=.5;
+    if(want==null)for(const q of perto)if(Math.abs(u-q.u)<1.1)k-=.45;
     const b=RV[0];if(b&&b.boss&&b.hp>0){if(c===b&&!b.cansado)k+=Math.abs(u-G.u)*.35;if(c.me&&b.cansado&&b.s>c.s-1&&b.s-c.s<30&&want==null)k+=Math.abs(u-b.u)*1.2}
     if(k<bc){bc=k;best=u}}
   c.target+=clamp(best-c.target,-15*dt,15*dt);
   const bs=RV[0]&&RV[0].boss?RV[0]:null;if(c.boss){c.want=false;return}if(bs){c.want=c.tank>.08&&bs.cansado&&bs.s-c.s<16;return}
   if(c.tank>.75&&!sec.type.match(/bridge/))c.want=true;if(c.tank<.05)c.want=false}
 
-function hurt(c,fall){if(!c.me&&fall)c.slow=0;c.inv=c.me&&G.mode==='aventura'?1.5:1.1;fall?c.falls++:c.hits++;if(!c.me)return;if(G.mode==='aventura'&&G.state==='play')G.hearts--;call('hurt');if(G.hearts<=0&&G.state==='play'){G.state='over';call('over')}}
+function hurt(c,fall){if(!c.me&&fall)c.slow=0;c.inv=c.me&&G.mode==='aventura'?1.5:1.1;fall?c.falls++:c.hits++;if(!c.me)return;G.comboN=0;if(G.mode==='aventura'&&G.state==='play')G.hearts--;call('hurt');if(G.hearts<=0&&G.state==='play'){G.state='over';call('over')}}
 function sim(c,dt){
   c.inv=Math.max(0,c.inv-dt);c.kick=Math.max(0,c.kick-dt*.13);c.slow=Math.max(0,c.slow-dt*.9);
   const fin=c.done||(c.me&&(G.state==='win'||G.state==='over')),racing=G.state==='play'||G.state==='win';
   c.boost=c.want&&c.tank>0&&!c.falling&&!fin&&c.speed>6;
   if(c.boost){c.tank=Math.max(0,c.tank-dt*.42/c.st.tank);if(!c.tank)c.want=false}else c.tank=Math.min(1,c.tank+dt*.035);
   let rub=0;if(!c.me&&G.mode==='corrida')rub=clamp(((G.ref??G.s)-c.s)/420,-.07,.17);
-  let goal=L.v*(c.st.spd+rub)*(1+c.kick+c.draft*.05+(c.boost?c.st.boost:0))*(1-c.slow);
+  let goal=L.v*(c.st.spd+rub)*(1-(c.st.scrub||0)*clamp((Math.abs(c.uv)-4)/10,0,1))*(1+c.kick+c.draft*.05+(c.boost?c.st.boost:0))*(1-c.slow);
   if(c.boss)goal=c.dead?0:G.state==='play'?clamp(Math.max(G.speed,L.v*.6)+((c.cansado?6:40)-(c.s-G.s))*.8,L.v*.45,L.v*(G.s>c.s-10&&!c.cansado?1.75:1.5)):L.v*1.3;
   if(fin&&!c.boss)goal=c.me&&G.state==='over'?0:L.v*.75*clamp((L.end+230-c.s-(c.id||0)*7)/120,0,1);
   if(!(c.air&&goal<c.speed&&!c.falling))c.speed+=(goal-c.speed)*Math.min(1,dt*(fin?1.6:c.falling?6:c.speed<goal?c.st.acc*(c.boost?1.8:1):2.4));
   if(c.falling)c.speed*=1-dt*2.5;
   const s0=c.s;c.s+=c.speed*dt;const sec=secAt(c.s),k=pipeK(sec,c.s),lim=solid(sec.type)?lerp(6.1,8.7,k):7;
   c.target=clamp(c.target,-lim,lim);
-  const vm=18+c.st.grip,uv=clamp((c.target-c.u)*(10.5+c.st.grip),-vm,vm)*clamp(c.speed/9,0,1);c.uv+=(uv-c.uv)*Math.min(1,dt*18);if(!c.falling)c.u=clamp(c.u+c.uv*dt,-lim,lim);
+  const dr=c.st.dir||0,vm=18+c.st.grip+dr*.6,uv=clamp((c.target-c.u)*(10.5+c.st.grip+dr*1.1),-vm,vm)*clamp(c.speed/9,0,1);c.uv+=(uv-c.uv)*Math.min(1,dt*(18+dr*2.4));if(!c.falling)c.u=clamp(c.u+c.uv*dt,-lim,lim);
   let gy=ground(c.s,c.u),on=null;
   for(const p of L.ramps)if(c.s>=p.s&&c.s<=p.s+p.len&&Math.abs(c.u-p.u)<p.w/2+.5&&gy!=null){const h=p.h*(c.s-p.s)/p.len;if(gy+h<c.y+.9){gy+=h;on=p}}
   const left=c.ramp&&!on&&c.s>c.ramp.s+c.ramp.len;
@@ -156,7 +166,7 @@ function sim(c,dt){
     else if(gy<c.y-.55){c.air=true;c.vy=0}
     else{const gv=(gy-c.y)/dt;if(sec.type==='bumps'&&c.gv>2.2&&gv<c.gv-1.2){c.air=true;c.vy=Math.min(c.gv,6)*.75;c.gv=0}else{c.y=gy;c.gv=sec.type==='bumps'?lerp(c.gv,gv,.5):0}}}
   if(c.air){c.vy-=GRAV*dt;c.y+=c.vy*dt;
-    if(gy!=null&&!c.falling&&c.y<=gy){if(c.y>gy-1.5-Math.max(0,-c.vy*dt)){c.y=gy;c.air=false;if(c.vy<-4)call('land',c,c.vy);c.vy=0;c.gv=0}else c.falling=.01}
+    if(gy!=null&&!c.falling&&c.y<=gy){if(c.y>gy-1.5-Math.max(0,-c.vy*dt)){c.y=gy;c.air=false;if(c.vy<-4){if(c.st.susp)c.kick=Math.max(c.kick,.03*c.st.susp);call('land',c,c.vy)}c.vy=0;c.gv=0}else c.falling=.01}
     if(gy==null&&c.y<by(c.s)-2.2&&!c.falling){c.falling=.01;if(c.me)call('fall')}}
   c.ramp=on;
   if(c.falling&&(c.falling+=dt)>.75){const at=L.safe.filter(q=>q.s<c.s-3).pop()||L.safe[0];hurt(c,true);
@@ -168,9 +178,16 @@ function sim(c,dt){
   c.pitch+=(pt-c.pitch)*Math.min(1,dt*12);c.roll+=(rl-c.roll)*Math.min(1,dt*12);if(c.falling)c.pitch-=dt*1.6;
   if(fin||c.falling)return;
   if(!c.inv)for(const o of L.obs){const d=o.s-c.s;if(o.hit||d>3||d<-3)continue;const z=SIZE[o.kind],g=ground(o.s,o.u);
-    if(Math.abs(d)<z[1]+.9&&Math.abs(c.u-obU(o,G.t))<z[0]+.62&&c.y-(g??0)<z[2]){o.hit=G.t;o.dir=c.u<obU(o,G.t)?1:-1;c.slow=.55*(1-c.st.tough);hurt(c);break}}
+    if(Math.abs(d)<z[1]+.9&&Math.abs(c.u-obU(o,G.t))<z[0]+.62&&c.y-(g??0)<z[2]){o.hit=G.t;o.dir=c.u<obU(o,G.t)?1:-1;if(c.me&&c.escudo){c.escudo=false;c.inv=1;call('escudo',o);break}c.slow=.55*(1-c.st.tough);hurt(c);break}}
   if(!c.air)for(const p of L.pads)if(p.s>s0&&p.s<=c.s&&Math.abs(c.u-p.u)<1.7){c.kick=.3;c.tank=Math.min(1,c.tank+.12);if(c.me)call('pad')}
-  if(c.me)for(const q of L.stars){if(q.got||q.s<s0-1.2||q.s>c.s+1.4)continue;const hy=(c.y-by(q.s))-(q.h||prof(secAt(q.s),q.s,q.u));if(Math.abs(q.u-c.u)<1.7&&Math.abs(hy)<2.3){q.got=true;G.got++;c.tank=Math.min(1,c.tank+.035);call('star',q)}}
+  if(c.me){c.ima=Math.max(0,c.ima-dt);
+    for(const q of L.stars){if(q.got||q.s>c.s+17)continue;if(q.s<s0-1.2){if(q.anel&&!q.foi){q.foi=1;if(q.s>s0-8)G.comboN=0}continue}
+      const puxa=c.ima>0&&q.s>c.s;if(puxa){q.u+=(c.u-q.u)*Math.min(1,dt*7);q.h=lerp(q.h||prof(secAt(q.s),q.s,q.u),c.y-by(q.s),Math.min(1,dt*7));q.mv=1}
+      if(q.s>c.s+1.4)continue;const hy=(c.y-by(q.s))-(q.h||prof(secAt(q.s),q.s,q.u));if(Math.abs(q.u-c.u)<1.75&&(Math.abs(hy)<2.3||c.ima>0)){q.got=true;G.got+=q.anel?2:1;c.tank=Math.min(1,c.tank+(q.anel?.05:.035));
+        if(q.anel){G.aneis++;G.comboN++;if(G.comboN%5===0){c.kick=Math.max(c.kick,.32);call('combo',G.comboN)}}call('star',q)}}
+  }
+  // na corrida os adversários também aproveitam os itens; cada carro pega o seu
+  if(!c.boss&&!c.air)for(const q of L.itens){if(c.me?q.got:c.item===q)continue;if(q.s>s0-1.2&&q.s<=c.s+1.2&&Math.abs(q.u-c.u)<1.9){if(c.me)q.got=true;else c.item=q;if(q.tipo==='raio')c.kick=Math.max(c.kick,L.race?.32:.5);if(q.tipo==='nitro')c.tank=1;if(q.tipo==='ima')c.ima=7;if(q.tipo==='escudo')c.escudo=true;if(c.me)call('item',q)}}
   if(c.s>=L.end&&!c.done&&L.boss&&G.state==='play'&&RV.length){c.done=1;G.state='over';G.why='fugiu';call('over');return}
   if(c.s>=L.end&&!c.done){c.done=G.rt+1e-4*(c.id||0)+.001;if(c.me){if(G.state==='play'){G.state='win';call('win')}else if(G.state==='menu'){c.done=0;call('rebuild')}}}}
 function tick(dt,keys,boost){

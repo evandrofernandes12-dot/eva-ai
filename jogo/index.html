@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Bugginho</title>
-<meta name="claude:search" content="Jogo 3D de corrida com carrinhos off-road vistos por trás. A pessoa disputa 6 copas contra 5 adversários, com largada, vácuo, turbo e pódio, ou corre online em salas de até 6 pessoas, ou joga o modo solo: 30 fases com um chefão no fim de cada um dos seis mundos: cidade em ruínas, bambuzal, raízes, cânion, neve e cidade à noite. Tem garagem com motor, turbo, pneus, rodas, pintura e adesivos. Também: corrida, runner, toy car, ramp jump.">
+<meta name="claude:search" content="Jogo 3D de corrida com carrinhos off-road vistos por trás. A pessoa disputa 6 copas contra 5 adversários, com largada, vácuo, turbo e pódio, ou corre online em salas de até 6 pessoas, ou joga o modo solo: 30 fases com um chefão no fim de cada um dos seis mundos: cidade em ruínas, bambuzal, raízes, cânion, neve e cidade à noite. Há fases de coletar anéis de ouro e itens de turbo, arrancada, ímã e escudo. Tem garagem com seis carros (buggy, jipe, esportivo, stock car, protótipo e fórmula), pilotos e pilotas, motor, turbo, direção, pneus, suspensão, aerofólio, rodas, pintura e desenhos. Também: corrida, runner, toy car, ramp jump.">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -18,7 +18,7 @@
     <div class="right"><span id="stars"></span><button class="sq" id="bPause" aria-label="Pausar"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="3" y="2" width="5" height="16" rx="2"/><rect x="12" y="2" width="5" height="16" rx="2"/></svg></button></div>
   </div>
   <div id="boss" hidden></div>
-  <div id="speed"><b id="kmh">0</b> km/h<span id="draft">Vácuo</span></div>
+  <div id="speed"><b id="kmh">0</b> km/h<span id="draft">Vácuo</span><span id="pw"></span></div>
   <button id="bTurbo" aria-label="Turbo"><i id="tank"></i><span>Turbo</span></button>
 </div>
 <div id="count" aria-live="assertive"></div>
@@ -33,7 +33,7 @@
 </div>
 
 <div class="back" id="pCups" hidden><div class="card wide"><h2>Campeonato</h2><p>Quatro corridas por copa. Fique entre os três primeiros para abrir a próxima.</p><div id="cups"></div><button class="alt" id="bCupsClose">Voltar</button></div></div>
-<div class="back" id="pMap" hidden><div class="card wide"><h2>Modo solo</h2><p>Passe as quatro fases e enfrente o chefão de cada mundo.</p><div id="worlds"></div><button class="alt" id="bMapClose">Voltar</button></div></div>
+<div class="back" id="pMap" hidden><div class="card wide"><h2>Modo solo</h2><p>Passe as quatro fases e enfrente o chefão de cada mundo. Nas fases de borda dourada você coleta anéis.</p><div id="worlds"></div><button class="alt" id="bMapClose">Voltar</button></div></div>
 <div class="back" id="pNet" hidden><div class="card wide"><h2 id="nT">Online</h2><p id="nP"></p>
   <div id="nLobby" hidden><label>Seu nome<input id="nNick" maxlength="14" autocomplete="off" placeholder="Como vão te ver"></label>
     <button class="go" id="nCriar">Criar sala</button>
