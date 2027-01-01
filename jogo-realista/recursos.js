@@ -55,7 +55,8 @@ const DUST=['#a59a86','#8c7a5c','#a98a60','#c9a073','#eef2f8','#7c8494'];
 
 async function luz(w){if(LUZ[w])return LUZ[w];const im=(await foto('luz'+w+'.png',0,false)).image,W=im.width,H=im.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,W,H).data,f=new Float32Array(W*H*4),e=AMB[w].env;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,o=((H-1-y)*W+x)*4;for(let k=0;k<3;k++)f[o+k]=Math.min(12,(d[i+k]/255)**4*40)*e;f[o+3]=1}
-  const t=new T.DataTexture(f,W,H,T.RGBAFormat,T.FloatType);t.mapping=T.EquirectangularReflectionMapping;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;const p=new T.PMREMGenerator(R),q=p.fromEquirectangular(t).texture;p.dispose();t.dispose();return LUZ[w]=q}
+  // 16 bits: o iPhone não suaviza texturas de 32 bits e a luz do céu sumia
+  const hf=new Uint16Array(f.length);for(let i=0;i<f.length;i++)hf[i]=T.DataUtils.toHalfFloat(Math.min(f[i],65000));const t=new T.DataTexture(hf,W,H,T.RGBAFormat,T.HalfFloatType);t.mapping=T.EquirectangularReflectionMapping;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;const p=new T.PMREMGenerator(R),q=p.fromEquirectangular(t).texture;p.dispose();t.dispose();return LUZ[w]=q}
 
 // enfeites que dependem do mundo
 const venta=(m,k)=>{m.onBeforeCompile=s=>{s.uniforms.wd=wind;s.vertexShader='uniform float wd;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
