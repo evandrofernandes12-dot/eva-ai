@@ -24,15 +24,15 @@ let oficinaPronta=false;
 async function preparaOficina(){if(oficinaPronta)return;await gerais();const[a,b,c,d]=await Promise.all([foto('ch5_d.jpg',1),foto('ch5_n.jpg',0),foto('conc_d.jpg',1),foto('conc_n.jpg',0)]);if(oficinaPronta)return;oficinaPronta=true;chaoO.map=a;chaoO.normalMap=b;paredeO.map=c;paredeO.normalMap=d;chaoO.color.set('#fff');paredeO.color.setRGB(1.15,1.3,1.5);chaoO.needsUpdate=paredeO.needsUpdate=true;
   poe('barril',1,GS,-7.6,0,-4.6,1);poe('tambor',1,GS,-7.1,0,-3.6,2);for(let i=0;i<4;i++){const g=new T.Group();g.position.set(7.4,.13+i*.22,-4.2);g.rotation.y=i;poe('pneu',.72,g).rotation.x=Math.PI/2;GS.add(g)}}
 let pilo=null,piloN=0,piloI=-1;
-async function trocaPiloto(){const i=save.pil|0,n=++piloN;if(piloI===i)return;const p=await fazPiloto(i);if(n!==piloN)return;if(pilo)pilo.root.removeFromParent();pilo=p;piloI=i;GS.add(p.root);p.toca('aceno',0);p.fim=G.t}
+async function trocaPiloto(){const i=montado().pil,n=++piloN;if(piloI===i)return;const p=await fazPiloto(i);if(n!==piloN)return;if(pilo)pilo.root.removeFromParent();pilo=p;piloI=i;GS.add(p.root);p.toca('aceno',0);p.fim=G.t}
 let clk=0;
-function garIn(on){if(on){GS.environment=estudio();R.toneMappingExposure=1;GS.add(me.root);R.shadowMap.needsUpdate=true}else{S.add(me.root);me.root.rotation.set(0,0,0);R.toneMappingExposure=AMB[L.w].exp;cam.clearViewOffset()}}
+function garIn(on){if(on){for(const n of me.neve)n.visible=false;meiaLuz(0);GS.environment=estudio();R.toneMappingExposure=1;GS.add(me.root);R.shadowMap.needsUpdate=true}else{S.add(me.root);me.root.rotation.set(0,0,0);R.toneMappingExposure=baseL.exp;cam.clearViewOffset()}}
 // posiciona a câmera deixando espaço para o painel: à direita no computador, embaixo no celular
 function enquadra(x,y,z,tx,ty,fov,dx=.2,dy=.2){const a=innerWidth/innerHeight,up=a<1;gcam.aspect=a;gcam.fov=fov;gcam.position.set(x,y,z);gcam.setViewOffset(innerWidth,innerHeight,up?0:innerWidth*dx,up?innerHeight*dy:0,innerWidth,innerHeight);gcam.lookAt(tx,ty,0);gcam.updateProjectionMatrix()}
 function drawGarage(dt){clk+=dt;wind.value+=dt;const vp=tab==='pil',up=innerWidth<innerHeight;gA+=(gV+(calm||vp?0:.22))*dt;gV*=1-Math.min(1,dt*3);
   if(pilo){pilo.root.visible=vp;if(vp){pilo.mix.update(dt);pilo.root.position.set(0,0,1.5);pilo.root.rotation.y=vp?gA-.6:0;if(G.t-pilo.fim<-9)pilo.toca('parado')}}
   const r=me.root;r.visible=true;r.position.set(vp?-.4:0,0,vp?-2.4:0);r.rotation.set(0,vp?2.3:gA+Math.PI,0);me.blob.visible=true;me.body.position.y=me.ergue;me.body.rotation.set(0,0,0);if(me.dr)me.dr.rotation.z=0;for(const f of me.flames)f.visible=false;for(const w of me.wheels){w.piv.position.y=w.y;w.piv.rotation.y=w.front?w.lock:0}
-  vp?enquadra(0,1.35,up?7.6:6.3,0,up?1.12:1,up?40:26):enquadra(0,1.55,up?10.2:8.2,0,up?.5:.62,up?38:33);post.b=0;const g0=post.glow;post.glow=.25;post.draw(GS,gcam,clk,false);post.glow=g0}
+  vp?enquadra(0,1.35,up?7.6:6.3,0,up?1.12:1,up?40:26):enquadra(0,1.55,up?10.2*Math.max(1,(me.len||4)/4):8.2,0,up?.5:.62,up?38:33);post.b=0;const g0=post.glow;post.glow=.25;post.draw(GS,gcam,clk,false);post.glow=g0}
 
 /* ---------- pódio ---------- */
 const ouroM=new T.MeshPhysicalMaterial({color:'#ffc650',metalness:1,roughness:.18,clearcoat:.5}),prataM=ouroM.clone(),bronzeM=ouroM.clone();prataM.color.set('#dfe3e8');bronzeM.color.set('#c97b45');
@@ -66,7 +66,7 @@ async function festa(lista){const n=++festaN,l=lista.map(q=>({pil:q.me?save.pil|
   atores=ps.map((p,i)=>{const fora=ordem[i].fora,[x,h]=fora?[3.05,0]:DEG[i];p.root.position.set(fora?x:x-.1,h,fora?1:.05);p.root.rotation.y=fora?-.35:-x*.1;const k=i===0?(PILOTOS[ordem[i].pil].m?'festa1':'festa2'):['','palmas','aceno'][i]||'palmas';p.toca(k,0,i*.7);p.ciclo=i===0?['festa1','festa2','danca']:fora?['palmas']:['palmas','aceno'];p.prox=5+i*1.3;p.k=0;PS.add(p.root);return p});
   emFesta=true;festaT=0;R.toneMappingExposure=1;$('pEnd').classList.add('festa');$('hud').hidden=true}
 function limpaFesta(){for(const p of atores){p.mix.stopAllAction();p.root.removeFromParent()}atores=[]}
-function fimFesta(){festaN++;if(!emFesta)return;emFesta=false;limpaFesta();R.toneMappingExposure=AMB[L.w].exp;$('pEnd').classList.remove('festa');snap=true}
+function fimFesta(){festaN++;if(!emFesta)return;emFesta=false;limpaFesta();R.toneMappingExposure=baseL.exp;$('pEnd').classList.remove('festa');snap=true}
 const _m=new T.Matrix4(),_e=new T.Euler(),_q=new T.Quaternion(),_p=new T.Vector3(),_s=new T.Vector3(1,1,1);
 function drawFesta(dt){festaT+=dt;clk+=dt;const up=innerWidth<innerHeight;for(const p of atores){p.mix.update(dt);if(festaT>p.prox){p.prox+=5.5;p.k=(p.k+1)%p.ciclo.length;p.toca(p.ciclo[p.k],.45)}}
   conf.visible=!calm;if(!calm){confP.forEach((c,i)=>{c.y-=c.v*dt;if(c.y<-.2)c.y=6.6;const t=clk*c.w+c.f;conf.setMatrixAt(i,_m.compose(_p.set(c.x+Math.sin(t*.5)*.2,c.y,c.z+Math.cos(t*.4)*.15),_q.setFromEuler(_e.set(t,c.a,t*.7)),_s))});conf.instanceMatrix.needsUpdate=true;for(const f of feixes)f.rotation.z=-f.userData.x*.06+Math.sin(clk*.7+f.userData.x)*.22}

@@ -38,18 +38,18 @@ async function comecar(go,g){ultimo=go.id;wait=Date.now();const sl=sala;
   // carrega o cenário e os carros antes de dizer aos outros que está pronto
   if(inGarage)$('bClose').click();const bs=RIVALS.slice(0,int(go.n,6)).map(cfgOk);if(!await pronto(int(go.w,6),[myCfg(),...g.map(p=>cfgOk(p.presence.cfg)),...bs])||sala!==sl||ultimo!==go.id)return;g=gente();const l=Array.isArray(go.l)?go.l.filter(x=>typeof x==='string').slice(0,6):[],m=eu();if(!m||!l.includes(m.peer)||typeof go.id!=='string')return;
   corrida=go.id;Net.ja=false;acc=0;emFim=false;premio=0;conf={gente:0};const ps=l.map(x=>sala.peers().find(p=>p.peer===x)).filter(Boolean),bots=int(go.n,6);
-  G.mode='corrida';setRivals(null);makeOnline(int(go.w,6),go.seed|0);build();const st=statsOf(0,{motor:2,turbo:2,pneu:2});reset(st); // desempenho igual para todos
+  G.mode='corrida';setRivals(null);makeOnline(int(go.w,6),go.seed|0,CLIMA[go.c]?go.c:'');build();const st=statsOf(0,{motor:2,turbo:2,pneu:2});reset(st); // desempenho igual para todos
   RV=[];l.forEach((x,i)=>{if(x===m.peer)return;const p=ps.find(q=>q.peer===x);RV.push(newCar({id:RV.length,vaga:i,peer:x,net:true,name:p?nome(p.presence.nick):'Piloto',cfg:cfgOk(p&&p.presence.cfg),fora:!p,done:p?0:9999,st}))});
   conf.gente=RV.length;const nomes=ps.map(p=>nome(p.presence.nick).trim().toLowerCase().split(' ')[0]),robo=i=>nomes.includes(RIVALS[i].name.toLowerCase())?['Carlos','Fernanda','Rafael','Mariana','Eduardo'][i]:RIVALS[i].name; // o robô troca de nome se alguém da sala já usa o dele
   for(let i=0,q=Math.min(bots,5-RV.length);i<q;i++)RV.push(newCar({id:RV.length,vaga:l.length+i,bot:true,name:robo(i),cfg:cfgOk(RIVALS[i]),miss:RIVALS[i].miss,st:Object.assign(statsOf(0,{motor:2,turbo:1,pneu:3}),{spd:1.03+RIVALS[i].skill})}));
   const vaga=(c,i)=>{c.s=30-i*4.2;c.u=c.target=i%2?2.6:-2.6;c.y=ground(c.s,c.u)};vaga(G,l.indexOf(m.peer));RV.forEach(c=>vaga(c,c.vaga));
-  setRivals(RV.map(c=>({...c.cfg,name:c.name})));G.t=0;G.state='grid';gridT=0;gridN=0;introK=0;lastPos=RV.length+1;$('lvl').textContent='Sala '+cod;begin();toast(RV.length>bots?'Esperando todos…':WORLDS[L.w].name,1800);
+  setRivals(RV.map(c=>({...c.cfg,name:c.name})));G.t=0;G.state='grid';gridT=0;gridN=0;introK=1;lastPos=RV.length+1;$('lvl').textContent='Sala '+cod;begin();cineLarga(RV.length>bots?()=>toast('Esperando todos…',1800):null);
   wait=Date.now();quieto(sala.presence({pr:corrida,fase:'corrida',st:pack(G),b:null,go:souDono()?go:null}))}
-$('nStart').onclick=()=>{if(!souDono())return;const g=gente().slice(0,6),w=$('nPista').value;const go={id:Math.random().toString(36).slice(2,10),seed:Math.random()*1e9|0,w:w==='x'?Math.random()*6|0:+w,l:g.map(p=>p.peer),n:$('nBots').checked?6-g.length:0,on:0};vez=go;audio();quieto(sala.presence({go}));comecar(go,g)};
+$('nStart').onclick=()=>{if(!souDono())return;const g=gente().slice(0,6),w=$('nPista').value;const go={id:Math.random().toString(36).slice(2,10),seed:Math.random()*1e9|0,w:w==='x'?Math.random()*6|0:+w,c:'',l:g.map(p=>p.peer),n:$('nBots').checked?6-g.length:0,on:0};{const k=$('nClima').value,o=climasDe(go.w);go.c=k==='x'?o[Math.random()*3|0]:k==='r'?o[1]:k}vez=go;audio();quieto(sala.presence({go}));comecar(go,g)};
 // chamado a cada quadro
 Net.passo=dt=>{if(!sala||!corrida||!online())return;const d=souDono();for(const c of RV)if(c.bot)c.net=!d;
   G.ref=(()=>{const h=[G,...RV.filter(c=>c.peer&&!c.fora)];return h.reduce((a,c)=>a+c.s,0)/h.length})();
-  if(d&&!Net.ja&&G.state==='grid'){const go=vez&&vez.id===corrida?vez:null,todos=RV.filter(c=>c.peer&&!c.fora).every(c=>{const p=sala.peers().find(q=>q.peer===c.peer);return!p||p.presence.pr===corrida});if(todos||Date.now()-wait>45000){Net.ja=true;vez={...(go||{id:corrida,l:[]}),on:1};quieto(sala.presence({go:vez}))}}
+  if(d&&!Net.ja&&G.state==='grid'){const go=vez&&vez.id===corrida?vez:null,todos=RV.filter(c=>c.peer&&!c.fora).every(c=>{const p=sala.peers().find(q=>q.peer===c.peer);return!p||p.presence.pr===corrida});if(todos&&!cine||Date.now()-wait>45000){Net.ja=true;vez={...(go||{id:corrida,l:[]}),on:1};quieto(sala.presence({go:vez}))}}
   if(!d&&!Net.ja&&Date.now()-wait>60000)Net.ja=true;
   acc+=dt;if(acc>.066){acc=0;const o={st:pack(G)};if(d)o.b=RV.filter(c=>c.bot).map(pack);quieto(sala.presence(o))}
   if(emFim&&(tab+=dt)>.4){tab=0;placar()}};
@@ -57,7 +57,7 @@ function placar(){const R=ranking(),me=R.indexOf(G);$('eTable').innerHTML=R.map(
 Net.fim=()=>{if(!sala)return;emFim=true;tab=0;const pos=ranking().indexOf(G);premio=Math.round(PRIZE[Math.min(pos,5)]*1.5);save.stars+=premio+G.got;store();quieto(sala.presence({fase:'sala',st:pack(G)}));wait=Date.now();placar();
   $('eP').textContent='Seu tempo: '+fmt(G.done);$('e1').textContent=gente().length;$('e1l').textContent='na sala';$('e2').textContent='+'+(premio+G.got);$('bNext').textContent='Voltar à sala';next=()=>{fimFesta();hide('pEnd');show('pNet');pintaSala()};show('pEnd');festa(ranking().slice(0,3).map(c=>c.me?{me:1}:{name:c.name,pil:c.cfg?c.cfg.pil:0,cor:c.cfg?c.cfg.paint:0}))};
 Net.sair=()=>{if(sala){const s=sala;sala=null;offs.forEach(f=>f());offs=[];quieto(s.leave());if(lobby)quieto(lobby.presence({sala:null}))}corrida='';conf=null;emFim=false;Net.ja=false;delete G.ref};
-$('nPista').innerHTML='<option value="x">Surpresa</option>'+WORLDS.map((w,i)=>`<option value="${i}">${w.name}</option>`).join('');$('nBots').onchange=pintaSala;
+$('nPista').innerHTML='<option value="x">Surpresa</option>'+WORLDS.map((w,i)=>`<option value="${i}">${w.name}</option>`).join('');$('nClima').innerHTML='<option value="">Limpo</option><option value="r">Forte (chuva, areia ou nevasca)</option><option value="neblina">Neblina</option><option value="x">Surpresa</option>';$('nBots').onchange=pintaSala;
 $('nCriar').onclick=()=>{let c='';while(c.length<4)c+='ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0];entrar(c)};
 $('nForm').onsubmit=e=>{e.preventDefault();const c=$('nCod').value.trim().toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))entrar(c);else diga('O código tem 4 letras ou números.')};
 $('nSalas').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)entrar(b.dataset.c)};

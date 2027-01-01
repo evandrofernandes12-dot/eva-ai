@@ -14,7 +14,9 @@ const conta=p=>{carga.n++;passoCarga();return p.then(x=>{carga.ok++;passoCarga()
 const uma=(k,f)=>{let p=guarda.get(k);if(!p){p=conta(f().catch(()=>new Promise(r=>setTimeout(r,900)).then(f)));p.catch(()=>guarda.delete(k));guarda.set(k,p)}return p};
 function passoCarga(){const b=$('barra');if(b)b.style.transform='scaleX('+(carga.n?carga.ok/carga.n:0)+')'}
 const foto=(f,srgb,rep=true)=>uma('t/'+f,()=>TLd.loadAsync('t/'+f).then(t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy())}return t}));
-const gltf=f=>uma(f,()=>GLd.loadAsync(f+'.glb'));
+// os modelos vão dentro de arquivos .js, que abrem para qualquer visitante do link
+const chegou={};self.modelo=(f,b)=>{chegou[f]=b};
+const gltf=f=>uma(f,()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'.js';s.onload=()=>{s.remove();const b=chegou[f];delete chegou[f];b?ok(b):no(new Error(f))};s.onerror=()=>{s.remove();no(new Error(f))};document.head.append(s)}).then(b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return GLd.parseAsync(u.buffer,'')}));
 // as posições vêm comprimidas em inteiros; abre em decimais antes de mover
 const solta=g=>{g=g.clone();for(const k of['position','normal','tangent']){const a=g.attributes[k];if(!a)continue;const n=a.itemSize,f=new Float32Array(a.count*n);for(let i=0;i<a.count;i++)for(let j=0;j<n;j++)f[i*n+j]=a[['getX','getY','getZ','getW'][j]](i);g.setAttribute(k,new T.BufferAttribute(f,n))}return g};
 // peça de cenário com base no chão e altura 1

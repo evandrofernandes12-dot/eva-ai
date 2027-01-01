@@ -81,22 +81,32 @@ const flameM=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.
 const flameG=(()=>{const g=new T.CylinderGeometry(.075,.012,.95,14,6,true);g.rotateX(-Math.PI/2);g.translate(0,0,.47);return g})();
 const sombraT=tex(128,256,(x)=>{x.clearRect(0,0,128,256);x.filter='blur(13px)';x.fillStyle='#000';x.fillRect(26,30,76,196)}),sombraM=new T.MeshBasicMaterial({map:sombraT,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
 const ESCAPE={buggy:[[-.2,.62],[.2,.62]],jipe:[[-.5,.42],[.5,.42]],cupe:[[-.62,.3],[.62,.3]],stock:[[-.55,.28],[.55,.28]],proto:[[-.18,.42],[.18,.42]],formula:[[-.1,.5],[.1,.5]]};
+// pneu de neve: garras de borracha, pregos de metal e corrente em volta da banda de rodagem
+const borN=mat('#1a1b1d',{roughness:.95}),pregoM=mat('#d9dde2',{metalness:1,roughness:.25}),neveM=mat('#e9eef4',{roughness:.9}),cacheN=new Map();
+function pneuNeve(ps){const k=ps[0].g;if(cacheN.has(k))return cacheN.get(k);const b=new T.Box3();let R0=0;for(const q of ps){b.union(q.g.boundingBox);}
+  // raio e largura só do pneu: a parte mais afastada do centro
+  let x0=9,x1=-9;for(const q of ps){const P=q.g.attributes.position;for(let i=0;i<P.count;i++)R0=Math.max(R0,Math.hypot(P.getY(i),P.getZ(i)))}for(const q of ps){const P=q.g.attributes.position;for(let i=0;i<P.count;i++)if(Math.hypot(P.getY(i),P.getZ(i))>R0*.965){x0=Math.min(x0,P.getX(i));x1=Math.max(x1,P.getX(i))}}
+  const w=x1-x0,xm=(x0+x1)/2,N=26,E=new T.Object3D(),g=new T.Group(),bl=new T.InstancedMesh(B(w*.3,R0*.06,R0*.13),borN,N*3),pr=new T.InstancedMesh(new T.CylinderGeometry(R0*.014,R0*.018,R0*.05,6),pregoM,N*2),nv=new T.InstancedMesh(B(w*.16,R0*.035,R0*.1),neveM,N*2),el=new T.InstancedMesh(new T.TorusGeometry(R0*.03,R0*.009,5,8),pregoM,9*11);
+  const poe=(m,i,a,x,r,ry=0,rx=0)=>{E.position.set(xm+x,Math.cos(a)*r,Math.sin(a)*r);E.rotation.set(a+rx,ry,0,'XYZ');E.updateMatrix();m.setMatrixAt(i,E.matrix)};
+  for(let i=0;i<N;i++){const a=i/N*TAU;poe(bl,i*3,a,-w*.35,R0*1.005,.25);poe(bl,i*3+1,a+.5/N*TAU,0,R0*1.005);poe(bl,i*3+2,a,w*.35,R0*1.005,-.25);poe(pr,i*2,a,-w*.27,R0*1.03);poe(pr,i*2+1,a+.5/N*TAU,w*.2,R0*1.03);poe(nv,i*2,a+.5/N*TAU,-w*.3,R0*.995);poe(nv,i*2+1,a+.5/N*TAU,w*.3,R0*.995)}
+  for(let i=0;i<9;i++)for(let j=0;j<11;j++){const a=i/9*TAU,t=j/10-.5;poe(el,i*11+j,a+Math.abs(t)*.12,t*w*1.06,R0*1.045-(Math.abs(t)>.44?R0*.05:0),j%2?.5:-.5,j%2?1.2:0)}
+  for(const m of[bl,pr,nv,el]){m.castShadow=m===bl;m.frustumCulled=false;g.add(m)}cacheN.set(k,g);return g}
 // cfg.cheio usa o modelo detalhado; os adversários usam o mais leve
 const arqDe=cfg=>cfg.boss?chefeArq(cfg.mundo):CARROID[cfg.car]+(cfg.cheio?'':'_l');
 function makeCar(cfg){const ch=cfg.boss?CHEFE[cfg.mundo]:null,type=ch?'':CARROID[cfg.car],M=moldes[arqDe(cfg)]||moldes[CARROID[cfg.car]]||moldes[CARROID[cfg.car]+'_l'],root=new T.Group(),eixo=new T.Group(),body=new T.Group(),own=[],tr=new Map(),k=ch?ch.k:ESC[type];root.rotation.order='YXZ';
   const P=PAINTS[cfg.paint]||PAINTS[0],mp=pintura(new T.MeshStandardMaterial(),cfg,M.bb),sec=new T.MeshPhysicalMaterial({color:P[2],roughness:.35,metalness:.2,clearcoat:1});own.push(mp,sec);
   const troca=m=>{if(tr.has(m))return tr.get(m);let n=m;if(!ch||ch.monstro){const jp=type==='jipe'||ch&&ch.monstro;if(m.name===(jp?'cromado':'pintura')){n=pintura(m,cfg,M.bb);own.push(n)}else if(m.name==='friso'||jp&&m.name==='pintura'){n=sec}else if(/^aro2?$|Rim[12]|^Disc$/.test(m.name)&&cfg.rim>0&&m.name!=='Disc'){const a=ARO[cfg.rim];n=m.clone();n.color.set(a[0]);n.metalness=a[1];n.roughness=a[2];own.push(n)}}tr.set(m,n);return n};
-  const poe=(ps,g)=>{for(const q of ps){const o=new T.Mesh(q.g,troca(q.m));o.castShadow=!q.m.userData.vidro;o.receiveShadow=true;if(q.m.userData.vidro)o.renderOrder=3;g.add(o)}};
+  const poe=(ps,g)=>{for(const q of ps){const o=new T.Mesh(q.g,troca(q.m));o.castShadow=!q.m.userData.vidro;o.receiveShadow=true;o.userData.carro=1;if(q.m.userData.vidro)o.renderOrder=3;g.add(o)}};
   poe(M.corpo,body);if(type)aerofolio(cfg.wing|0,type,M,mp,body);
   const ergue=ch&&ch.monstro?.55:0;body.position.y=ergue;eixo.scale.setScalar(k);eixo.position.y=-M.base*k;eixo.add(body);
-  const wheels=M.rodas.map(w=>{const piv=new T.Group(),g=new T.Group(),z=ch&&ch.monstro?1.75:1;piv.position.copy(w.o);if(z>1){piv.position.x*=1.12;piv.position.y=w.r*z+M.base}poe(w.ps,g);g.scale.setScalar(z);if(cfg.car===0&&!ch&&cfg.rim>0)g.userData.r=1;piv.add(g);eixo.add(piv);return{piv,w:g,front:w.o.z<0,y:piv.position.y,r:w.r*z*k,lock:type==='formula'?.16:type==='buggy'||type==='jipe'?.22:.26}});
+  const neve=[],wheels=M.rodas.map(w=>{const piv=new T.Group(),g=new T.Group(),z=ch&&ch.monstro?1.75:1;piv.position.copy(w.o);if(z>1){piv.position.x*=1.12;piv.position.y=w.r*z+M.base}poe(w.ps,g);const nv=pneuNeve(w.ps).clone();nv.visible=false;g.add(nv);neve.push(nv);g.scale.setScalar(z);if(cfg.car===0&&!ch&&cfg.rim>0)g.userData.r=1;piv.add(g);eixo.add(piv);return{piv,w:g,front:w.o.z<0,y:piv.position.y,r:w.r*z*k,lock:type==='formula'?.16:type==='buggy'||type==='jipe'?.22:.26}});
   const b0=BANCO[type];let dr=null;if(b0&&sentC[cfg.pil|0]){const s=sentC[cfg.pil|0];dr=new T.Group();dr.position.set(b0[0],b0[1],b0[2]);dr.scale.setScalar(b0[3]);dr.rotation.y=Math.PI;for(const[g,m]of s.ps){let gg=g;if(b0[4]>-5){const P2=g.attributes.position,I=g.index.array,o=[];for(let i=0;i<I.length;i+=3)if([0,1,2].every(j=>P2.getY(I[i+j])>b0[4]))o.push(I[i],I[i+1],I[i+2]);gg=g.clone();gg.setIndex(o)}const q=new T.Mesh(gg,m);q.castShadow=q.receiveShadow=true;dr.add(q)}const h=capacete(cfg.pil|0);h.position.copy(s.cab);h.position.y+=.085;h.position.z+=.03;dr.add(h);body.add(dr)}
   const zt=M.bb.max.z,flames=(ESCAPE[type]||[[-.4,.6],[.4,.6]]).map(([x,y])=>{const f=new T.Mesh(flameG,flameM);f.position.set(x,y,zt-.12);f.visible=false;f.renderOrder=4;body.add(f);return f});
   const wid=(M.bb.max.x-M.bb.min.x)*k,len=(M.bb.max.z-M.bb.min.z)*k,blob=new T.Mesh(new T.PlaneGeometry(wid*1.5,len*1.26),sombraM);blob.rotation.x=-Math.PI/2;blob.position.y=.045;blob.renderOrder=2;root.add(eixo,blob);
-  return{root,eixo,body,ergue,dr,wheels,flames,blob,wid,len,alt:(M.bb.max.y-M.base)*k,firme:{formula:.35,proto:.45,cupe:.5,stock:.6}[type]||1,sq:0,
+  return{root,neve,eixo,body,ergue,dr,wheels,flames,blob,wid,len,alt:(M.bb.max.y-M.base)*k,firme:{formula:.35,proto:.45,cupe:.5,stock:.6}[type]||1,sq:0,
     free(){for(const m of own)m.dispose();blob.geometry.dispose();root.removeFromParent()}}}
 function poseCar(m,c,dt,yaw){
-  m.root.position.set(cx(c.s)+c.u,c.y,-c.s);m.root.rotation.set(c.pitch,yaw,c.roll);m.sq=Math.max(0,m.sq-dt*1.6);
+  m.root.position.set(mx(c.s,c.u),c.y,mz(c.s,c.u));for(const n of m.neve)n.visible=L.w===4;m.root.rotation.set(c.pitch,yaw,c.roll);m.sq=Math.max(0,m.sq-dt*1.6);
   const s=c.s,t=c.air?0:Math.sin(s*1.9)*.011+Math.sin(s*3.7)*.006,f=m.firme;m.body.position.y=m.ergue+(t-m.sq*.22)*f;m.body.rotation.z=clamp(c.uv*.0075,-.1,.1)*f;m.body.rotation.x=(clamp((c.boost?.03:0)-c.slow*.07,-.06,.05)+t*.4)*f;
   if(m.dr)m.dr.rotation.z=clamp(c.uv*.008,-.12,.12);
   for(const w of m.wheels){w.w.rotation.x-=c.speed*dt/w.r;w.piv.position.y=lerp(w.piv.position.y,c.air?w.y-.13*f:w.y,Math.min(1,dt*12));if(w.front)w.piv.rotation.y=clamp(-c.uv*.017,-w.lock,w.lock)}
@@ -104,3 +114,6 @@ function poseCar(m,c,dt,yaw){
   if(c.dead){const e=G.t-c.dead;m.body.rotation.x+=e*3;m.body.rotation.z+=e*4;m.body.position.y+=Math.max(0,8*e-7*e*e);m.root.visible=e<2.2}else if(c.boss&&c.cansado)m.body.rotation.z+=Math.sin(G.t*22)*.03}
 // tudo que um carro precisa antes de aparecer
 const carregaCarro=cfg=>Promise.all([molde(arqDe(cfg)),...(BANCO[CARROID[cfg.car]]&&!cfg.boss?[sentado(cfg.pil|0)]:[])]);
+
+// dentro do túnel os carros recebem menos reflexo do céu
+let meiaV=0;function meiaLuz(t){if(Math.abs(t-meiaV)<.02&&!(t<.01&&meiaV))return;meiaV=t<.01?0:t;const v=new Set();S.traverse(o=>{if(!o.isMesh||!o.userData.carro)return;const m=o.material;if(v.has(m)||m.envMapIntensity===undefined)return;v.add(m);if(m.userData.e0===undefined)m.userData.e0=m.envMapIntensity;m.envMapIntensity=m.userData.e0*(1-.78*meiaV)})}
