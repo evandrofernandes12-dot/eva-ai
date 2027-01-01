@@ -43,12 +43,12 @@ button:disabled{cursor:default}
 #pw{display:block;color:#ffd98a;position:absolute;bottom:calc(100% + 32px);font-size:20px;white-space:nowrap}
 /* botões da corrida: tamanhos e lado vêm dos ajustes */
 #hud{transition:opacity 200ms var(--out)}#hud.some{opacity:0}#hud.some *{pointer-events:none}
-#bts{position:absolute;right:16px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap-reverse;align-items:flex-end;gap:12px;max-width:calc((104px*var(--turbo,1) + 80px*max(var(--freio,1),var(--item,1))) + 14px)}
+#bts{position:absolute;right:16px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap-reverse;align-items:flex-end;gap:12px;max-width:calc((104px*var(--turbo,1) + 80px*var(--freio,1)) + 14px)}
 #bts:has(#bAcel:not([hidden])){max-width:calc((104px*var(--turbo,1) + 92px*var(--acel,1)) + 14px)}
 .bt{width:calc(var(--d)*var(--z,1));height:calc(var(--d)*var(--z,1));min-height:0;border-radius:50%;padding:0;pointer-events:auto;touch-action:none;color:#fff;background:rgba(16,17,19,.6);box-shadow:inset 0 0 0 2px rgba(255,255,255,.75);overflow:hidden;position:relative;font:italic 800 calc(20px*var(--z,1))/1 var(--t);text-shadow:0 1px 4px rgba(0,0,0,.9);display:grid;place-items:center}
 .bt svg{width:52%;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
-#bTurbo{--d:104px;--z:var(--turbo,1);font-size:calc(25px*var(--z))}#bAcel{--d:92px;--z:var(--acel,1)}#bFreio{--d:76px;--z:var(--freio,1)}#bItem{--d:76px;--z:var(--item,1)}
-#bItem svg{stroke:none;width:58%}#bItem .seg2{position:absolute;width:26%;right:15%;bottom:12%}#bItem.vazio{color:rgba(255,255,255,.6);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+#bTurbo{--d:104px;--z:var(--turbo,1);font-size:calc(25px*var(--z))}#bAcel{--d:92px;--z:var(--acel,1)}#bFreio{--d:76px;--z:var(--freio,1)}
+
 #bTurbo i{position:absolute;inset:0;background:linear-gradient(0deg,#ff4d12,#ffb21a);opacity:.88;transform-origin:50% 100%;transform:scaleY(0)}
 .bt span{position:relative}
 #volante{position:absolute;left:16px;bottom:max(20px,env(safe-area-inset-bottom));--k:calc(140px*var(--dir,1))}

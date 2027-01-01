@@ -112,7 +112,7 @@ function makeTrack(o){ // {seed,w,v,hard,goal,first,race,n}
   add('road',o.race?80:62);line(o.race?52:30,0,5);
   // um saco com todos os trechos, sorteado sem repetir até acabar
   const first=[...(o.first||[])];let saco=[],prev='',s2=0;
-  while(s<o.goal||first.length){let k=first.shift();if(!k){if(!saco.length){saco=Object.keys(P);for(let i=saco.length-1;i>0;i--){const j=r()*(i+1)|0;[saco[i],saco[j]]=[saco[j],saco[i]]}if(saco[0]===prev)saco.push(saco.shift());if(!s2){s2=1;for(const k of['tunel','fechada']){saco.splice(saco.indexOf(k),1);saco.splice(1+(r()*4|0),0,k)}}}k=saco.shift()}prev=k;safe(s+3);P[k]()}
+  while(s<o.goal*(o.boss?1:1.7)||first.length){let k=first.shift();if(!k){if(!saco.length){saco=Object.keys(P);for(let i=saco.length-1;i>0;i--){const j=r()*(i+1)|0;[saco[i],saco[j]]=[saco[j],saco[i]]}if(saco[0]===prev)saco.push(saco.shift());if(!s2){s2=1;for(const k of['tunel','fechada']){saco.splice(saco.indexOf(k),1);saco.splice(1+(r()*4|0),0,k)}}}k=saco.shift()}prev=k;safe(s+3);P[k]()}
   add('road',34);L.end=s;add('road',300);L.len=s;L.safe.sort((a,b)=>a.s-b.s);assenta();extras(rng(o.seed+77))}
 // poucos anéis de ouro no lugar das moedas e itens de força espalhados pela pista
 function extras(r){L.itens=[];
@@ -132,7 +132,7 @@ const obU=(o,t)=>o.u+(o.amp?Math.sin(t*o.w*2+o.ph)*o.amp:0);
 const SIZE={barrel:[1.35,1.9,1.9],barrier:[1.5,.8,1.6],block:[1.45,.9,1.8],rock:[1.6,1.5,2.4],sign:[1.35,.8,2.6],heli:[1.5,1.7,3.4],bomb:[1,1,1.9]};
 let fx={};const call=(k,...a)=>fx[k]&&fx[k](...a);
 const base0={vy:0,uv:0,air:false,falling:0,inv:0,kick:0,speed:0,pitch:0,roll:0,slow:0,ramp:null,tank:.35,boost:false,want:false,draft:0,done:0,gv:0,hits:0,falls:0,ima:0,tb:0,escudo:false,comboN:0,comboI:-1,seq:0,aneis:0,gas:1,freio:0};
-function reset(st){Object.assign(G,base0,{s:4,u:0,target:0,y:by(4),hearts:3,got:0,jumps:0,rt:0,why:'',bolso:[]},st?{st}:{});RV=[];if(L.boss&&G.mode==='aventura')bossUp()}
+function reset(st){Object.assign(G,base0,{s:4,u:0,target:0,y:by(4),hearts:3,got:0,jumps:0,rt:0,why:''},st?{st}:{});RV=[];if(L.boss&&G.mode==='aventura')bossUp()}
 function gridUp(cup,st){reset(st); // largada: 6 carros, jogador na última fila
   RV=RIVALS.map((q,i)=>newCar({id:i,name:q.name,miss:Math.max(.02,q.miss-cup*.012),st:Object.assign(statsOf(q.car,{motor:0,turbo:Math.min(5,cup),pneu:Math.min(5,1+cup)}),{spd:.955+cup*.036+q.skill,acc:1.5+cup*.18}),s:30-i*4.2,u:i%2?2.6:-2.6,target:i%2?2.6:-2.6,tank:.3+i*.05}));
   G.s=30-5*4.2;G.u=G.target=2.6;[G,...RV].forEach(c=>c.y=ground(c.s,c.u))}
@@ -226,7 +226,7 @@ function sim(c,dt){
         if(q.anel){G.aneis++;G.comboN++;if(G.comboN%5===0){c.kick=Math.max(c.kick,.32);call('combo',G.comboN)}}call('star',q)}}
   }
   // na corrida os adversários também aproveitam os itens; cada carro pega o seu
-  if(!c.boss&&!c.air)for(const q of L.itens){if(c.me?q.got:c.item===q)continue;if(q.s>s0-1.2&&q.s<=c.s+1.2&&Math.abs(q.u-c.u)<1.9){if(!c.me){c.item=q;usaItem(c,q.tipo)}else if(G.auto){q.got=true;usaItem(c,q.tipo)}else if(G.bolso.length<2){q.got=true;G.bolso.push(q.tipo);call('pega',q)}}}
+  if(!c.boss&&!c.air)for(const q of L.itens){if(c.me?q.got:c.item===q)continue;if(q.s>s0-1.2&&q.s<=c.s+1.2&&Math.abs(q.u-c.u)<1.9){if(!c.me){c.item=q;usaItem(c,q.tipo)}else{q.got=true;usaItem(c,q.tipo)}}}
   if(c.s>=L.end&&!c.done&&L.boss&&G.state==='play'&&RV.length){c.done=1;G.state='over';G.why='fugiu';call('over');return}
   if(c.s>=L.end&&!c.done){c.done=G.rt+1e-4*(c.id||0)+.001;if(c.me){if(G.state==='play'){G.state='win';call('win')}else if(G.state==='menu'){c.done=0;call('rebuild')}}}}
 function tick(dt,keys,boost){
@@ -248,12 +248,12 @@ const DESAFIOS=[
  {nome:'Lataria intacta',w:1,tipo:'limpo',v:31,hard:.3,goal:1000,premio:70},
  {nome:'Caça aos anéis',w:3,tipo:'aneis',k:.7,v:31,hard:.25,goal:1200,premio:80},
  {nome:'De último a primeiro',w:2,tipo:'cacada',cup:0,premio:100},
- {nome:'Pé embaixo',w:3,tipo:'turbo',k:8,v:33,hard:.3,goal:1350,premio:100},
+ {nome:'Pé embaixo',w:3,tipo:'turbo',k:12,v:33,hard:.3,goal:1350,premio:100},
  {nome:'Gelo fino',w:4,tipo:'limpo',v:34,hard:.5,goal:1250,premio:120},
  {nome:'Relógio na mata',w:1,tipo:'tempo',k:.98,v:35,hard:.45,goal:1400,premio:130},
  {nome:'Ouro na neve',w:4,tipo:'aneis',k:.8,v:35,hard:.5,goal:1400,premio:140},
  {nome:'Ultrapassagem no cânion',w:3,tipo:'cacada',cup:2,premio:170},
- {nome:'Turbo nas raízes',w:2,tipo:'turbo',k:10,v:36,hard:.55,goal:1600,premio:180},
+ {nome:'Turbo nas raízes',w:2,tipo:'turbo',k:15,v:36,hard:.55,goal:1600,premio:180},
  {nome:'Contra a madrugada',w:5,tipo:'tempo',k:1.03,v:38,hard:.7,goal:1650,premio:240},
  {nome:'Rei da noite',w:5,tipo:'cacada',cup:4,premio:350},
  {nome:'Debaixo de chuva',w:0,clima:'chuva',tipo:'limpo',v:32,hard:.3,goal:1100,premio:110},
