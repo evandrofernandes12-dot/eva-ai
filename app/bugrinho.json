@@ -1,0 +1,220 @@
+{
+"numero": 1798894089,
+"arquivos": {
+"carros.js": [
+"a8fa5bb8edba47a04d04caaa679d7b5d5fe0e7e56730268ebe366b3e3b721f44",
+34622,
+"jogo/carros.js"
+],
+"cena.js": [
+"f59916dd6dc0bff136f823aaa8cdd954b78effe7d9b38ac944204b1b210570cd",
+40118,
+"jogo/cena.js"
+],
+"estilo.css": [
+"5f3044b4172e93ca6495cb45a477d0649a91ecb13d11ff5e3e48baf043d2bbde",
+19320,
+"jogo/estilo.css"
+],
+"fora/cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js": [
+"170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa",
+669884,
+"app/fora/cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
+],
+"fora/fonts.googleapis.com/css2-f8ca873872.css": [
+"43a3b4c9e6d21c5cd7b274d3b55692667ad1bcbe1ccbd16686e93d4f82c58df2",
+2466,
+"app/fora/fonts.googleapis.com/css2-f8ca873872.css"
+],
+"fora/fonts.gstatic.com/s/lilitaone/v17/i7dPIFZ9Zz-WBtRtedDbYE98RXi4EwSsbg.woff2": [
+"159522b82d65463b0dfef9905c4efee76090b21db5546aa7344b0e7587bd4de6",
+1376,
+"app/fora/fonts.gstatic.com/s/lilitaone/v17/i7dPIFZ9Zz-WBtRtedDbYE98RXi4EwSsbg.woff2"
+],
+"fora/fonts.gstatic.com/s/lilitaone/v17/i7dPIFZ9Zz-WBtRtedDbYEF8RXi4EwQ.woff2": [
+"8d6cd0f298738a92ca9bf6e13f54a9191afd06ce04ea00ebbf24499c017191b7",
+10676,
+"app/fora/fonts.gstatic.com/s/lilitaone/v17/i7dPIFZ9Zz-WBtRtedDbYEF8RXi4EwQ.woff2"
+],
+"fora/fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaBTMnFcQ.woff2": [
+"20fc9b6fc618e7c3c68d3ac750a2a5dfbceb8521675458d2cea580b5693e4798",
+39152,
+"app/fora/fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaBTMnFcQ.woff2"
+],
+"fora/fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofIO-aBTMnFcQIG.woff2": [
+"511ce967375fd2d924483d798f1086a533259fc675181f62944ec1176fe8786d",
+35464,
+"app/fora/fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofIO-aBTMnFcQIG.woff2"
+],
+"index.html": [
+"9331671c6a9b34c70f2b398551a5ac57c21502b281ca086d981ba762badbb595",
+7250,
+"jogo/index.html"
+],
+"jogo.js": [
+"f98dcf841d4b03365686d284be20c838db688ecd48b7e91b104a931c408cfdb3",
+28997,
+"jogo/jogo.js"
+],
+"logica.js": [
+"0c7e5f3f38e53f6b4667a300f4b7360d821ba24755d8cebab78d7d121576ced8",
+24863,
+"jogo/logica.js"
+],
+"online.js": [
+"86a59ff73ca66c1110298262fcd32a228df16ffeaa723bfc44682eedf6184128",
+9555,
+"jogo/online.js"
+],
+"s/loja.mp3": [
+"7503321dbf14cfa4a2294650a1c737a6dc6e02b9bd16061683bd5b66d9ce42ad",
+577629,
+"jogo/s/loja.mp3"
+],
+"s/m0.mp3": [
+"c240503b9e2ba9dc9ed9637ae9d114952103f346f0a812c5e822b5cc0685075b",
+395181,
+"jogo/s/m0.mp3"
+],
+"s/m1.mp3": [
+"b2fdb0d1bf3db56d705495ca33fc61fa880471b88a4165e95ee7d641bc3cb4a7",
+485397,
+"jogo/s/m1.mp3"
+],
+"s/m2.mp3": [
+"ff49f4f493ae4349ed0da7b4cfe22c53b3d4b0632e1a7e7b3a267893a5d9535c",
+468765,
+"jogo/s/m2.mp3"
+],
+"s/m3.mp3": [
+"99bfc30aa0feb538cb3b7d13879a53bb4bdcb2580217f9a80ad2fa3abcad7177",
+368973,
+"jogo/s/m3.mp3"
+],
+"s/m4.mp3": [
+"bf1c9307cbcb10d678b6a72c67fd8808544a8d14f9938598e173370de0447fe6",
+425421,
+"jogo/s/m4.mp3"
+],
+"s/m5.mp3": [
+"db8d53bc538de9f69c082054ac0e9db7502f15207b1e3687b77b1be5dc12e175",
+512613,
+"jogo/s/m5.mp3"
+],
+"s/podio.mp3": [
+"3d355454382db21ae25607b9eadccf7403feac071407b4e33e1eb2f7441208db",
+439029,
+"jogo/s/podio.mp3"
+],
+"som.js": [
+"d83949855494b96b4467393e8766b07de0e4826192df3d58e00874eb133bdba1",
+31578,
+"jogo/som.js"
+],
+"tex/areia.jpg": [
+"04ba317878a563953fec39106acfbcaf1a9d87882d66b54207a678c28ef420c8",
+114039,
+"jogo/tex/areia.jpg"
+],
+"tex/areia_n.jpg": [
+"672fd2e2ef3ab4ec2950a3703d2a368c2eea08c7e4b23e1417a787541dde7706",
+135832,
+"jogo/tex/areia_n.jpg"
+],
+"tex/asfalto.jpg": [
+"e6010119bb5a405d49f8f2998789f2e1f16320cb73163d84cee6617e4272225b",
+238234,
+"jogo/tex/asfalto.jpg"
+],
+"tex/asfalto_n.jpg": [
+"82a4e8671a61bea55a6e67ea66d5b530267ff77bca38f977b27f3924050fbfb0",
+134265,
+"jogo/tex/asfalto_n.jpg"
+],
+"tex/casca.jpg": [
+"b48e2ea66e92640554d77c2386f7fb7d1eacdf40cd29a9a0249d259333573aaf",
+220181,
+"jogo/tex/casca.jpg"
+],
+"tex/casca_n.jpg": [
+"5e6e5c1e79e90c71783ad27e0fb762e0f324965d5eea80e770ac632085a6a17a",
+187297,
+"jogo/tex/casca_n.jpg"
+],
+"tex/concreto.jpg": [
+"263c5605b4abae24985b29aed27bb12b66b6770a5d48d8ad8207640659e834c0",
+131770,
+"jogo/tex/concreto.jpg"
+],
+"tex/concreto_n.jpg": [
+"f99d2a41af83e4bf42502ed74ce3f57dbbbdcd45a348df5ce0c27d29bf6b1872",
+139895,
+"jogo/tex/concreto_n.jpg"
+],
+"tex/ferrugem.jpg": [
+"1eb92efb49f569baff8221f8ff9e202b0475002bb0c612611f982cbc4b121a84",
+176249,
+"jogo/tex/ferrugem.jpg"
+],
+"tex/ferrugem_n.jpg": [
+"357cd6c1bdd29ff88598b6d4724b94a1b6055da479dfbe04dde0c785616d2b0f",
+40203,
+"jogo/tex/ferrugem_n.jpg"
+],
+"tex/folhas.jpg": [
+"6ea77c87ec8412c405db4d9aaaa0bef3bb38100509d77d9ef5aa8cf40fc699b5",
+264626,
+"jogo/tex/folhas.jpg"
+],
+"tex/folhas_n.jpg": [
+"719238f3a57ab32f1449b3cd60e3da191bd1f5712a9297d80faca130917b4c44",
+225389,
+"jogo/tex/folhas_n.jpg"
+],
+"tex/lama.jpg": [
+"ebebbe0252951935c198731cfa3c4e91adb179703e9a40c164addede5582e055",
+184218,
+"jogo/tex/lama.jpg"
+],
+"tex/lama_n.jpg": [
+"154acec60e64eb90afa021976fe840ef8a83017140cfc64dd12ec8ebcec77bb6",
+198803,
+"jogo/tex/lama_n.jpg"
+],
+"tex/neve.jpg": [
+"a12159b6dcdcbc54831138c1655e370e756b7cfa226b5e97cff69e267b819ad5",
+44078,
+"jogo/tex/neve.jpg"
+],
+"tex/neve_n.jpg": [
+"3ea42e4304fdc4d8f22a420f104ddcc2c562041477c6bfb11a1a524b2438137a",
+128852,
+"jogo/tex/neve_n.jpg"
+],
+"tex/rocha.jpg": [
+"68ad036794c090e25c8d362f943462f47df0474001bfab9bae43b0525a8f5e31",
+141098,
+"jogo/tex/rocha.jpg"
+],
+"tex/rocha_n.jpg": [
+"8c40600b2a782193227708107fa3bae18adce390d74141f840d18aaa986ed952",
+150712,
+"jogo/tex/rocha_n.jpg"
+],
+"tex/terra.jpg": [
+"f485969eaaff7fbbc05c2fe1dcbc26ae81d112d2ceaef601935d581c61c24e63",
+247899,
+"jogo/tex/terra.jpg"
+],
+"tex/terra_n.jpg": [
+"dca0a452cbee99bb81ff5567b43a955cdcb943a53e8c7adaf4ca6b44254cff32",
+181801,
+"jogo/tex/terra_n.jpg"
+],
+"texturas.js": [
+"8529bc7a662e408567ebd1b581ad25d9f87533108662781c4fca540e19a83dfa",
+23220,
+"jogo/texturas.js"
+]
+}
+}

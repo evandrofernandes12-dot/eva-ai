@@ -1,0 +1,715 @@
+{
+"numero": 1798893779,
+"arquivos": {
+"c/anciao.js": [
+"42c976fab8e1ef8326401b73d09cad17859611997772eb9181add76676aacb2f",
+1395234,
+"jogo-realista/c/anciao.js"
+],
+"c/arv1.js": [
+"d5284e1d14268546538dfe4c06a9f435d1ec02a65f328b543cfb39fea303dcab",
+339872,
+"jogo-realista/c/arv1.js"
+],
+"c/arv2.js": [
+"492fad9a14ef4838a5f4fb4db84d4d3bf81abb85e3a0cfcef07381d21734808f",
+335724,
+"jogo-realista/c/arv2.js"
+],
+"c/arvore2.js": [
+"e26f123262dacde71162fd19d0f3fb590a1a5a85ccb789d06582987843129045",
+392359,
+"jogo-realista/c/arvore2.js"
+],
+"c/arvseca.js": [
+"8edf3df3fc88b743cc98782e609a8811e22098a5001b7b6db1e852c16cc5efea",
+1033923,
+"jogo-realista/c/arvseca.js"
+],
+"c/bambu1.js": [
+"9bc9c6cddb4284d99a22ab700d8c60f9b23ea0db01886587e1564363bf6f22c2",
+575730,
+"jogo-realista/c/bambu1.js"
+],
+"c/bambu2.js": [
+"a2c8d4edce26b7f2c13d5da332516c78a573471a743782fc63973568927a442e",
+730774,
+"jogo-realista/c/bambu2.js"
+],
+"c/barril.js": [
+"8b0c78fc603078d7a139e2213256e8ffc921d4f76c095958c7cf8a96191eb50f",
+194742,
+"jogo-realista/c/barril.js"
+],
+"c/carrovelho.js": [
+"5b4a06aeea0f44a95eb164b24f4820df8dae730fa522cd01907ad6759d7db0c6",
+472470,
+"jogo-realista/c/carrovelho.js"
+],
+"c/cipos.js": [
+"24883fb90d92618d40b3cbfc9aac5f410460cf97dd807921dc4b276911dd4ee0",
+241121,
+"jogo-realista/c/cipos.js"
+],
+"c/cone.js": [
+"db1e359106673d36bebbea2576c953bdda2d12bb8c11ca3a5cfd5f0350b92908",
+49076,
+"jogo-realista/c/cone.js"
+],
+"c/face1.js": [
+"485ceb69935dc8c83956ba5c26f59c76f500ff2c2b381d8eb3499c1fc7352bb9",
+777505,
+"jogo-realista/c/face1.js"
+],
+"c/face2.js": [
+"bf1d7b73a321b5d226d097f94b242c9c9719ee56fbeec693a7d03e81638ed140",
+889021,
+"jogo-realista/c/face2.js"
+],
+"c/heliC.js": [
+"7e197b4da6722f715a9793a497bcf7dbcc03eb35288e52a437e9f217f582d3c6",
+32689,
+"jogo-realista/c/heliC.js"
+],
+"c/heliR.js": [
+"49cbc5453750707383febf037874be5720891fc6870ddaa7e7236c54b8acda92",
+91797,
+"jogo-realista/c/heliR.js"
+],
+"c/helicoptero.js": [
+"66d53528f5e2f55d6e8d93b1ca9942a305794e0f829a39899ccc87c6aa0905b6",
+696471,
+"jogo-realista/c/helicoptero.js"
+],
+"c/moita1.js": [
+"26c02a2a75f8de22ea4cb160015b150bcb2e41f310a6a055b7cf351ab33ffbf9",
+798402,
+"jogo-realista/c/moita1.js"
+],
+"c/moita2.js": [
+"879c038920ccd0efc8b8baf0f63f84334551e6eb7004a275957ebe49570a9f6a",
+432018,
+"jogo-realista/c/moita2.js"
+],
+"c/mureta.js": [
+"2d0fd16b53bc7e97c4c7e19d554cc50e4330bd1e8777fb64c003bdac208b9094",
+564946,
+"jogo-realista/c/mureta.js"
+],
+"c/mureta2.js": [
+"d2ca656b425aa26e911106bde1e21f98305edbee63ef7b81330246c4e7bf7f06",
+620103,
+"jogo-realista/c/mureta2.js"
+],
+"c/musgo.js": [
+"e7b92b4b8c4bed5121110d30f89ce9745d70903b541e901bd11d14914dd6920d",
+508845,
+"jogo-realista/c/musgo.js"
+],
+"c/paredao.js": [
+"e65a8d50aba8612e30ede77877b89b946b284e7a18d27f650cfff4f88515a073",
+1098435,
+"jogo-realista/c/paredao.js"
+],
+"c/pedra1.js": [
+"5988c3e95c59018a44c54f254226e06743de12c22fd3497ca25cc626c11d4e3d",
+686262,
+"jogo-realista/c/pedra1.js"
+],
+"c/pedra2.js": [
+"79b3dbaf100862b4650ea617adf5bbdaef1325ca819201197e98b67daccd6017",
+915494,
+"jogo-realista/c/pedra2.js"
+],
+"c/pedra3.js": [
+"e17a36b23f751333caca8a2f4b29ea778bdf5babc326dcde04965c64ab986f75",
+919422,
+"jogo-realista/c/pedra3.js"
+],
+"c/pinheiro.js": [
+"53cfb5d2a58e92a1360b694db416f7904a6f22825043675f7d368a14bf236b46",
+997588,
+"jogo-realista/c/pinheiro.js"
+],
+"c/pinho.js": [
+"9e15e50043d38a5f3d651978af4fe52e6d1ce37e379ad36d881917c2e783eb35",
+887761,
+"jogo-realista/c/pinho.js"
+],
+"c/placa.js": [
+"a43ce13fa2324d1671e81a907d625df3b342c2a432199d49b1afe97e7f0a48e9",
+122973,
+"jogo-realista/c/placa.js"
+],
+"c/pneu.js": [
+"7ef9be2852c3c81e8062bf9a386bac3eeec643403d69f1ea0bf31635070abf9e",
+171076,
+"jogo-realista/c/pneu.js"
+],
+"c/poste.js": [
+"adf5c89476b1c933175c741f589b96af9815297df380b480384714f6880d3b4b",
+148133,
+"jogo-realista/c/poste.js"
+],
+"c/predio1.js": [
+"181d26e8c661e04bf27bb1bc4d2e8b381092305a545122730ab9b30702e67f64",
+603715,
+"jogo-realista/c/predio1.js"
+],
+"c/predio2.js": [
+"81d75bb8bede395937b8f08befb992915b2b451a51e86fae83beae7bed8b8033",
+3059055,
+"jogo-realista/c/predio2.js"
+],
+"c/raizes.js": [
+"10474233681745e01dca6a67f45f0d62d9734aea115cf0c37350751a07340f38",
+607430,
+"jogo-realista/c/raizes.js"
+],
+"c/ruina3.js": [
+"b43dffbcda444fb9b338775afa61aa0123ee7df19e9cbbe2d0767e47f0aad2f8",
+932310,
+"jogo-realista/c/ruina3.js"
+],
+"c/ruina4.js": [
+"8874fb9bfc645030ec6db98552b7e9b5a50b8115f4a1093ce5361f1e628aaedb",
+694678,
+"jogo-realista/c/ruina4.js"
+],
+"c/ruina5.js": [
+"4e625329ceed3c481af0a95770bbf99c11e5ccc79e1a8c37b15f8566d5c8e2a6",
+510498,
+"jogo-realista/c/ruina5.js"
+],
+"c/samambaia.js": [
+"3650b150f1beee8c4ed9ddef76b0a364f323d7369b0d043282ed2ef685597cb2",
+190037,
+"jogo-realista/c/samambaia.js"
+],
+"c/tambor.js": [
+"fa48dce7f60d016d766d09914c8139c95d036afcbe26129038a6a4b8768857f4",
+147590,
+"jogo-realista/c/tambor.js"
+],
+"c/toco.js": [
+"2aaa23a1538e7dc7aeb5929c9cca0af4ed5ad837e4b6a1e8bb8ec02167d6010b",
+960724,
+"jogo-realista/c/toco.js"
+],
+"c/tronco.js": [
+"62a4ca9fb40cd7258b73427de20f387a2c679750bf462757b79aa23873112ad7",
+952002,
+"jogo-realista/c/tronco.js"
+],
+"carros.js": [
+"360f6385e78eca1f7e9623d9af5b1ee73b40b2a9b7179ff480d5920ad75f1455",
+20137,
+"jogo-realista/carros.js"
+],
+"cena.js": [
+"dac21d963d2ada1e4c9c881c3d73f3231a7de06fcb6bf1f908aa19577ba56b24",
+52667,
+"jogo-realista/cena.js"
+],
+"estilo.css": [
+"b224af839568afc8d8647ec358e369579b0d1ba1cd0b0a20411226011400a80c",
+23827,
+"jogo-realista/estilo.css"
+],
+"fora/cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js": [
+"76dea8151bc9352aef3528b4262e249b2604f62543828328db978d060d61a495",
+1272972,
+"app/fora/cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+],
+"fora/cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js": [
+"d073b438e6a07e1359741dd5d6c76c953420cc0d4fd84eb1bdde94315540e6a3",
+108522,
+"app/fora/cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"
+],
+"fora/cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js": [
+"9be041e96308775d00e2695cc607645b9a9b64fd7c0e759dd8f7c00a8d92becb",
+31906,
+"app/fora/cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js"
+],
+"fora/cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js": [
+"83748c5072a5ce96e9d68d8efda908a1f1a06c0b5fd2618edc3e54a361a8fd5b",
+8007,
+"app/fora/cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js"
+],
+"fora/fonts.googleapis.com/css2-5956720260.css": [
+"4773d6636942aad10ee6946153008d98ef65c83ecabd97baafe17d61f2b78526",
+5201,
+"app/fora/fonts.googleapis.com/css2-5956720260.css"
+],
+"fora/fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E30-8s51ostz0rdg.woff2": [
+"488b58098126c00b8fa77f4d58b0a4bc982e81e4c83323c1a73d9f1a67c15971",
+15832,
+"app/fora/fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E30-8s51ostz0rdg.woff2"
+],
+"fora/fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E30-8s6Vostz0rdom9.woff2": [
+"67dfa555a72fdd7506b4e9a97e2b0307b6b15e3d689ef4c372ef47a0597d94db",
+9888,
+"app/fora/fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E30-8s6Vostz0rdom9.woff2"
+],
+"fora/fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E3_-gs51ostz0rdg.woff2": [
+"80e7dc5605dd451bb9b092d7f46704f08bf39d2866cb981aa8caddc016716aed",
+15640,
+"app/fora/fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E3_-gs51ostz0rdg.woff2"
+],
+"fora/fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E3_-gs6Vostz0rdom9.woff2": [
+"7985f1abf1d07b81181090dffaa1f7c3dde03eaa524d41e5bebd39ea5d3090de",
+9712,
+"app/fora/fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E3_-gs6Vostz0rdom9.woff2"
+],
+"fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuYMBYro.woff2": [
+"e3e520cb7468f2efd60bc2ce96694567c3312f4ef414fffbe605e3ad146b24e6",
+14888,
+"app/fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuYMBYro.woff2"
+],
+"fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3jWuYMBYrp0xg.woff2": [
+"0c1655655b5a1fa18382367f471b943c8e009c5cf36a3898433babd92fc606e2",
+9328,
+"app/fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3jWuYMBYrp0xg.woff2"
+],
+"fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuYMBYro.woff2": [
+"5bc49d41f32810a114765314392332ce2acae2276635eee265a50319a12c1b49",
+14844,
+"app/fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuYMBYro.woff2"
+],
+"fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3jWuYMBYrp0xg.woff2": [
+"a2f92ada1d0eaf10dd83b11392ea389c039aa78f6e17418fc062c23f0ba78438",
+9236,
+"app/fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3jWuYMBYrp0xg.woff2"
+],
+"fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrY3TmtYkGQLhEx6A5.woff2": [
+"241d0840af819ac18027933c98a818e5afbdbcb81b288c977fe017d6b30e5cfe",
+9988,
+"app/fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrY3TmtYkGQLhEx6A5.woff2"
+],
+"fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrY3Tmu4kGQLhExw.woff2": [
+"d55f5f9f9adf4928557a328efd8cdfd9acf21e72f9dd0ed9c8d1a3538df1418b",
+16348,
+"app/fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrY3Tmu4kGQLhExw.woff2"
+],
+"fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrf3fmtYkGQLhEx6A5.woff2": [
+"34f700a0f27311650ecebf553a4f133342d1e17160cb2f2fc2b95ac180938ef4",
+9928,
+"app/fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrf3fmtYkGQLhEx6A5.woff2"
+],
+"fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrf3fmu4kGQLhExw.woff2": [
+"73f94496e81036581ab82705e9691e68e11e8682a32e36df898824cac71106c2",
+16284,
+"app/fora/fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrf3fmu4kGQLhExw.woff2"
+],
+"index.html": [
+"b88aa83e7277b5af3568be9ddeb92b3a7bf403ddb10994655e810705e9fc0b6b",
+13501,
+"jogo-realista/index.html"
+],
+"jogo.js": [
+"b6e6192420a2359ac6abcbd6ddaa2338c10f464c8efb2f5c2b7033774a63dceb",
+40186,
+"jogo-realista/jogo.js"
+],
+"logica.js": [
+"c564bd55abfea2b61390170de86585df47494064d9ba58bfe8776d16f8427431",
+33316,
+"jogo-realista/logica.js"
+],
+"m/buggy.js": [
+"19c56a3d193237749ca7902ece559c9951b3efe17bd4cf2309861f0360dcb83b",
+2595613,
+"jogo-realista/m/buggy.js"
+],
+"m/buggy_l.js": [
+"f090996530f14c6348bd9ca8377ba090f99cf51fc8d677bb002dcbbde3088f3b",
+1478535,
+"jogo-realista/m/buggy_l.js"
+],
+"m/chefe0.js": [
+"e2327fa91c07c8ba335dc9735898425af90554619a05136c3c32e6f7f055be7b",
+1584150,
+"jogo-realista/m/chefe0.js"
+],
+"m/chefe1.js": [
+"ccf48ded69da8327899cd0c759adcb177bfb7768b66798f07a3f91904476db12",
+1093550,
+"jogo-realista/m/chefe1.js"
+],
+"m/chefe3.js": [
+"922ddf400490e2dd5779d04042d2bf2f268c9036f8559834cb21a08881100f6b",
+1315806,
+"jogo-realista/m/chefe3.js"
+],
+"m/chefe4.js": [
+"11a604ac649dfac36f670016eac5993d672c3eb7a1dd1b103ab3a16085120952",
+2775906,
+"jogo-realista/m/chefe4.js"
+],
+"m/chefe5.js": [
+"0d6d95afe8f2c830123eeb096a6960179fe10b3b7144d2cfc25484aee2819219",
+4696686,
+"jogo-realista/m/chefe5.js"
+],
+"m/cupe.js": [
+"8cd9355004e8b66e922f7eebbd62ec00ddcd4d4da0752a15300523e58cc2a002",
+1131248,
+"jogo-realista/m/cupe.js"
+],
+"m/cupe_l.js": [
+"522bdd6ef9438a8f49b89f495b2ccdc0cbc49f6457ff91273c78a8f064af0a0a",
+423634,
+"jogo-realista/m/cupe_l.js"
+],
+"m/formula.js": [
+"94d5db7eb663d546b6739341409d940bea4d008277746f252975417b28767af5",
+1313251,
+"jogo-realista/m/formula.js"
+],
+"m/formula_l.js": [
+"8c928b295a97d5f4129edcd2c9c1849bfa34b09a526c6581076070325aa9ba89",
+552065,
+"jogo-realista/m/formula_l.js"
+],
+"m/jipe.js": [
+"27c8363f4f198a301a48947209224e0dc0a64fd15d7a220ce02eaa23beed325f",
+1452900,
+"jogo-realista/m/jipe.js"
+],
+"m/jipe_l.js": [
+"3a4b5abf0cc4aa7d138b8cb9e727676edebfb00a1dd8813f3dd8c747947d527d",
+878982,
+"jogo-realista/m/jipe_l.js"
+],
+"m/mov_f.js": [
+"c2304e77dd505954af2d36b1aeaba48df013ace8b38bd62f18bb6a5a6b8cab29",
+439905,
+"jogo-realista/m/mov_f.js"
+],
+"m/mov_m.js": [
+"ca5282e344f3433512b6e6563f68d7cd7c190e6e7e997135d9d6d7683f40dae5",
+392033,
+"jogo-realista/m/mov_m.js"
+],
+"m/p_bia.js": [
+"a51cab5b0227089f78086219b7044fa30f9be5df23f25f8ef6b2d63f233a47d3",
+1284641,
+"jogo-realista/m/p_bia.js"
+],
+"m/p_davi.js": [
+"bc3ff188d8e293859a85203f8bc51d48665293283e709e62ec2ad7efc0db8741",
+610886,
+"jogo-realista/m/p_davi.js"
+],
+"m/p_leo.js": [
+"8cf65e6e1a58f08633f9e0e45521d343ce76d515741809084606e0489db5d13c",
+1126973,
+"jogo-realista/m/p_leo.js"
+],
+"m/p_nina.js": [
+"22669bea96f3949ac7c1f018740589359d50946fb74e1124323db2fbbbdc3491",
+839470,
+"jogo-realista/m/p_nina.js"
+],
+"m/proto.js": [
+"410a039231533ba7095d1275c06d0dc6708fd418057b0c9416a8f3eedc78c1a0",
+1428321,
+"jogo-realista/m/proto.js"
+],
+"m/proto_l.js": [
+"8bc4671dc8d7f94f9a612c0281d3476f29be834ead1d5af7c2d1064f1e0bc2d4",
+763391,
+"jogo-realista/m/proto_l.js"
+],
+"m/stock.js": [
+"f3ffc1120562f056290d359c3cdc8287200401635665df0c85a4756a51bddd70",
+1216113,
+"jogo-realista/m/stock.js"
+],
+"m/stock_l.js": [
+"9376369bc00781c96580d9f11a8f6d946b71ed5d45abf98de7552feada6e47e5",
+434575,
+"jogo-realista/m/stock_l.js"
+],
+"online.js": [
+"492f45b72bcbaf733a3509c02a66955508c204b9e7d3577b99a61ed0e17a958c",
+10583,
+"jogo-realista/online.js"
+],
+"podio.js": [
+"8cdd5008f90ec3d03b7d44b29cc83fe42eb2e7329ee486e4224a7c18e7311ac5",
+13872,
+"jogo-realista/podio.js"
+],
+"recursos.js": [
+"3c1ae84a2215a5df37a38aab94985bf4259b85c83b198df4128a84dba718a0bc",
+18237,
+"jogo-realista/recursos.js"
+],
+"s/loja.mp3": [
+"7503321dbf14cfa4a2294650a1c737a6dc6e02b9bd16061683bd5b66d9ce42ad",
+577629,
+"jogo-realista/s/loja.mp3"
+],
+"s/m0.mp3": [
+"c240503b9e2ba9dc9ed9637ae9d114952103f346f0a812c5e822b5cc0685075b",
+395181,
+"jogo-realista/s/m0.mp3"
+],
+"s/m1.mp3": [
+"b2fdb0d1bf3db56d705495ca33fc61fa880471b88a4165e95ee7d641bc3cb4a7",
+485397,
+"jogo-realista/s/m1.mp3"
+],
+"s/m2.mp3": [
+"ff49f4f493ae4349ed0da7b4cfe22c53b3d4b0632e1a7e7b3a267893a5d9535c",
+468765,
+"jogo-realista/s/m2.mp3"
+],
+"s/m3.mp3": [
+"99bfc30aa0feb538cb3b7d13879a53bb4bdcb2580217f9a80ad2fa3abcad7177",
+368973,
+"jogo-realista/s/m3.mp3"
+],
+"s/m4.mp3": [
+"bf1c9307cbcb10d678b6a72c67fd8808544a8d14f9938598e173370de0447fe6",
+425421,
+"jogo-realista/s/m4.mp3"
+],
+"s/m5.mp3": [
+"db8d53bc538de9f69c082054ac0e9db7502f15207b1e3687b77b1be5dc12e175",
+512613,
+"jogo-realista/s/m5.mp3"
+],
+"s/podio.mp3": [
+"3d355454382db21ae25607b9eadccf7403feac071407b4e33e1eb2f7441208db",
+439029,
+"jogo-realista/s/podio.mp3"
+],
+"som.js": [
+"82040673eeceaabbf20b42550c77e82a5aa2e71d5539e7438ce29426f576ec33",
+31368,
+"jogo-realista/som.js"
+],
+"t/asf0_d.jpg": [
+"5def8c5437a304bd296e7269286b733562d8eae6bd996b922cb70d55461d0941",
+265117,
+"jogo-realista/t/asf0_d.jpg"
+],
+"t/asf0_n.jpg": [
+"4ee5b87fcc7f1d2aa5006696aebea015f64e175b046628f7bd53da45d2ae8bcc",
+167318,
+"jogo-realista/t/asf0_n.jpg"
+],
+"t/asf3_d.jpg": [
+"c028e10399324ed7f384e829d35f557d5bfbb5901090130297f16760ad44defd",
+394515,
+"jogo-realista/t/asf3_d.jpg"
+],
+"t/asf3_n.jpg": [
+"7d8904ffac56d56dc425396fef27cadc0eeb2cc83ddb1834f6a77974fd40f240",
+291120,
+"jogo-realista/t/asf3_n.jpg"
+],
+"t/asf4_d.jpg": [
+"eb5881e5fe3def1b48bf3eb3f19daec0408162cae64bbc6cbe7a7fb05cc18566",
+415779,
+"jogo-realista/t/asf4_d.jpg"
+],
+"t/asf4_n.jpg": [
+"a6bd6d273892ac9f17e3be0afb4cf6c3b6ac457f7148b01260a1f7be5e113c6f",
+318764,
+"jogo-realista/t/asf4_n.jpg"
+],
+"t/asf5_d.jpg": [
+"9a7a3d1828f17b204301074e726f21472c504df1f480bc0d67f0bc2efce2f4d3",
+263744,
+"jogo-realista/t/asf5_d.jpg"
+],
+"t/asf5_n.jpg": [
+"5503ed9da9a2966071211106acd45fb37ac16ff42ccc17be48e3fa17482f91fd",
+197970,
+"jogo-realista/t/asf5_n.jpg"
+],
+"t/ceu0.jpg": [
+"cda700935c506e12a6986116d258ff6cc46226e5ba3b7c51ba0b1d4e05d47522",
+461189,
+"jogo-realista/t/ceu0.jpg"
+],
+"t/ceu1.jpg": [
+"47b9008a17433efb13a56d39ee77ff7dddbd7b1cc75b0be6de9b9097dfcc43aa",
+938529,
+"jogo-realista/t/ceu1.jpg"
+],
+"t/ceu2.jpg": [
+"1788450fd3066a7e771d60db2fcdc40ae8de7835868c18c42a2b6edf3a147670",
+899994,
+"jogo-realista/t/ceu2.jpg"
+],
+"t/ceu3.jpg": [
+"19123ca5fe9b2af6f8dd87b9d942b69effe72c9f830bb4bc20e9193607bbbf92",
+384436,
+"jogo-realista/t/ceu3.jpg"
+],
+"t/ceu4.jpg": [
+"a44065fbacc1997bf2b9ae7d1ba15837bbe4632c38e045d9761202b585f8f322",
+442110,
+"jogo-realista/t/ceu4.jpg"
+],
+"t/ceu5.jpg": [
+"fa88e8e77bb3f97916c88bdc9d2506c423aaea6ed5104f04877aceb434bcfc06",
+377879,
+"jogo-realista/t/ceu5.jpg"
+],
+"t/ch0_d.jpg": [
+"f651647493be1e2faf77ea17d291088940105173a1d53f5fc36d74b2f9d5e00e",
+214625,
+"jogo-realista/t/ch0_d.jpg"
+],
+"t/ch0_n.jpg": [
+"e600032ba2d64bfbc7be40a317b27fa6e27ec81cd567e0d0049fd26118fc59b8",
+364475,
+"jogo-realista/t/ch0_n.jpg"
+],
+"t/ch1_d.jpg": [
+"405b8186c916b7023783cc295fb54f2b4e03de6a3bd7500ea193336b0f5fcb47",
+345619,
+"jogo-realista/t/ch1_d.jpg"
+],
+"t/ch1_n.jpg": [
+"437e9ce0775ef1d868e46d76b806c7631d0e97270e3152c665302c9a102641bb",
+389009,
+"jogo-realista/t/ch1_n.jpg"
+],
+"t/ch2_d.jpg": [
+"aeac6dc82b4e8e0f4c7ddcbe2b8981a71c2a9c08214fbd7da56389c19f72e966",
+226100,
+"jogo-realista/t/ch2_d.jpg"
+],
+"t/ch2_n.jpg": [
+"36c91093ed4fee9e62f0b208e5b6743a225813bf4007b50ad9e8f245f7a90908",
+79700,
+"jogo-realista/t/ch2_n.jpg"
+],
+"t/ch3_d.jpg": [
+"1cc779b18838a85d02aa8cd5aa4a37cf4d4529595a93cf02ebf23b5a169a9283",
+314204,
+"jogo-realista/t/ch3_d.jpg"
+],
+"t/ch3_n.jpg": [
+"6fbe86f5bb6e69194c31a1972cd743d5d674c4e4f957e867063925d44c50b7d6",
+387712,
+"jogo-realista/t/ch3_n.jpg"
+],
+"t/ch4_d.jpg": [
+"b5c4e92312b013d4a55844a2b616ebba82bb6da6f2372d08c1a1adc7e5dd3b43",
+129126,
+"jogo-realista/t/ch4_d.jpg"
+],
+"t/ch4_n.jpg": [
+"84dfb62db7572b6f6a47bf789389c72e3a3c25a11bdec0d508347d0965306413",
+46975,
+"jogo-realista/t/ch4_n.jpg"
+],
+"t/ch5_d.jpg": [
+"24b320cb63a3fc80f03256979c07c56783a94e48b8069c8372623b505d78f342",
+113803,
+"jogo-realista/t/ch5_d.jpg"
+],
+"t/ch5_n.jpg": [
+"abeee3b245ecfb5f7c635b1aacd49f6002d1e5a618174b06c925c62541a1d178",
+7668,
+"jogo-realista/t/ch5_n.jpg"
+],
+"t/conc_d.jpg": [
+"66b163f550371b1a50c22a1b9e431cb0606e9b47c54d70bd662be922adaece53",
+117977,
+"jogo-realista/t/conc_d.jpg"
+],
+"t/conc_n.jpg": [
+"45b43edb3ab5b2185eb59c40b142218a9a85543a0a4ab91acf43d6a39814f4fd",
+15138,
+"jogo-realista/t/conc_n.jpg"
+],
+"t/lama1_d.jpg": [
+"a5174a581bc2f676584e616a998a72df586f367c6c21a4189052489433ea006b",
+218616,
+"jogo-realista/t/lama1_d.jpg"
+],
+"t/lama1_n.jpg": [
+"8ea52c949243fd3cb462047fbc046f844f620eaa5fb1e66149ab3650bbcfa69d",
+298232,
+"jogo-realista/t/lama1_n.jpg"
+],
+"t/luz0.png": [
+"27ad303ffd85ee69958349c7df2642782964306d20d89045e97eeda28429bb98",
+123609,
+"jogo-realista/t/luz0.png"
+],
+"t/luz1.png": [
+"01d2ed13ccc6629295575cdbf5ce6c49ca472f744fae402562ad0d7a6a3ea8e5",
+189052,
+"jogo-realista/t/luz1.png"
+],
+"t/luz2.png": [
+"188cd25ffb647301a67bbe040976bf592cb80f2a14413af0398f97cae603da91",
+263481,
+"jogo-realista/t/luz2.png"
+],
+"t/luz3.png": [
+"72a2d7a2d779bf64ffe077d36e7740fb1d363fda3733f9eb2397204cfa6e6d7f",
+126786,
+"jogo-realista/t/luz3.png"
+],
+"t/luz4.png": [
+"52c21dea6f4287129e41abac7f5a5633b6d4f349f8880b954ea140f2c886b56e",
+113456,
+"jogo-realista/t/luz4.png"
+],
+"t/luz5.png": [
+"808854f566ee1b8295e2bd9fee27340e5715ccb207fbaed09bb255a80db4da40",
+110455,
+"jogo-realista/t/luz5.png"
+],
+"t/musgo_d.jpg": [
+"d9bc69cbd01a11f0291c3aa9f28d5e106bedf17d43ba978c8851ee8e439ded66",
+315566,
+"jogo-realista/t/musgo_d.jpg"
+],
+"t/musgo_n.jpg": [
+"3e15986c1da28a0d0e434970a4ac3371f03a7e9f54ba35725d179f0cc8ca44cd",
+45448,
+"jogo-realista/t/musgo_n.jpg"
+],
+"t/penha_d.jpg": [
+"70023499828a78d53a3c32a50b856e74d6b874cb59a7710c7795787da28e68b4",
+195818,
+"jogo-realista/t/penha_d.jpg"
+],
+"t/penha_n.jpg": [
+"826d007b6244febb39c76f7ceceb4e2e7baf4a621656da8cd5f116e8f5798143",
+61032,
+"jogo-realista/t/penha_n.jpg"
+],
+"t/rocha_d.jpg": [
+"75f78df51e76e2009ec4e7e16e5c9ff71c0be42d49dcdf1302f1885a4a949b35",
+215133,
+"jogo-realista/t/rocha_d.jpg"
+],
+"t/rocha_n.jpg": [
+"d6f139be85e6660bc4622c687553cb7bf6cc761dfdf4a65e63330ddb269531e1",
+58620,
+"jogo-realista/t/rocha_n.jpg"
+],
+"t/trilha2_d.jpg": [
+"89457e3ea2ecf9d55165897acd9ecf3ba39421ce60faad77159285c8ecd0f149",
+294422,
+"jogo-realista/t/trilha2_d.jpg"
+],
+"t/trilha2_n.jpg": [
+"3e0e0fe4cfca0ff5a22483c4883238dbe5cdf873e0a0063350990d2009a2cbc1",
+352416,
+"jogo-realista/t/trilha2_n.jpg"
+]
+}
+}

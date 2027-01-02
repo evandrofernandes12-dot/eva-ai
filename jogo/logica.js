@@ -1,4 +1,4 @@
-// Adventure Race Turbo: regras, pistas, física e adversários. Não depende da parte 3D.
+// Bugrinho Aventura: regras, pistas, física e adversários. Não depende da parte 3D.
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
@@ -98,7 +98,7 @@ const makeRace=(cup,i)=>makeTrack({cup,race:i+1,n:cup*4+i+1,seed:cup*9173+i*577+
 const obU=(o,t)=>o.u+(o.amp?Math.sin(t*o.w*2+o.ph)*o.amp:0);
 const SIZE={barrel:[1.35,1.9,1.9],barrier:[1.5,.8,1.6],block:[1.45,.9,1.8],rock:[1.6,1.5,2.4],sign:[1.35,.8,2.6],heli:[1.5,1.7,3.4],bomb:[1,1,1.9]};
 let fx={};const call=(k,...a)=>fx[k]&&fx[k](...a);
-const base0={vy:0,uv:0,air:false,falling:0,inv:0,kick:0,speed:0,pitch:0,roll:0,slow:0,ramp:null,tank:.35,boost:false,want:false,draft:0,done:0,gv:0,hits:0,falls:0,ima:0,escudo:false,comboN:0,comboI:-1,seq:0,aneis:0};
+const base0={vy:0,uv:0,air:false,falling:0,inv:0,kick:0,speed:0,pitch:0,roll:0,slow:0,ramp:null,tank:.35,boost:false,want:false,draft:0,done:0,gv:0,hits:0,falls:0,ima:0,escudo:false,comboN:0,comboI:-1,seq:0,aneis:0,gas:1,freio:0};
 function reset(st){Object.assign(G,base0,{s:4,u:0,target:0,y:by(4),hearts:3,got:0,jumps:0,rt:0,why:''},st?{st}:{});RV=[];if(L.boss&&G.mode==='aventura')bossUp()}
 function gridUp(cup,st){reset(st); // largada: 6 carros, jogador na última fila
   RV=RIVALS.map((q,i)=>newCar({id:i,name:q.name,miss:Math.max(.02,q.miss-cup*.012),st:Object.assign(statsOf(q.car,{motor:0,turbo:Math.min(5,cup),pneu:Math.min(5,1+cup)}),{spd:.955+cup*.036+q.skill,acc:1.5+cup*.18}),s:30-i*4.2,u:i%2?2.6:-2.6,target:i%2?2.6:-2.6,tank:.3+i*.05}));
@@ -151,8 +151,9 @@ function sim(c,dt){
   let rub=0;if(!c.me&&G.mode==='corrida')rub=clamp(((G.ref??G.s)-c.s)/420,-.07,.17);
   let goal=L.v*(c.st.spd+rub)*(1-(c.st.scrub||0)*clamp((Math.abs(c.uv)-4)/10,0,1))*(1+c.kick+c.draft*.05+(c.boost?c.st.boost:0))*(1-c.slow);
   if(c.boss)goal=c.dead?0:G.state==='play'?clamp(Math.max(G.speed,L.v*.6)+((c.cansado?6:40)-(c.s-G.s))*.8,L.v*.45,L.v*(G.s>c.s-10&&!c.cansado?1.75:1.5)):L.v*1.3;
+  let solta=0;if(c.me&&G.state==='play'){if(c.freio){goal*=.2;c.boost=false;solta=1.7}else if(!c.gas&&!c.boost){goal*=.25;solta=.7}}
   if(fin&&!c.boss)goal=c.me&&G.state==='over'?0:L.v*.75*clamp((L.end+230-c.s-(c.id||0)*7)/120,0,1);
-  if(!(c.air&&goal<c.speed&&!c.falling))c.speed+=(goal-c.speed)*Math.min(1,dt*(fin?1.6:c.falling?6:c.speed<goal?c.st.acc*(c.boost?1.8:1):2.4));
+  if(!(c.air&&goal<c.speed&&!c.falling))c.speed+=(goal-c.speed)*Math.min(1,dt*(fin?1.6:c.falling?6:c.speed<goal?c.st.acc*(c.boost?1.8:1):solta||2.4));
   if(c.falling)c.speed*=1-dt*2.5;
   const s0=c.s;c.s+=c.speed*dt;const sec=secAt(c.s),k=pipeK(sec,c.s),lim=solid(sec.type)?lerp(6.1,8.7,k):7;
   c.target=clamp(c.target,-lim,lim);
