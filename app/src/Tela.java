@@ -43,6 +43,8 @@ public class Tela extends Activity {
     private Button pular;
     private WebView web;
     private boolean abriu;
+    private static int quedas;
+    private static long ultimaQueda;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -159,11 +161,25 @@ public class Tela extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) { /* sem navegador */ }
                 return true;
             }
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { caiu(); return true; }
         });
         raiz.removeView(espera);
         raiz.addView(web, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl("https://" + CASA + "/index.html");
+    }
+
+    /** O navegador interno fechou (pouca memória, quase sempre): reabre, mas sem ficar tentando para sempre. */
+    private void caiu() {
+        long agora = System.currentTimeMillis();
+        quedas = agora - ultimaQueda < 180000 ? quedas + 1 : 1;
+        ultimaQueda = agora;
+        if (quedas < 3) { recreate(); return; }
+        if (web != null) { raiz.removeView(web); web.destroy(); web = null; }
+        montaEspera();
+        texto.setText("O jogo fechou sozinho. Feche os outros aplicativos e tente de novo.");
+        pular.setText("Tentar de novo");
+        pular.setVisibility(View.VISIBLE);
+        pular.setOnClickListener(v -> { quedas = 0; recreate(); });
     }
 
     private WebResourceResponse responde(Pacote.Versao versao, Uri u) {
